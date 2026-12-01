@@ -1,11 +1,11 @@
 #!/bin/bash
 # Control of the next phrase on PlaFRIM: the reservoirs that read one syllable per step
-# (canopy.studies.next_syllable), its three variants (VARIANTS: the readout of the syllables scored raw, "raw", or
+# (canopy.studies.next_phrase.syllables), its three variants (VARIANTS: the readout of the syllables scored raw, "raw", or
 # knowing that the phrase changes, "change_known", and the readout of the phrases, "phrases"), with and without leak
 # (LEAKS): one job per study of the pure models at each size (one job array, MAX_RUNNING at once), then the merge of their
-# parts into outputs/next_syllable/hpo/marron1_db.sqlite3 and the final evaluation of each variant and leak on the test
+# parts into outputs/next_phrase/syllables/hpo/marron1_db.sqlite3 and the final evaluation of each variant and leak on the test
 # songs (NB_SEEDS seeds). Run from the root of a checkout of canopy with the MFCC cache, the annotations and
-# outputs/next_syllable/analysis/syllable_counts.csv (canopy.studies.next_syllable.segmentation):
+# outputs/next_phrase/syllables/analysis/syllable_counts.csv (canopy.studies.next_phrase.syllables.segmentation):
 #   [VARIANTS="raw change_known phrases"] [LEAKS="0 1"] [PURE="..."] [SIZES="1000 500"] [NB_SEEDS=10]
 #       [MAX_RUNNING=12] [CONSTRAINT="zonda|suroit"] bash slurm/submit_next_syllable.sh
 # A study (about 250 steps per song) takes 1 to 2 h on 16 cores with 4 workers.
@@ -19,7 +19,7 @@ MAX_RUNNING=${MAX_RUNNING:-12}
 NODES=(--constraint="${CONSTRAINT:-zonda|suroit}")  # CPU nodes, no GPU nor big memory
 RESOURCES=(--cpus-per-task=16 --mem=48G --time=1-00:00:00)
 cd "$(dirname "$0")/.."
-[ -f outputs/next_syllable/analysis/syllable_counts.csv ] || { echo "syllable_counts.csv missing" >&2; exit 1; }
+[ -f outputs/next_phrase/syllables/analysis/syllable_counts.csv ] || { echo "syllable_counts.csv missing" >&2; exit 1; }
 mkdir -p slurm/logs slurm/tasks
 
 variables() {  # the variables of a variant and a leak

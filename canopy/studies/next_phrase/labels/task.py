@@ -1,7 +1,7 @@
 """
 Control of the prediction of the next phrase (canopy.studies.next_phrase): reservoirs that read the labels of the
 phrases instead of the audio. Does the audio of a song say more about its next phrase than the sequence of its labels?
-The n-grams of the labels (canopy.studies.next_phrase.ngrams) are a first reference, but they are short of data at
+The n-grams of the labels (canopy.studies.next_phrase.labels.ngrams) are a first reference, but they are short of data at
 high orders; here the same reservoirs and the same ridge readout as the task on the audio read the sequence of the
 labels, in the configuration of Maxime Canonne (ESN reading the phrase labels, with START and END).
 

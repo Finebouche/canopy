@@ -1,18 +1,18 @@
 """
 Final evaluation of the reservoirs that read the labels of the phrases on the test songs
-(canopy.studies.next_phrase_labels.task), after the studies of canopy.studies.next_phrase_labels.study (with the same
+(canopy.studies.next_phrase.labels.task), after the studies of canopy.studies.next_phrase.labels.study (with the same
 variables: CANOPY_WITH_CALLS, CANOPY_LABELS_WITH_DURATIONS, CANOPY_LEAKY_RESERVOIRS). Conditions, for each size:
 "labels" (the inputs without reservoir, once: the readout on the last label alone, a first-order model) and
 canopy.studies.common.conditions. The ridge coefficient is that of the best trial of the study, or, for the conditions
-without a study, chosen by the same cross-validation (canopy.studies.next_phrase_labels.study.choose_ridge). For each
+without a study, chosen by the same cross-validation (canopy.studies.next_phrase.labels.study.choose_ridge). For each
 seed (paired), the reservoirs are drawn with np.random.seed(seed), the readout is trained on all the train songs and
 scored on the test songs with the metrics of the task on the audio; then the paired comparisons by seed of the accuracy.
 
-Results: outputs/next_phrase_labels/performances/<prefix of the studies>hpo.csv (e.g.
+Results: outputs/next_phrase/labels/performances/<prefix of the studies>hpo.csv (e.g.
 next_phrase_labels_calls_leak_hpo.csv) and ..._comparisons.csv, to compare with those of the audio,
 outputs/next_phrase/performances.
 
-Usage: python -m canopy.studies.next_phrase_labels.evaluation [sizes] [nb_seeds]   (default 500,1000 and 10 seeds)
+Usage: python -m canopy.studies.next_phrase.labels.evaluation [sizes] [nb_seeds]   (default 500,1000 and 10 seeds)
 """
 import sys
 
@@ -21,8 +21,8 @@ import pandas as pd
 
 from canopy.settings import PREFIXES, outputs_dir
 from canopy.studies.common import compare, conditions
-from canopy.studies.next_phrase_labels.study import choose_ridge
-from canopy.studies.next_phrase_labels.task import evaluate, load_task_dataset
+from canopy.studies.next_phrase.labels.study import choose_ridge
+from canopy.studies.next_phrase.labels.task import evaluate, load_task_dataset
 
 SIZES = [500, 1000]
 REFERENCE = "random_ee"  # (condition of the paired comparisons)

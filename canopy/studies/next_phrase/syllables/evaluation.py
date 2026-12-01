@@ -1,20 +1,20 @@
 """
-Final evaluation of the reservoirs that read one syllable per step on the test songs (canopy.studies.next_syllable.task),
-after the studies of canopy.studies.next_syllable.study (with the same variables: CANOPY_WITH_CALLS=1,
+Final evaluation of the reservoirs that read one syllable per step on the test songs (canopy.studies.next_phrase.syllables.task),
+after the studies of canopy.studies.next_phrase.syllables.study (with the same variables: CANOPY_WITH_CALLS=1,
 CANOPY_SYLLABLE_READOUT, CANOPY_SYLLABLE_SCORE, CANOPY_LEAKY_RESERVOIRS). Conditions, for each size: "syllables" (the inputs without reservoir, once: the readout on the
 current syllable alone, which predicts the same type at every step) and canopy.studies.common.conditions. The ridge
 coefficient is that of the best trial of the study, or, for the conditions without a study, chosen by the same
-cross-validation (canopy.studies.next_syllable.study.choose_ridge). For each seed (paired), the reservoirs are drawn with
+cross-validation (canopy.studies.next_phrase.syllables.study.choose_ridge). For each seed (paired), the reservoirs are drawn with
 np.random.seed(seed), the readout is trained on all the steps of the train songs and scored on the test songs: the
 metrics of the next phrase at its prediction points, and the accuracy of the next syllable on all the steps
 (syllable_accuracy, the readout of the syllables only) and that of the next phrase knowing that the phrase changes
 (accuracy_change_known); then the paired comparisons by seed of the score of the studies (accuracy, or
 accuracy_change_known with CANOPY_SYLLABLE_SCORE=change_known).
 
-Results: outputs/next_syllable/performances/<prefix of the studies>hpo.csv (e.g. next_syllable_calls_hpo.csv) and
-..._comparisons.csv, to compare with outputs/next_phrase/performances and outputs/next_phrase_labels/performances.
+Results: outputs/next_phrase/syllables/performances/<prefix of the studies>hpo.csv (e.g. next_syllable_calls_hpo.csv) and
+..._comparisons.csv, to compare with outputs/next_phrase/performances and outputs/next_phrase/labels/performances.
 
-Usage: CANOPY_WITH_CALLS=1 python -m canopy.studies.next_syllable.evaluation [sizes] [nb_seeds]   (default 500,1000
+Usage: CANOPY_WITH_CALLS=1 python -m canopy.studies.next_phrase.syllables.evaluation [sizes] [nb_seeds]   (default 500,1000
   and 10 seeds)
 """
 import sys
@@ -24,8 +24,8 @@ import pandas as pd
 
 from canopy.settings import PREFIXES, SYLLABLE_SCORE, outputs_dir
 from canopy.studies.common import compare, conditions
-from canopy.studies.next_syllable.study import choose_ridge
-from canopy.studies.next_syllable.task import evaluate, load_task_dataset
+from canopy.studies.next_phrase.syllables.study import choose_ridge
+from canopy.studies.next_phrase.syllables.task import evaluate, load_task_dataset
 
 SIZES = [500, 1000]
 REFERENCE = "random_ee"  # (condition of the paired comparisons)

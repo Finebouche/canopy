@@ -1,15 +1,15 @@
 """
 Number of syllables of each phrase of marron1, for the reservoirs that read one syllable per step
-(canopy.studies.next_syllable.task). The annotations of marron1 are those of the phrases (repetitions of a syllable):
+(canopy.studies.next_phrase.syllables.task). The annotations of marron1 are those of the phrases (repetitions of a syllable):
 the syllables of a phrase are found as for the GAN of the syllables (canopy.studies.syllable_generation.syllables:
 threshold crossings of the smoothed power of the song, the threshold relative to the level of the phrase), and a phrase
 where none is found counts one syllable. Phrases: those of the next phrase with the calls (CANOPY_WITH_CALLS=1,
 canopy.datasets.songs.song_phrases without SIL and TRASH, repeated labels merged), in their order in the song.
 
-Result: outputs/next_syllable/analysis/syllable_counts.csv, one row per phrase: wave, phrase (index in the song),
+Result: outputs/next_phrase/syllables/analysis/syllable_counts.csv, one row per phrase: wave, phrase (index in the song),
 label, start and end (s), n_syllables, detected (syllables found before the minimum of one).
 
-Usage: python -m canopy.studies.next_syllable.segmentation
+Usage: python -m canopy.studies.next_phrase.syllables.segmentation
 """
 import numpy as np
 import pandas as pd

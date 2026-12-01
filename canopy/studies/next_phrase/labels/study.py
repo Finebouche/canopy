@@ -1,6 +1,6 @@
 """
-Study of the reservoirs that read the labels of the phrases (canopy.studies.next_phrase_labels.task), on the train
-songs only (the test songs are used once, by canopy.studies.next_phrase_labels.evaluation): the reservoirs of this
+Study of the reservoirs that read the labels of the phrases (canopy.studies.next_phrase.labels.task), on the train
+songs only (the test songs are used once, by canopy.studies.next_phrase.labels.evaluation): the reservoirs of this
 control are optimized for their own input, as those of the task on the audio (canopy.studies.next_phrase.study).
 
 Objective: out-of-fold accuracy of the next phrase, in the 3-fold cross-validation by song on the train songs of the
@@ -14,9 +14,9 @@ input scaling up to INPUT_SCALING_MAX (the inputs are one-hot vectors, not MFCC)
 
 Studies: "next_phrase_labels_[calls_][durations_][leak_]<model>_<size>" (canopy.settings: CANOPY_WITH_CALLS=1,
 CANOPY_LABELS_WITH_DURATIONS=1, CANOPY_LEAKY_RESERVOIRS=1) of the pure models (canopy.models.reservoirs.PURE_MODELS),
-all in the SQLite database of the dataset, outputs/next_phrase_labels/hpo/marron1_db.sqlite3.
+all in the SQLite database of the dataset, outputs/next_phrase/labels/hpo/marron1_db.sqlite3.
 
-Usage: python -m canopy.studies.next_phrase_labels.study <model> <size>   (CANOPY_N_TRIALS trials, CANOPY_WORKERS
+Usage: python -m canopy.studies.next_phrase.labels.study <model> <size>   (CANOPY_N_TRIALS trials, CANOPY_WORKERS
   processes optimizing the same study)
 """
 import sys
@@ -29,14 +29,14 @@ from canopy.models.reservoirs import build
 from canopy.settings import CV_SEED, FOLD_SEED, LEAK, N_FOLDS
 from canopy.studies.common import reservoir_params, run_study
 from canopy.studies.next_phrase.task import one_hot
-from canopy.studies.next_phrase_labels.task import load_task_dataset, point_states, pretrain_songs
+from canopy.studies.next_phrase.labels.task import load_task_dataset, point_states, pretrain_songs
 
 INPUT_SCALING_MAX = 2.0
 
 
 # ---- Ridge coefficient of the readout, chosen by the 3-fold cross-validation by song on the train songs (out-of-fold
 # accuracy; the reservoirs of fold k drawn with the seed CV_SEED + k): the objective of the studies, and the
-# coefficient of the conditions without study in canopy.studies.next_phrase_labels.evaluation.
+# coefficient of the conditions without study in canopy.studies.next_phrase.labels.evaluation.
 def ridge_outputs(X, Y, X_val, ridges):
     """Yields the outputs on X_val of the ridge readout of Y on X (with a bias, not penalized) for each coefficient,
     from one singular value decomposition of the centered X."""

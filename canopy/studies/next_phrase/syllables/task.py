@@ -1,14 +1,14 @@
 """
 Reservoirs that read the labels of the syllables, one step per syllable, and predict the next syllable: a control of
 the prediction of the next phrase (canopy.studies.next_phrase), between the reservoirs that read the audio and those
-that read one label per phrase (canopy.studies.next_phrase_labels). Inside a phrase the next syllable is the same
+that read one label per phrase (canopy.studies.next_phrase.labels). Inside a phrase the next syllable is the same
 type; at the last syllable of a phrase it is the next phrase. To predict the end of a phrase, the reservoirs must
 count its syllables (or learn the usual length of each phrase type).
 
 Input of a song: START, then each syllable of its phrases, as a one-hot vector over START and the phrase labels (a
 canary phrase repeats a single syllable type, so the label of a syllable is that of its phrase). The phrases are those
 of the next phrase with the calls (CANOPY_WITH_CALLS=1 only) and their numbers of syllables those of
-canopy.studies.next_syllable.segmentation (outputs/next_syllable/analysis/syllable_counts.csv, from the audio). Arrays
+canopy.studies.next_phrase.syllables.segmentation (outputs/next_phrase/syllables/analysis/syllable_counts.csv, from the audio). Arrays
 of a song: songs[w]["syllables_input"] (steps, features), songs[w]["next_syllable"] (label of the next syllable after
 each step, END after the last one) and songs[w]["phrase_steps"] (the step of each prediction point of the next phrase:
 START, then the last syllable of each phrase; there the next syllable is songs[w]["next"]) and songs[w]["current"]
@@ -38,7 +38,7 @@ def load_task_dataset():
     """(songs, train songs, test songs, classes) of the next phrase with the calls, with the inputs, the next syllables
     and the steps of the prediction points of each song (see the docstring of the module)."""
     if not CALLS:
-        raise ValueError("canopy.studies.next_syllable: the syllables are counted in the phrases with the calls "
+        raise ValueError("canopy.studies.next_phrase.syllables: the syllables are counted in the phrases with the calls "
                          "(CANOPY_WITH_CALLS=1)")
     songs, train_songs, test_songs, _, classes = load_next_phrase()
     counts = pd.read_csv(COUNTS).sort_values(["wave", "phrase"])

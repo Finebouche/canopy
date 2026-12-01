@@ -1,7 +1,7 @@
 #!/bin/bash
 # Control of the next phrase on PlaFRIM: the reservoirs that read the labels of the phrases
-# (canopy.studies.next_phrase_labels): one job per study of the pure models at each size (job array), then the merge
-# of their parts into outputs/next_phrase_labels/hpo/marron1_db.sqlite3 and the final evaluation on the test songs
+# (canopy.studies.next_phrase.labels): one job per study of the pure models at each size (job array), then the merge
+# of their parts into outputs/next_phrase/labels/hpo/marron1_db.sqlite3 and the final evaluation on the test songs
 # (one job, NB_SEEDS seeds). Run from the root of a checkout of canopy with the MFCC cache and the annotations:
 #   [CANOPY_WITH_CALLS=1] [CANOPY_LEAKY_RESERVOIRS=1] [CANOPY_LABELS_WITH_DURATIONS=1] [CANOPY_DATASET=llb3] [PURE="..."]
 #       [SIZES="500 1000"] [NB_SEEDS=10] [CONSTRAINT="zonda|suroit|bora"] [BEGIN=20:00] bash slurm/submit_next_phrase_labels.sh

@@ -148,12 +148,6 @@ table.vis th{text-align:left}
 <div class="legend" style="flex-direction:column;align-items:flex-end;gap:6px;flex:none;white-space:nowrap;margin-left:auto"><span class="pick ncompare">comparer aux meilleurs réservoirs</span><span style="gap:4px">Score : <span class="pick nscore" data-score="cv">validation croisée</span><span class="pick nscore" data-score="test">test</span></span></div>
 </div>
 <div class="box" id="ngramStudiesBox" style="height:160px"><canvas id="ngramStudies" role="img" aria-label="Exactitude des n-grammes au meilleur ordre en validation croisée, sur les étiquettes de phrase et sur les syllabes lues tel quel, en changement connu et aux fins de phrase">Validation croisée, meilleur ordre : phrases 77,45 % (ordre 3 et adaptatif), syllabes lues tel quel 22,0 % (adaptatif), changement connu 77,79 % (ordre 4), fins de phrase 77,78 % (adaptatif). En test : 76,4 ou 78,0 %, 20,9 %, 76,5 % et 76,7 %.</canvas></div>
-<p class="note" style="margin-top:28px">Exactitude des n-grammes des étiquettes des phrases précédentes, selon leur ordre.</p>
-<div class="legend">
-<span style="gap:10px;flex-wrap:wrap">Chants test : <span><span class="ln" style="border-color:var(--new)"></span>n-gramme</span><span><span class="ln" style="border-top-style:dashed;border-color:var(--old)"></span>n-gramme, anciennes annotations</span><span><span class="ln" style="border-top-style:dashed;border-top-width:3.5px;border-color:var(--res)"></span>réservoir sur l'audio</span><span><span class="ln" style="border-top-style:dashed;border-top-width:3.5px;border-color:var(--lab)"></span>réservoir sur les étiquettes</span></span>
-<span style="gap:10px">Chants train et test : <span><span class="ln" style="border-top-style:dashed;border-color:var(--all)"></span>n-gramme compté et évalué sur ces chants</span></span>
-</div>
-<div class="box" style="height:380px"><canvas id="ngrams" role="img" aria-label="Exactitude des n-grammes selon l'ordre, avant et après la correction des annotations">Chants test, ordre 5 : 76,09 % puis 77,45 % ; adaptatif ≤ 5 : 79,06 %. Tous les chants : 83,6 % à l'ordre 10, 90,2 % à l'ordre 20, 91,3 % à l'ordre 50. Réservoir sur l'audio : 86,1 %. Réservoir sur les étiquettes : 78,8 %.</canvas></div>
 </div>
 <figure>
 <figcaption>Modèle 2 : un n-gramme des étiquettes</figcaption>
@@ -197,6 +191,18 @@ table.vis th{text-align:left}
 </figure>
 </div>
 
+<h2>Comptés sur les chants qu'ils prédisent, les n-grammes ne dépassent le réservoir sur l'audio qu'à partir de l'ordre 15</h2>
+<p>Exactitude des n-grammes des étiquettes des phrases précédentes, selon leur ordre.</p>
+<div class="row">
+<div>
+<div class="legend">
+<span style="gap:10px;flex-wrap:wrap">Chants test : <span><span class="ln" style="border-color:var(--new)"></span>n-gramme</span><span><span class="ln" style="border-top-style:dashed;border-color:var(--old)"></span>n-gramme, anciennes annotations</span><span><span class="ln" style="border-top-style:dashed;border-top-width:3.5px;border-color:var(--res)"></span>réservoir sur l'audio</span><span><span class="ln" style="border-top-style:dashed;border-top-width:3.5px;border-color:var(--lab)"></span>réservoir sur les étiquettes</span></span>
+<span style="gap:10px">Chants train et test : <span><span class="ln" style="border-top-style:dashed;border-color:var(--all)"></span>n-gramme compté et évalué sur ces chants</span></span>
+</div>
+<div class="box" style="height:380px"><canvas id="ngrams" role="img" aria-label="Exactitude des n-grammes selon l'ordre, avant et après la correction des annotations">Chants test, ordre 5 : 76,09 % puis 77,45 % ; adaptatif ≤ 5 : 79,06 %. Tous les chants : 83,6 % à l'ordre 10, 90,2 % à l'ordre 20, 91,3 % à l'ordre 50. Réservoir sur l'audio : 86,1 %. Réservoir sur les étiquettes : 78,8 %.</canvas></div>
+</div>
+</div>
+
 <h2>L'audio aide surtout aux deux premières phrases et après la dixième</h2>
 <p>Erreur selon le rang de la phrase prédite dans le chant.</p>
 <div class="row">
@@ -228,9 +234,9 @@ const studies = [...models.map(m => 'fuite · ' + m), ...models.map(m => 'sans f
 // best cross-validation accuracy (%) of each study: October (old annotations), November (current annotations)
 const october = [85.26, 85.83, 85.53, 86.33, 85.54, 86.30, 85.90, 86.55, 83.75, 84.39, 83.31, 83.80, 78.84, 81.19, 81.64, 83.57];
 const november = [85.63, 86.00, 85.54, 86.37, 85.79, 86.62, 86.13, 86.87, 83.58, 84.35, 83.10, 85.45, 78.85, 81.16, 82.09, 83.85];
-// the reservoirs that read the labels (outputs/next_phrase_labels/hpo/marron1_db.sqlite3), same order as studies
+// the reservoirs that read the labels (outputs/next_phrase/labels/hpo/marron1_db.sqlite3), same order as studies
 const labelStudies = [79.39, 79.39, 79.11, 79.17, 79.19, 79.25, 79.25, 79.26, 79.26, 79.34, 79.20, 79.25, 79.16, 79.11, 79.10, 79.08];
-// the reservoirs that read the syllables (outputs/next_syllable/hpo/marron1_db.sqlite3), same order as studies
+// the reservoirs that read the syllables (outputs/next_phrase/syllables/hpo/marron1_db.sqlite3), same order as studies
 const syllableChange = [79.84, 80.08, 77.59, 77.63, 79.30, 79.80, 79.51, 79.76, 79.59, 80.02, 78.41, 79.64, 78.38, 78.50, 78.27, 78.72];
 const syllablePhrases = [81.16, 81.36, 81.15, 81.11, 80.62, 80.61, 81.18, 81.30, 81.02, 80.91, 80.78, 80.79, 79.18, 79.59, 80.04, 80.30];
 // mean accuracy on the 92 test songs (10 seeds, outputs/<study>/performances/*_hpo.csv), same order as studies;
@@ -349,7 +355,7 @@ studiesCanvas.addEventListener('click', event => { const j = studyAt(event); if 
 studiesCanvas.addEventListener('mousemove', event => { studiesCanvas.style.cursor = studyAt(event) === null ? '' : 'pointer'; });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
 
-// n-grams of the labels, the same points as the studies (canopy.studies.next_syllable.ngrams): fixed orders, then adaptive with each longest context
+// n-grams of the labels, the same points as the studies (canopy.studies.next_phrase.syllables.ngrams): fixed orders, then adaptive with each longest context
 const ngramOrders = ['ordre 1', 'ordre 2', 'ordre 3', 'ordre 4', 'ordre 5', 'ordre 6', 'ordre 7', 'ordre 8', 'ordre 9', 'ordre 10', 'ordre 15', 'ordre 20', 'ordre 30', 'ordre 50', 'adaptatif ≤ 2', 'adaptatif ≤ 3', 'adaptatif ≤ 4', 'adaptatif ≤ 5', 'adaptatif ≤ 6', 'adaptatif ≤ 7', 'adaptatif ≤ 8', 'adaptatif ≤ 9', 'adaptatif ≤ 10', 'adaptatif ≤ 15', 'adaptatif ≤ 20', 'adaptatif ≤ 30', 'adaptatif ≤ 50'];
 const ngramStudies = {
   cv: {phrases: [75.37, 77.04, 77.45, 77.15, 76.88, 75.61, 74.09, 72.21, 70.62, 68.12, 56.41, 48.49, 45.69, 45.58, 77.2, 77.97, 78.1, 78.6, 78.35, 78.09, 77.79, 77.91, 77.45, 76.16, 75.92, 75.84, 75.82], raw: [8.04, 15.75, 18.14, 17.83, 18.28, 19.38, 19.37, 19.43, 20.87, 20.99, 21, 21.7, 18.78, 12.05, 15.75, 18.15, 17.88, 18.41, 19.62, 19.81, 20.08, 21.67, 22, 23.9, 26.58, 28.17, 29.75], change: [75.37, 77.68, 77.71, 77.79, 77.46, 76.88, 76.58, 75.71, 75.09, 74.45, 69.6, 61.69, 41.47, 17.26, 77.7, 77.73, 77.88, 77.66, 77.27, 77.22, 76.61, 76.23, 75.97, 73.9, 69.41, 57.94, 48.79], ends: [75.37, 77.66, 77.68, 77.77, 77.47, 76.89, 76.58, 75.68, 75.09, 74.43, 69.59, 62.51, 42.76, 18.87, 77.71, 77.76, 78.02, 77.96, 77.79, 77.94, 77.68, 77.73, 77.78, 78.19, 77.87, 76.28, 75.85]},
@@ -371,11 +377,12 @@ function drawNgramStudies() {
   document.querySelector('.ncompare').classList.toggle('on', ngramCompare);
   document.getElementById('ngramStudiesBox').style.height = ngramCompare ? '230px' : '160px';
   ngramChart = new Chart(document.getElementById('ngramStudies'), {type: 'bar',
-    data: {labels: ngramCompare ? ['n-gramme · meilleur ordre', 'réservoir · meilleure étude'] : ['n-gramme · meilleur ordre'],
-           datasets: [...(ngramCompare ? [{label: 'audio, novembre', data: [null, reservoirValue('audio')], detail: [null, studies[bestStudy('audio')]],
+    data: {labels: ngramCompare ? ['réservoir · meilleure étude', 'n-gramme · meilleur ordre'] : ['n-gramme · meilleur ordre'],
+           datasets: [...(ngramCompare ? [{label: 'audio, novembre', data: [reservoirValue('audio'), null], detail: [studies[bestStudy('audio')], null],
                                            backgroundColor: css('--res'), borderRadius: 3, maxBarThickness: 12, skipNull: true}] : []),
-                      ...inputs.map(([key, label, color], i) => ({label, data: ngramCompare ? [values[key][best[i]], reservoirValue(key)] : [values[key][best[i]]],
-             detail: [ngramOrders[best[i]], studies[bestStudy(key)]], backgroundColor: [css(color), css(reservoirs[key][2])], borderRadius: 3, maxBarThickness: 12}))]},
+                      ...inputs.map(([key, label, color], i) => ({label, data: ngramCompare ? [reservoirValue(key), values[key][best[i]]] : [values[key][best[i]]],
+             detail: ngramCompare ? [studies[bestStudy(key)], ngramOrders[best[i]]] : [ngramOrders[best[i]]],
+             backgroundColor: ngramCompare ? [css(reservoirs[key][2]), css(color)] : [css(color)], borderRadius: 3, maxBarThickness: 12}))]},
     plugins: [{id: 'groupGaps', afterDatasetsUpdate: chart => {  // a small gap between the labels of the phrases and the syllables, as in the chart of the studies
       const first = ngramCompare ? 1 : 0;  // (the index of the labels of the phrases: after the audio when it is drawn)
       chart.data.datasets.forEach((_, i) => chart.getDatasetMeta(i).data.forEach(b => { b.y += (i < first ? -2 : i === first ? -1 : 0) * 4; }));

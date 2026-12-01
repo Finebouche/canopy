@@ -4,7 +4,7 @@ previous phrases, scored at the test points with the metrics of the reservoirs (
 and the share of the points whose context was not seen in the train songs (unseen_context: the most frequent next label
 then).
 
-The n-gram, in three parts (also used by canopy.studies.next_syllable.ngrams, on other inputs):
+The n-gram, in three parts (also used by canopy.studies.next_phrase.syllables.ngrams, on other inputs):
   - context: the context of order n at a position, the n last tokens up to it (START before the song);
   - fit: the training, the counts of the labels that follow each context in the train songs;
   - predict: the prediction, from the counts of the longest context seen (the back-off: shorter and shorter contexts,
@@ -12,11 +12,11 @@ The n-gram, in three parts (also used by canopy.studies.next_syllable.ngrams, on
 Fixed order n (the context of order n, then order 0 if it was not seen) for each order of ORDERS, and adaptive (every
 order from MAX_ADAPTIVE_ORDER down to 0).
 
-Results: outputs/next_phrase/performances/next_phrase_ngrams.csv (next_phrase_calls_ngrams.csv with
+Results: outputs/next_phrase/labels/performances/next_phrase_ngrams.csv (next_phrase_calls_ngrams.csv with
 CANOPY_WITH_CALLS=1). With the argument "all", the n-grams are counted on all the songs and scored on these same songs
 (no train and test songs): their accuracy when they know every song, the share of the next phrases that the n previous
 labels determine in this dataset (results: ..._ngrams_all_songs.csv).
-Usage: python -m canopy.studies.next_phrase.ngrams [all]
+Usage: python -m canopy.studies.next_phrase.labels.ngrams [all]
 """
 import sys
 from collections import Counter
@@ -28,7 +28,7 @@ from canopy.settings import CALLS, DATASET_PREFIX, outputs_dir
 from canopy.studies.next_phrase.task import START, load_task_dataset, metrics
 
 ORDERS = range(0, 11)  # (the fixed orders scored)
-MAX_ADAPTIVE_ORDER = 5  # (the longest context that the adaptive n-gram tries: the one chosen on the labels of the phrases by the HPO of canopy.studies.next_syllable.ngrams)
+MAX_ADAPTIVE_ORDER = 5  # (the longest context that the adaptive n-gram tries: the one chosen on the labels of the phrases by the HPO of canopy.studies.next_phrase.syllables.ngrams)
 
 
 def context(tokens, position, n):
@@ -88,7 +88,7 @@ if __name__ == "__main__":
     results = pd.DataFrame(rows)
     pd.set_option("display.width", 200)
     print(results.round(4).to_string(index=False))
-    outputs_dir("next_phrase", "performances").mkdir(parents=True, exist_ok=True)
-    file_name = outputs_dir("next_phrase", "performances") / f"{DATASET_PREFIX}next_phrase_{'calls_' * CALLS}ngrams{'_all_songs' * all_songs}.csv"
+    outputs_dir("next_phrase_labels", "performances").mkdir(parents=True, exist_ok=True)
+    file_name = outputs_dir("next_phrase_labels", "performances") / f"{DATASET_PREFIX}next_phrase_{'calls_' * CALLS}ngrams{'_all_songs' * all_songs}.csv"
     results.to_csv(file_name, index=False)
     print("Saved to", file_name)

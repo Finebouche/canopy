@@ -1,12 +1,12 @@
 """
 Study of the reservoirs that read one syllable per step and predict the next syllable
-(canopy.studies.next_syllable.task), on the train songs only (the test songs are used once, by
-canopy.studies.next_syllable.evaluation).
+(canopy.studies.next_phrase.syllables.task), on the train songs only (the test songs are used once, by
+canopy.studies.next_phrase.syllables.evaluation).
 
 Objective: out-of-fold accuracy of the next phrase at its prediction points (START and the last syllable of each
 phrase), in the 3-fold cross-validation by song on the train songs of the other studies of the next phrase (same folds
 and seeds): the raw accuracy, or with CANOPY_SYLLABLE_SCORE=change_known the accuracy knowing that the phrase changes
-(canopy.studies.next_syllable.task.changed). In each fold, the reservoirs are built (HAG learning on the inputs of the
+(canopy.studies.next_phrase.syllables.task.changed). In each fold, the reservoirs are built (HAG learning on the inputs of the
 fold's training songs) and the ridge readout (task.readout_rows: the next syllable on all the steps, or with
 CANOPY_SYLLABLE_READOUT=phrases the next phrase at its prediction points) is solved for every coefficient of RIDGES from
 one singular value decomposition of the centered states of the fold's training songs; the coefficient of the best score
@@ -19,10 +19,10 @@ scaling up to INPUT_SCALING_MAX (one-hot inputs).
 
 Studies: "next_syllable_calls_[phrases_][change_][leak_]<model>_<size>" (CANOPY_WITH_CALLS=1,
 CANOPY_SYLLABLE_READOUT=phrases, CANOPY_SYLLABLE_SCORE=change_known, CANOPY_LEAKY_RESERVOIRS=1) of the pure models, all in
-outputs/next_syllable/hpo/marron1_db.sqlite3.
+outputs/next_phrase/syllables/hpo/marron1_db.sqlite3.
 
 Usage: CANOPY_WITH_CALLS=1 [CANOPY_SYLLABLE_READOUT=phrases | CANOPY_SYLLABLE_SCORE=change_known] \
-  python -m canopy.studies.next_syllable.study <model> <size>   (CANOPY_N_TRIALS trials, CANOPY_WORKERS processes
+  python -m canopy.studies.next_phrase.syllables.study <model> <size>   (CANOPY_N_TRIALS trials, CANOPY_WORKERS processes
   optimizing the same study)
 """
 import sys
@@ -34,7 +34,7 @@ from canopy.common import RIDGES
 from canopy.models.reservoirs import build
 from canopy.settings import CV_SEED, FOLD_SEED, LEAK, N_FOLDS, SYLLABLE_READOUT, SYLLABLE_SCORE
 from canopy.studies.common import reservoir_params, run_study
-from canopy.studies.next_syllable.task import (changed, load_task_dataset, pretrain_songs, readout_rows, scores_of,
+from canopy.studies.next_phrase.syllables.task import (changed, load_task_dataset, pretrain_songs, readout_rows, scores_of,
                                                step_states)
 
 INPUT_SCALING_MAX = 2.0
@@ -42,7 +42,7 @@ INPUT_SCALING_MAX = 2.0
 
 def ridge_outputs(X, Y, X_val, ridges):
     """Yields the outputs on X_val of the ridge readout of Y on X (with a bias, not penalized) for each coefficient,
-    from one singular value decomposition of the centered X (as canopy.studies.next_phrase_labels.study)."""
+    from one singular value decomposition of the centered X (as canopy.studies.next_phrase.labels.study)."""
     x_mean, y_mean = X.mean(axis=0), Y.mean(axis=0)
     U, s, Vt = np.linalg.svd(X - x_mean, full_matrices=False)
     projected, validation = U.T @ (Y - y_mean), (X_val - x_mean) @ Vt.T
