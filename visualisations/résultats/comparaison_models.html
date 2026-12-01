@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparaison des modèles</title>
+<style>
+:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--old:#888780;--new:#2a78d6;--res:#008300;--all:#c2417a;--pale:#ec9bbd;--lab:#d18b00;--syl:#eb6834;--syl2:#f4b393;--phr:#c62f2e;--ng1:#2a78d6;--ng2:#b3aef0;--ng3:#7f74e0;--ng4:#4a3bb5}
+@media (prefers-color-scheme: dark){:root{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--old:#888780;--new:#3987e5;--res:#0ca30c;--all:#e0709b;--pale:#9a4a6c;--lab:#e8a917;--syl:#f07a45;--syl2:#9c5a3c;--phr:#e66767;--ng1:#3987e5;--ng2:#5b52a8;--ng3:#8d83ec;--ng4:#bdb6f6}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:17px;font-weight:500;margin:36px 0 4px}
+p{margin:6px 0;color:var(--ink2)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin:10px 0 6px;font-size:13px;color:var(--ink2)}
+.legend span{display:flex;align-items:center;gap:6px}
+.pick{white-space:nowrap;cursor:pointer;border-radius:4px;padding:1px 3px}.pick.on{background:var(--grid)}.pick.off{opacity:.4}
+.sq{width:10px;height:10px;border-radius:2px}
+.ln{width:18px;height:0;border-top:2px solid}
+.box{position:relative;width:100%}
+code{font-size:13px}
+.row{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:32px;align-items:start}
+@media (max-width:900px){.row{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}
+figcaption{font-size:14px;font-weight:500;color:var(--ink);margin:0 0 2px}
+figure p{font-size:13px}
+svg.model{display:block;width:100%;max-width:360px;height:auto;margin-top:6px}
+.s-box{fill:none;stroke:var(--ink2);stroke-width:1.2}
+.s-fill{fill:var(--grid);stroke:none}
+.s-out{fill:none;stroke:var(--new);stroke-width:1.8}
+.s-dash{fill:none;stroke:var(--ink2);stroke-width:1.2;stroke-dasharray:4 3}
+.s-line{fill:none;stroke:var(--ink2);stroke-width:1.2}
+.s-thin{fill:none;stroke:var(--muted);stroke-width:1}
+.s-node{fill:var(--bg);stroke:var(--ink2);stroke-width:1.2}
+.s-head{fill:var(--ink2)}
+.s-t{fill:var(--ink);font-size:12.5px;text-anchor:middle}
+.s-m{fill:var(--muted);font-size:11.5px;text-anchor:middle}
+.s-bar{fill:var(--old)}.s-best{fill:var(--new)}
+.s-res{fill:none;stroke:var(--res);stroke-width:1.8}.s-lab{fill:none;stroke:var(--lab);stroke-width:1.8}.s-syl{fill:none;stroke:var(--syl);stroke-width:1.8}.s-key{fill:none;stroke-width:1.8}
+figcaption .sq{display:inline-block;margin-right:7px}
+.half{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:32px;align-items:start}
+table.t{border-collapse:collapse;font-size:13px;margin-top:8px;width:100%}
+table.t th,table.t td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--grid)}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{font-weight:500;color:var(--ink2)}
+.note{font-size:13px}
+table.vis td.bc{text-align:left;white-space:nowrap}
+table.vis .bar{display:inline-block;height:10px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+table.vis th,table.vis td{padding:4px 5px}
+table.vis th{text-align:left}
+</style>
+</head>
+<body><style id="home-link-style">.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}@media print{.home-link{display:none}}</style>
+<main>
+<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Comparaison des modèles</h1>
+<p>marron1, avec les calls comme phrases.</p>
+
+<h2>Les études changent peu entre octobre et novembre, et les étiquettes, de phrase ou de syllabe, donnent 5 à 8 points de moins que l'audio</h2>
+<p>Meilleure exactitude en validation croisée de chaque étude ridge (« last » → « last », 400 essais). Les annotations ont été corrigées le 3 novembre 2026 (21 phrases) puis le 7 novembre (41 segments).</p>
+<div class="row">
+<div>
+<div style="display:flex;align-items:flex-start;gap:0 24px">
+<div class="legend" style="flex-direction:column;align-items:flex-start;gap:6px;flex:1 1 0;min-width:0">
+<span style="gap:10px;white-space:nowrap">Audio : <span class="pick" data-series="0"><span class="sq" style="background:var(--old)"></span>octobre</span><span class="pick" data-series="1"><span class="sq" style="background:var(--res)"></span>novembre</span></span>
+<span style="gap:10px;white-space:nowrap">Étiquettes : <span class="pick" data-series="2"><span class="sq" style="background:var(--lab)"></span>de phrase</span></span>
+<span style="gap:10px;white-space:nowrap">Syllabes : <span class="pick" data-series="3"><span class="sq" style="background:var(--syl)"></span>tel quel</span><span class="pick" data-series="4"><span class="sq" style="background:var(--syl2)"></span>changement connu</span><span class="pick" data-series="5"><span class="sq" style="background:var(--phr)"></span>fins de phrase</span></span>
+</div>
+<div class="legend" style="flex-direction:column;align-items:flex-end;gap:6px;flex:none;white-space:nowrap"><span style="gap:4px">Fuite : <span class="pick leak" data-leak="all">tous</span><span class="pick leak" data-leak="leak">avec</span><span class="pick leak" data-leak="noleak">sans</span></span><span style="gap:4px">Réservoir : <span class="pick reservoir" data-model="all">tous</span><span class="pick reservoir" data-model="random_ei">random_ei</span></span><span style="gap:4px">Neurones : <span class="pick size" data-size="all">tous</span><span class="pick size" data-size="500">500</span><span class="pick size" data-size="1000">1000</span></span><span style="gap:4px">Score : <span class="pick score" data-score="cv">validation croisée</span><span class="pick score" data-score="test">test</span></span></div>
+</div>
+<div class="box" id="studiesBox" style="height:1150px"><canvas id="studies" role="img" aria-label="Meilleure exactitude en validation croisée des 16 études sur l'audio, octobre et novembre, , des 16 études sur les étiquettes et des 48 études sur les syllabes">Avec fuite, random_ei 1000 : 86,55 % puis 86,87 % sur l'audio, 79,26 % sur les étiquettes. Sans fuite, var_hag 1000 : 83,80 % puis 85,45 %.</canvas></div>
+<figcaption style="margin-top:28px"><span class="sq" style="background:var(--syl)"></span><span class="sq" style="background:var(--syl2)"></span><span class="sq" style="background:var(--phr)"></span>Modèle 1 ter : un réservoir sur les syllabes</figcaption>
+<p>Même architectures, chaque couleur a sa propre HPO. Il avance d'un pas par syllabe et reçoit l'étiquette de sa phrase. Un readout est entraîné sur la syllabe suivante, à chaque pas, et lu de deux façons (orange, orange clair). Un autre est entraîné sur la phrase suivante, aux fins de phrase seulement (rouge). L'exactitude se compte toujours aux fins de phrase.</p>
+<div class="half" style="gap:24px;margin-top:6px">
+<div>
+<svg class="model" style="max-width:420px" viewBox="0 0 420 166" role="img" aria-label="Exemple fictif : phrase B1 de cinq syllabes, puis phrase J2 de trois syllabes ; chaque syllabe porte l'étiquette de sa phrase. Entraînement : le readout des syllabes a une cible à chaque pas, la syllabe suivante (B1, B1, B1, B1, J2, J2, J2, END) ; le readout des fins de phrase n'a une cible qu'à la dernière syllabe de chaque phrase, la phrase suivante (J2, END).">
+<text class="s-t" x="8" y="14" style="text-anchor:start">1. Entraînement : la cible de chaque readout</text>
+<text class="s-m" x="157" y="31">phrase B1</text><text class="s-m" x="341" y="31">phrase J2</text>
+<rect class="s-fill" x="44" y="36" width="42" height="22" rx="4"/><text class="s-t" x="65" y="51">B1</text><rect class="s-fill" x="90" y="36" width="42" height="22" rx="4"/><text class="s-t" x="111" y="51">B1</text><rect class="s-fill" x="136" y="36" width="42" height="22" rx="4"/><text class="s-t" x="157" y="51">B1</text><rect class="s-fill" x="182" y="36" width="42" height="22" rx="4"/><text class="s-t" x="203" y="51">B1</text><rect class="s-fill" x="228" y="36" width="42" height="22" rx="4"/><text class="s-t" x="249" y="51">B1</text><rect class="s-fill" x="274" y="36" width="42" height="22" rx="4"/><text class="s-t" x="295" y="51">J2</text><rect class="s-fill" x="320" y="36" width="42" height="22" rx="4"/><text class="s-t" x="341" y="51">J2</text><rect class="s-fill" x="366" y="36" width="42" height="22" rx="4"/><text class="s-t" x="387" y="51">J2</text>
+<line x1="272" y1="24" x2="272" y2="60" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3"/><line x1="272" y1="84" x2="272" y2="108" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3"/><line x1="272" y1="138" x2="272" y2="162" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3"/>
+<rect x="8" y="70" width="9" height="9" rx="2" style="fill:var(--syl)"/><rect x="20" y="70" width="9" height="9" rx="2" style="fill:var(--syl2)"/><text class="s-m" x="36" y="78" style="text-anchor:start">readout des syllabes : la syllabe suivante, à chaque pas</text>
+<rect x="46" y="86" width="38" height="20" rx="4" style="fill:none;stroke:var(--syl);stroke-width:1.2"/><text class="s-t" x="65" y="100">B1</text><rect x="92" y="86" width="38" height="20" rx="4" style="fill:none;stroke:var(--syl);stroke-width:1.2"/><text class="s-t" x="111" y="100">B1</text><rect x="138" y="86" width="38" height="20" rx="4" style="fill:none;stroke:var(--syl);stroke-width:1.2"/><text class="s-t" x="157" y="100">B1</text><rect x="184" y="86" width="38" height="20" rx="4" style="fill:none;stroke:var(--syl);stroke-width:1.2"/><text class="s-t" x="203" y="100">B1</text><rect x="230" y="86" width="38" height="20" rx="4" style="fill:none;stroke:var(--syl);stroke-width:1.2"/><text class="s-t" x="249" y="100">J2</text><rect x="276" y="86" width="38" height="20" rx="4" style="fill:none;stroke:var(--syl);stroke-width:1.2"/><text class="s-t" x="295" y="100">J2</text><rect x="322" y="86" width="38" height="20" rx="4" style="fill:none;stroke:var(--syl);stroke-width:1.2"/><text class="s-t" x="341" y="100">J2</text><rect x="368" y="86" width="38" height="20" rx="4" style="fill:none;stroke:var(--syl);stroke-width:1.2"/><text class="s-t" x="387" y="100">END</text>
+<rect x="8" y="124" width="9" height="9" rx="2" style="fill:var(--phr)"/><text class="s-m" x="24" y="132" style="text-anchor:start">readout des fins de phrase : la phrase suivante, à ces deux pas</text>
+<rect x="230" y="140" width="38" height="20" rx="4" style="fill:none;stroke:var(--phr);stroke-width:1.2"/><text class="s-t" x="249" y="154">J2</text><rect x="368" y="140" width="38" height="20" rx="4" style="fill:none;stroke:var(--phr);stroke-width:1.2"/><text class="s-t" x="387" y="154">END</text>
+</svg>
+</div>
+<div>
+<svg class="model" style="max-width:420px" viewBox="0 0 420 232" role="img" aria-label="Performance : pour les trois lectures, seules les dernières syllabes des phrases sont évaluées, et la bonne réponse est la phrase suivante. À la fin de B1, le readout des syllabes donne 0,62 à B1 et 0,30 à J2 : lu tel quel, il prédit B1, faux ; en écartant B1, il prédit J2, juste.">
+<line x1="272" y1="40" x2="272" y2="64" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3"/>
+<text class="s-t" x="8" y="10" style="text-anchor:start">2. Performance : seules les fins de phrase comptent</text>
+<text class="s-m" x="8" y="30" style="text-anchor:start">pas évalués et bonne réponse, les mêmes pour les trois couleurs :</text>
+<circle cx="65" cy="52" r="1.6" style="fill:var(--muted)"/><circle cx="111" cy="52" r="1.6" style="fill:var(--muted)"/><circle cx="157" cy="52" r="1.6" style="fill:var(--muted)"/><circle cx="203" cy="52" r="1.6" style="fill:var(--muted)"/><circle cx="295" cy="52" r="1.6" style="fill:var(--muted)"/><circle cx="341" cy="52" r="1.6" style="fill:var(--muted)"/><rect x="230" y="42" width="38" height="20" rx="4" style="fill:none;stroke:var(--ink2);stroke-width:1.6"/><text class="s-t" x="249" y="56">J2</text><rect x="368" y="42" width="38" height="20" rx="4" style="fill:none;stroke:var(--ink2);stroke-width:1.6"/><text class="s-t" x="387" y="56">END</text>
+<text class="s-m" x="36" y="84" style="text-anchor:start">à la fin de B1, les scores du readout des syllabes, lus de deux façons :</text>
+<text class="s-t" x="60" y="104" style="text-anchor:end">B1</text><rect class="s-bar" x="68" y="94" width="186" height="13" rx="3"/><text class="s-m" x="260" y="104" style="text-anchor:start">0,62</text>
+<text class="s-t" x="60" y="124" style="text-anchor:end">J2</text><rect class="s-bar" x="68" y="114" width="90" height="13" rx="3"/><text class="s-m" x="164" y="124" style="text-anchor:start">0,30</text>
+<rect x="36" y="138" width="9" height="9" rx="2" style="fill:var(--syl)"/><text class="s-t" x="52" y="146" style="text-anchor:start">tel quel : B1, le plus grand score. Faux.</text>
+<rect x="36" y="158" width="9" height="9" rx="2" style="fill:var(--syl2)"/><text class="s-t" x="52" y="166" style="text-anchor:start">changement connu : on écarte B1, il reste J2. Juste.</text>
+<text class="s-m" x="36" y="188" style="text-anchor:start">Dans une phrase, la syllabe suivante est presque toujours la</text><text class="s-m" x="36" y="203" style="text-anchor:start">même : le readout des syllabes donne donc le plus grand score</text><text class="s-m" x="36" y="218" style="text-anchor:start">à la syllabe en cours.</text>
+</svg>
+</div>
+</div>
+</div>
+<figure>
+<figcaption><span class="sq" style="background:var(--res)"></span>Modèle 1 : un réservoir et un readout ridge</figcaption>
+<p>Le réservoir écoute tout le chant. À la fin de chaque phrase, le readout lit son état et prédit la phrase suivante.</p>
+<svg class="model" viewBox="0 0 420 486" role="img" aria-label="Schéma : le réservoir de 500 ou 1 000 neurones lit soit les 13 MFCC de l'audio, un pas par trame (modèle 1, en vert), soit l'étiquette de chaque phrase, un pas par phrase (modèle 1 bis, en jaune), soit l'étiquette de chaque syllabe, un pas par syllabe (modèle 1 ter, en orange et rouge) ; à la fin de chaque phrase, un readout ridge lit l'état du réservoir et donne la phrase suivante parmi 29 classes ; pour les syllabes, le readout apprend soit la syllabe suivante à chaque pas, soit la phrase suivante aux fins de phrase">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="s-head" d="M0 0L10 5L0 10z"/></marker>
+<linearGradient id="greenYellow" gradientUnits="userSpaceOnUse" x1="90" y1="0" x2="330" y2="0"><stop offset="0" style="stop-color:var(--res)"/><stop offset=".5" style="stop-color:var(--lab)"/><stop offset=".8" style="stop-color:var(--syl)"/><stop offset="1" style="stop-color:var(--phr)"/></linearGradient>
+<linearGradient id="greenYellowDown" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="44"><stop offset="0" style="stop-color:var(--res)"/><stop offset=".5" style="stop-color:var(--lab)"/><stop offset="1" style="stop-color:var(--syl)"/></linearGradient></defs>
+<rect class="s-fill" x="54" y="12" width="72" height="26" rx="4"/><rect class="s-fill" x="130" y="12" width="72" height="26" rx="4"/><rect class="s-fill" x="206" y="12" width="72" height="26" rx="4"/>
+<rect class="s-dash" x="286" y="12" width="72" height="26" rx="4"/>
+<text class="s-t" x="90" y="29">J1</text><text class="s-t" x="166" y="29">J2</text><text class="s-t" x="242" y="29">B1</text><text class="s-t" x="322" y="29">?</text>
+<line class="s-key" stroke="url(#greenYellowDown)" x1="282" y1="6" x2="282" y2="44"/>
+<text class="s-m" x="210" y="58">phrases du chant ; trait de couleur : fin de la phrase B1</text>
+<line class="s-line" x1="72" y1="66" x2="72" y2="84" marker-end="url(#ah)"/><line class="s-line" x1="210" y1="66" x2="210" y2="84" marker-end="url(#ah)"/><line class="s-line" x1="348" y1="66" x2="348" y2="84" marker-end="url(#ah)"/>
+<rect class="s-res" x="8" y="86" width="128" height="44" rx="6"/><text class="s-t" x="72" y="104">13 MFCC de l'audio</text><text class="s-m" x="72" y="120">un pas par trame</text>
+<rect class="s-lab" x="146" y="86" width="128" height="44" rx="6"/><text class="s-t" x="210" y="104">étiquette de phrase</text><text class="s-m" x="210" y="120">un pas par phrase</text>
+<rect class="s-syl" x="284" y="86" width="128" height="44" rx="6"/><text class="s-t" x="348" y="104">étiquette de syllabe</text><text class="s-m" x="348" y="120">un pas par syllabe</text>
+<line class="s-line" x1="72" y1="130" x2="150" y2="150" marker-end="url(#ah)"/><line class="s-line" x1="210" y1="130" x2="210" y2="150" marker-end="url(#ah)"/><line class="s-line" x1="348" y1="130" x2="270" y2="150" marker-end="url(#ah)"/>
+<g transform="translate(40,12)">
+<rect class="s-box" x="50" y="140" width="240" height="112" rx="14"/>
+<path class="s-thin" d="M92 172L140 160M140 160L196 176M196 176L246 164M92 172L118 214M118 214L170 204M170 204L196 176M170 204L226 220M226 220L246 164M140 160L170 204M118 214L92 172"/>
+<path class="s-thin" d="M246 164c22 -18 22 18 0 6" marker-end="url(#ah)"/>
+<circle class="s-node" cx="92" cy="172" r="7"/><circle class="s-node" cx="140" cy="160" r="7"/><circle class="s-node" cx="196" cy="176" r="7"/><circle class="s-node" cx="246" cy="164" r="7"/><circle class="s-node" cx="118" cy="214" r="7"/><circle class="s-node" cx="170" cy="204" r="7"/><circle class="s-node" cx="226" cy="220" r="7"/>
+<text class="s-m" x="170" y="243">500 ou 1 000 neurones récurrents</text>
+<line class="s-line" x1="170" y1="252" x2="170" y2="272" marker-end="url(#ah)"/>
+<rect class="s-box" x="70" y="274" width="200" height="32" rx="6"/><text class="s-t" x="170" y="294">état à la fin de la phrase</text>
+<line class="s-line" x1="170" y1="306" x2="170" y2="326" marker-end="url(#ah)"/>
+<rect class="s-box" x="70" y="328" width="200" height="32" rx="6"/><text class="s-t" x="170" y="348">readout linéaire (ridge)</text>
+<line class="s-line" x1="170" y1="360" x2="170" y2="380" marker-end="url(#ah)"/>
+<rect class="s-key" stroke="url(#greenYellow)" x="50" y="382" width="240" height="44" rx="6"/><text class="s-t" x="170" y="400">phrase suivante</text><text class="s-m" x="170" y="416">29 classes : les phrases, call et END</text>
+<text class="s-m" x="170" y="446">sur les syllabes, le readout apprend chaque syllabe</text><text class="s-m" x="170" y="462">(orange) ou les fins de phrase seulement (rouge)</text>
+</g>
+</svg>
+<figcaption style="margin-top:22px"><span class="sq" style="background:var(--lab)"></span>Modèle 1 bis : un réservoir sur les étiquettes</figcaption>
+<p>Même architecture que modèle 1 ; HPO propre. Il ne lit pas l'audio mais avance d'un pas par phrase et reçoit la vraie étiquette de cette phrase, codée en one-hot, à la place des 13 MFCC. Le readout lit son état après chaque phrase.</p>
+</figure>
+</div>
+
+<h2>Les n-grammes restent sous le réservoir, même comptés sur les chants qu'ils prédisent</h2>
+<div class="row">
+<div>
+<p class="note">Chaque n-gramme lit les mêmes étiquettes que les réservoirs de la même entrée et prédit aux mêmes points. Sur les syllabes, il compte la syllabe suivante, lue telle quelle ou en écartant la syllabe en cours, ou seulement la phrase suivante (fins de phrase). La HPO avec 3 plis choisit l'ordre, en 27 essais : les ordres 1 à 10, 15, 20, 30, 50, et l'adaptatif limité à 2 à 10, 15, 20, 30 ou 50 étiquettes.</p>
+<div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 24px">
+<div class="legend" style="flex-direction:column;align-items:flex-start;gap:6px;flex:1 1 auto">
+<span style="gap:10px;white-space:nowrap">N-gramme des étiquettes : <span><span class="sq" style="background:var(--ng1)"></span>de phrase</span></span>
+<span style="gap:10px;white-space:nowrap">N-gramme des syllabes : <span><span class="sq" style="background:var(--ng2)"></span>tel quel</span><span><span class="sq" style="background:var(--ng3)"></span>changement connu</span><span><span class="sq" style="background:var(--ng4)"></span>fins de phrase</span></span>
+</div>
+<div class="legend" style="flex-direction:column;align-items:flex-end;gap:6px;flex:none;white-space:nowrap;margin-left:auto"><span class="pick ncompare">comparer aux meilleurs réservoirs</span><span style="gap:4px">Score : <span class="pick nscore" data-score="cv">validation croisée</span><span class="pick nscore" data-score="test">test</span></span></div>
+</div>
+<div class="box" id="ngramStudiesBox" style="height:160px"><canvas id="ngramStudies" role="img" aria-label="Exactitude des n-grammes au meilleur ordre en validation croisée, sur les étiquettes de phrase et sur les syllabes lues tel quel, en changement connu et aux fins de phrase">Validation croisée, meilleur ordre : phrases 77,45 % (ordre 3 et adaptatif), syllabes lues tel quel 22,0 % (adaptatif), changement connu 77,79 % (ordre 4), fins de phrase 77,78 % (adaptatif). En test : 76,4 ou 78,0 %, 20,9 %, 76,5 % et 76,7 %.</canvas></div>
+<p class="note" style="margin-top:28px">Exactitude des n-grammes des étiquettes des phrases précédentes, selon leur ordre.</p>
+<div class="legend">
+<span style="gap:10px;flex-wrap:wrap">Chants test : <span><span class="ln" style="border-color:var(--new)"></span>n-gramme</span><span><span class="ln" style="border-top-style:dashed;border-color:var(--old)"></span>n-gramme, anciennes annotations</span><span><span class="ln" style="border-top-style:dashed;border-top-width:3.5px;border-color:var(--res)"></span>réservoir sur l'audio</span><span><span class="ln" style="border-top-style:dashed;border-top-width:3.5px;border-color:var(--lab)"></span>réservoir sur les étiquettes</span></span>
+<span style="gap:10px">Chants train et test : <span><span class="ln" style="border-top-style:dashed;border-color:var(--all)"></span>n-gramme compté et évalué sur ces chants</span></span>
+</div>
+<div class="box" style="height:380px"><canvas id="ngrams" role="img" aria-label="Exactitude des n-grammes selon l'ordre, avant et après la correction des annotations">Chants test, ordre 5 : 76,09 % puis 77,45 % ; adaptatif ≤ 5 : 79,06 %. Tous les chants : 83,6 % à l'ordre 10, 90,2 % à l'ordre 20, 91,3 % à l'ordre 50. Réservoir sur l'audio : 86,1 %. Réservoir sur les étiquettes : 78,8 %.</canvas></div>
+</div>
+<figure>
+<figcaption>Modèle 2 : un n-gramme des étiquettes</figcaption>
+<p>Le n-gramme ne lit pas l'audio. Il lit les vraies étiquettes des n phrases précédentes et donne la suite la plus fréquente dans les chants d'entraînement. Si ce contexte n'y apparaît jamais, il donne la phrase la plus fréquente de tous les chants : c'est le cas de 2,5 % des points test à l'ordre 5 et de 13 % à l'ordre 10.</p>
+<svg class="model" viewBox="0 0 340 330" role="img" aria-label="Schéma : les n dernières étiquettes forment un contexte ; le n-gramme compte les phrases qui suivent ce contexte dans les chants d'entraînement et donne la plus fréquente ; si le contexte n'y apparaît jamais, il donne la phrase la plus fréquente de tous les chants d'entraînement">
+<rect class="s-fill" x="14" y="12" width="72" height="26" rx="4"/><rect class="s-fill" x="90" y="12" width="72" height="26" rx="4"/><rect class="s-fill" x="166" y="12" width="72" height="26" rx="4"/>
+<rect class="s-dash" x="246" y="12" width="72" height="26" rx="4"/>
+<text class="s-t" x="50" y="29">J1</text><text class="s-t" x="126" y="29">J2</text><text class="s-t" x="202" y="29">B1</text><text class="s-t" x="282" y="29">?</text>
+<path class="s-line" d="M90 46v6h148v-6"/>
+<text class="s-m" x="164" y="68">contexte : les n dernières étiquettes (ici n = 2)</text>
+<line class="s-line" x1="164" y1="76" x2="164" y2="96" marker-end="url(#ah)"/>
+<rect class="s-box" x="30" y="98" width="280" height="120" rx="6"/>
+<text class="s-m" x="170" y="116">suites de « J2 B1 » dans les chants d'entraînement</text>
+<text class="s-t" x="62" y="142" style="text-anchor:end">B2</text><rect class="s-best" x="72" y="131" width="190" height="14" rx="3"/>
+<text class="s-t" x="62" y="168" style="text-anchor:end">Q</text><rect class="s-bar" x="72" y="157" width="52" height="14" rx="3"/>
+<text class="s-t" x="62" y="194" style="text-anchor:end">END</text><rect class="s-bar" x="72" y="183" width="18" height="14" rx="3"/>
+<text class="s-m" x="170" y="212">barres : nombres d'occurrences (exemple fictif)</text>
+<line class="s-line" x1="170" y1="218" x2="170" y2="238" marker-end="url(#ah)"/>
+<rect class="s-out" x="50" y="240" width="240" height="32" rx="6"/><text class="s-t" x="170" y="260">phrase suivante : la plus fréquente</text>
+<rect class="s-dash" x="20" y="284" width="300" height="40" rx="6"/><text class="s-t" x="170" y="300">contexte jamais vu : aucune suite à compter</text><text class="s-m" x="170" y="316">la phrase la plus fréquente de tous les chants</text>
+</svg>
+<figcaption style="margin-top:22px">Modèle 2 bis : le n-gramme adaptatif</figcaption>
+<p>L'ordre n n'est pas fixé. À chaque phrase, le n-gramme adaptatif essaie le contexte le plus long, de 10 étiquettes. Si ce contexte n'apparaît dans aucun chant d'entraînement, il retire l'étiquette la plus ancienne et recommence.</p>
+<svg class="model" viewBox="0 0 340 300" role="img" aria-label="Schéma : le n-gramme adaptatif essaie les contextes de 10, 9, puis moins d'étiquettes, et garde le premier contexte déjà vu dans les chants d'entraînement ; il donne la suite la plus fréquente de ce contexte">
+<text class="s-m" x="20" y="16" style="text-anchor:start">contexte essayé</text><text class="s-m" x="320" y="16" style="text-anchor:end">dans les chants d'entraînement ?</text>
+<rect class="s-box" x="14" y="24" width="212" height="28" rx="6"/><text class="s-t" x="120" y="42">10 étiquettes : … H E N J1 J2 B1</text>
+<text class="s-m" x="320" y="42" style="text-anchor:end">jamais vu</text>
+<line class="s-line" x1="120" y1="52" x2="120" y2="66" marker-end="url(#ah)"/>
+<rect class="s-box" x="14" y="68" width="212" height="28" rx="6"/><text class="s-t" x="120" y="86">9 étiquettes : … E N J1 J2 B1</text>
+<text class="s-m" x="320" y="86" style="text-anchor:end">jamais vu</text>
+<line class="s-line" x1="120" y1="96" x2="120" y2="110" marker-end="url(#ah)"/>
+<text class="s-m" x="120" y="126">… une étiquette de moins à chaque essai …</text>
+<line class="s-line" x1="120" y1="134" x2="120" y2="148" marker-end="url(#ah)"/>
+<rect class="s-out" x="14" y="150" width="212" height="28" rx="6"/><text class="s-t" x="120" y="168">3 étiquettes : J1 J2 B1</text>
+<text class="s-t" x="320" y="168" style="text-anchor:end">déjà vu</text>
+<line class="s-line" x1="120" y1="178" x2="120" y2="196" marker-end="url(#ah)"/>
+<rect class="s-out" x="14" y="198" width="312" height="44" rx="6"/><text class="s-t" x="170" y="216">phrase suivante : la suite la plus fréquente</text><text class="s-m" x="170" y="232">de ce contexte, le plus long déjà vu</text>
+<text class="s-m" x="170" y="264">aucun contexte vu, même d'une étiquette :</text><text class="s-m" x="170" y="279">la phrase la plus fréquente de tous les chants</text>
+<text class="s-m" x="170" y="295">(exemple fictif)</text>
+</svg>
+</figure>
+</div>
+
+<h2>L'audio aide surtout aux deux premières phrases et après la dixième</h2>
+<p>Erreur selon le rang de la phrase prédite dans le chant.</p>
+<div class="row">
+<div>
+<div class="legend" style="flex-direction:column;align-items:flex-start;gap:6px">
+<span style="gap:10px;flex-wrap:wrap">Chants test : <span><span class="ln" style="border-color:var(--res);border-top-width:3px"></span>réservoir sur l'audio</span><span><span class="ln" style="border-color:var(--new);border-top-width:3px"></span>n-gramme adaptatif ≤ 5</span></span>
+<span style="gap:10px;flex-wrap:wrap">Chants train et test : <span><span class="ln" style="border-color:var(--pale)"></span>n-gramme d'ordre 10</span><span><span class="ln" style="border-color:var(--all)"></span>n-gramme d'ordre 30</span></span>
+</div>
+<div class="box" style="height:400px"><canvas id="rank" role="img" aria-label="Erreur par rang : réservoir sur l'audio en test, n-gramme adaptatif en test, n-grammes d'ordre 10 et 30 comptés et évalués sur tous les chants">Rangs 1 et 2 : réservoir 16,1 %, n-gramme adaptatif 32,1 %. Rangs 11 à 20 : 15,7 % et 23,0 %. N-gramme sur tous les chants au rang 30 : 18,8 % à l'ordre 10, 0,4 % à l'ordre 30.</canvas></div>
+</div>
+<div>
+<table class="t vis"><tr><th>Rangs</th><th>Réservoir sur l'audio</th><th>N-gramme adaptatif ≤ 5</th><th>Phrases prédites</th></tr>
+<tr><td>1 et 2</td><td class="bc"><span class="bar" style="width:28px;background:var(--res)"></span>16,1 %</td><td class="bc"><span class="bar" style="width:55px;background:var(--new)"></span>32,1 %</td><td class="bc"><span class="bar" style="width:7px;background:var(--grid)"></span>184</td></tr>
+<tr><td>3 à 10</td><td class="bc"><span class="bar" style="width:15px;background:var(--res)"></span>8,7 %</td><td class="bc"><span class="bar" style="width:17px;background:var(--new)"></span>10,2 %</td><td class="bc"><span class="bar" style="width:29px;background:var(--grid)"></span>729</td></tr>
+<tr><td>11 à 20</td><td class="bc"><span class="bar" style="width:27px;background:var(--res)"></span>15,7 %</td><td class="bc"><span class="bar" style="width:40px;background:var(--new)"></span>23,0 %</td><td class="bc"><span class="bar" style="width:30px;background:var(--grid)"></span>757</td></tr>
+<tr><td>21 à 30</td><td class="bc"><span class="bar" style="width:26px;background:var(--res)"></span>14,9 %</td><td class="bc"><span class="bar" style="width:40px;background:var(--new)"></span>23,6 %</td><td class="bc"><span class="bar" style="width:21px;background:var(--grid)"></span>537</td></tr>
+<tr><td>31 à 40</td><td class="bc"><span class="bar" style="width:24px;background:var(--res)"></span>13,9 %</td><td class="bc"><span class="bar" style="width:42px;background:var(--new)"></span>24,4 %</td><td class="bc"><span class="bar" style="width:13px;background:var(--grid)"></span>324</td></tr>
+</table>
+<p class="note">Le tableau donne l'erreur sur les chants test, par groupe de rangs. Au rang 1, le réservoir se trompe dans 15 % des cas et les n-grammes dans 32 à 37 % : l'audio qui précède le chant renseigne déjà sur sa première phrase.</p>
+<p class="note">Chaque rang compte 92 chants test au plus, 41 au rang 30 et 24 au rang 40 : les moyennes du tableau sont plus fiables que les valeurs rang par rang. Les ordres 1 et 5 du n-gramme sur tous les chants suivent l'ordre 10, avec 5 à 10 points d'erreur de plus après le rang 10.</p>
+</div>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const models = ['mean_hag 500', 'mean_hag 1000', 'var_hag 500', 'var_hag 1000', 'random_ee 500', 'random_ee 1000', 'random_ei 500', 'random_ei 1000'];
+const studies = [...models.map(m => 'fuite · ' + m), ...models.map(m => 'sans fuite · ' + m)];
+// best cross-validation accuracy (%) of each study: October (old annotations), November (current annotations)
+const october = [85.26, 85.83, 85.53, 86.33, 85.54, 86.30, 85.90, 86.55, 83.75, 84.39, 83.31, 83.80, 78.84, 81.19, 81.64, 83.57];
+const november = [85.63, 86.00, 85.54, 86.37, 85.79, 86.62, 86.13, 86.87, 83.58, 84.35, 83.10, 85.45, 78.85, 81.16, 82.09, 83.85];
+// the reservoirs that read the labels (outputs/next_phrase_labels/hpo/marron1_db.sqlite3), same order as studies
+const labelStudies = [79.39, 79.39, 79.11, 79.17, 79.19, 79.25, 79.25, 79.26, 79.26, 79.34, 79.20, 79.25, 79.16, 79.11, 79.10, 79.08];
+// the reservoirs that read the syllables (outputs/next_syllable/hpo/marron1_db.sqlite3), same order as studies
+const syllableChange = [79.84, 80.08, 77.59, 77.63, 79.30, 79.80, 79.51, 79.76, 79.59, 80.02, 78.41, 79.64, 78.38, 78.50, 78.27, 78.72];
+const syllablePhrases = [81.16, 81.36, 81.15, 81.11, 80.62, 80.61, 81.18, 81.30, 81.02, 80.91, 80.78, 80.79, 79.18, 79.59, 80.04, 80.30];
+// mean accuracy on the 92 test songs (10 seeds, outputs/<study>/performances/*_hpo.csv), same order as studies;
+// the October studies have no evaluation on the test songs; the syllables "change known" are scored knowing the change
+const testNovember = [85.06, 85.41, 84.78, 85.70, 84.88, 85.96, 85.10, 86.12, 82.33, 83.24, 81.32, 84.19, 77.10, 79.38, 79.09, 81.87];
+const testLabels = [78.91, 78.80, 78.73, 78.72, 78.76, 78.71, 78.73, 78.78, 78.70, 78.53, 78.80, 78.85, 78.90, 78.77, 78.81, 78.96];
+const testRaw = [31.59, 31.79, 30.24, 30.11, 32.19, 32.48, 30.79, 31.10, 18.84, 20.28, 18.18, 17.60, 18.65, 18.70, 17.90, 18.83];
+const testChange = [78.54, 79.52, 76.44, 76.48, 78.07, 78.47, 78.50, 79.06, 78.69, 79.18, 76.63, 78.13, 76.74, 76.71, 76.31, 76.76];
+const testPhrases = [80.32, 80.77, 80.42, 80.46, 80.24, 80.40, 80.94, 80.95, 80.23, 80.32, 79.79, 80.27, 77.68, 78.46, 78.89, 79.52];
+const syllableRaw = [33.66, 34.09, 31.34, 31.40, 34.32, 34.62, 32.48, 33.32, 20.81, 22.35, 20.14, 20.75, 20.03, 20.28, 19.73, 21.00];
+// test accuracy (%) of the n-grams, orders 1 to 10 then adaptive
+// orders 1 to 10, then 15, 20, 30 and 50 (on all the songs only), then adaptive ('': a gap before the adaptive one)
+const orders = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '15', '20', '30', '50', '', 'adaptatif ≤ 5'];
+const ngramsOld = [74.21, 75.53, 75.60, 75.38, 76.09, 74.74, 73.65, 71.55, 69.59, 67.08, null, null, null, null, null, null];  // (adaptive: not recomputed with 5 tokens)
+const ngramsNew = [74.72, 76.22, 76.40, 76.52, 77.45, 76.29, 75.39, 73.63, 71.76, 69.44, null, null, null, null, null, 79.06];
+// the n-grams counted and scored on all the songs (the adaptive one is then the highest order: not shown)
+const ngramsAll = [75.24, 77.35, 78.31, 79.04, 80.19, 80.80, 81.52, 82.20, 82.86, 83.64, 87.6, 90.2, 91.2, 91.3, null, null];  // (no adaptive: every context being seen, the adaptive n-gram is the fixed order of its longest context)
+const RESERVOIR = 86.1, LABEL_RESERVOIR = 78.8;  // random_ei, 1000 neurons, leak, test songs, 10 seeds
+// error (%) by rank of the predicted phrase, test songs: reservoir on the audio (5 seeds), adaptive n-gram, reservoir on the train songs
+const rankReservoir = [15.2, 17.0, 4.6, 7.6, 6.5, 2.4, 17.8, 11.0, 10.0, 9.5, 15.8, 25.2, 16.6, 13.9, 12.9, 23.0, 13.1, 10.0, 11.6, 12.5, 15.0, 10.8, 14.8, 13.0, 8.1, 15.2, 14.8, 18.3, 23.6, 19.0, 7.2, 10.3, 9.7, 13.1, 25.3, 9.4, 11.6, 28.3, 7.7, 20.0];
+const rankNgram = [37.0, 27.2, 7.6, 7.6, 7.6, 3.3, 20.7, 13.2, 10.0, 11.4, 20.9, 28.2, 23.2, 22.8, 21.5, 29.7, 18.6, 20.6, 19.4, 23.9, 26.6, 17.5, 21.0, 26.3, 18.5, 25.9, 24.0, 27.1, 22.7, 29.3, 23.1, 23.1, 14.3, 17.1, 23.5, 12.5, 35.5, 44.8, 19.2, 37.5];  // (adaptive, 5 tokens at most)
+const testSongs = [92, 92, 92, 92, 92, 92, 92, 91, 90, 88, 86, 85, 82, 79, 79, 74, 70, 68, 67, 67, 64, 63, 62, 57, 54, 54, 50, 48, 44, 41, 39, 39, 35, 35, 34, 32, 31, 29, 26, 24];
+// error (%) by rank of the n-gram counted and scored on all the songs, by order
+const rankAll = {1: [32.2, 24.0, 10.5, 7.2, 9.8, 5.5, 13.8, 19.9, 14.4, 20.9, 21.1, 33.6, 31.7, 24.1, 30.8, 33.7, 29.1, 31.1, 21.1, 26.6, 29.4, 28.1, 25.5, 22.1, 29.3, 31.7, 27.6, 27.4, 27.5, 29.9, 25.1, 26.3, 24.6, 31.7, 31.0, 33.5, 34.3, 42.1, 30.3, 37.3],
+  5: [32.2, 23.5, 8.7, 5.4, 7.0, 3.9, 11.8, 13.0, 9.0, 15.4, 17.8, 30.8, 27.0, 23.9, 21.1, 27.7, 22.6, 21.9, 17.2, 21.7, 24.3, 21.1, 21.1, 17.1, 20.1, 21.9, 20.8, 23.7, 18.9, 23.7, 19.4, 21.2, 21.5, 23.9, 21.1, 22.8, 28.7, 36.8, 22.7, 28.2],
+  10: [32.2, 23.5, 8.7, 5.4, 7.0, 3.9, 10.5, 10.6, 7.0, 13.4, 13.7, 25.6, 26.5, 17.0, 21.1, 19.8, 17.8, 17.8, 13.6, 18.0, 20.8, 18.5, 16.4, 11.1, 18.3, 16.2, 15.6, 17.0, 13.3, 18.8, 18.0, 19.7, 16.2, 16.1, 12.9, 14.6, 21.7, 28.6, 19.3, 20.9],
+  30: [32.2, 23.5, 8.7, 5.4, 7.0, 3.9, 10.5, 10.6, 7.0, 13.4, 12.7, 22.5, 22.6, 14.5, 14.1, 15.5, 11.9, 10.4, 4.5, 7.7, 8.0, 5.3, 2.3, 2.5, 2.9, 2.6, 1.2, 1.7, 0.4, 0.4, 0.0, 0.5, 0.5, 1.1, 1.2, 0.0, 0.0, 0.8, 0.0, 1.8]};
+const allSongs = [459, 459, 459, 459, 458, 456, 456, 453, 443, 441, 432, 422, 407, 394, 389, 368, 354, 338, 331, 323, 313, 303, 298, 280, 273, 265, 250, 241, 233, 224, 211, 198, 191, 180, 171, 158, 143, 133, 119, 110];
+let charts = [];
+const chosenSeries = new Set(), chosenStudies = new Set();  // the highlighted bars of the studies chart, empty for all
+const studyFaded = j => chosenStudies.size > 0 && !chosenStudies.has(j);
+const faded = (series, row) => studyFaded(shown()[row]);  // the series not chosen are hidden, not faded
+const seriesHidden = k => chosenSeries.size > 0 && !chosenSeries.has(k);
+function toggle(chosen, value) {  // a click adds the value to the highlighted ones, a second click removes it
+  if (chosen.has(value)) chosen.delete(value); else chosen.add(value);
+  document.querySelectorAll('.pick[data-series]').forEach(el => {
+    el.classList.toggle('on', chosenSeries.has(+el.dataset.series));
+    el.classList.toggle('off', chosenSeries.size > 0 && !chosenSeries.has(+el.dataset.series));
+  });
+  charts[0].data.datasets.forEach((_, k) => charts[0].setDatasetVisibility(k, !seriesHidden(k)));
+  charts[0].update();
+}
+document.querySelectorAll('.pick[data-series]').forEach(el => el.addEventListener('click', () => toggle(chosenSeries, +el.dataset.series)));
+let leakShown = 'leak', sizeShown = '500', scoreShown = 'cv', modelShown = 'random_ei';  // (modelShown: 'all' or one reservoir)  // the studies shown: leak 'all', 'leak' or 'noleak'; size 'all', '500' or '1000'
+const shown = () => studies.map((_, j) => j).filter(j => (leakShown === 'all' || (leakShown === 'leak') === studies[j].startsWith('fuite'))
+  && (sizeShown === 'all' || studies[j].endsWith(' ' + sizeShown)) && (modelShown === 'all' || studies[j].includes(' ' + modelShown + ' ')));
+const rows = values => shown().map(j => values[j]);
+function showStudies(leak, size) {
+  leakShown = leak; sizeShown = size;
+  document.querySelectorAll('.leak').forEach(el => el.classList.toggle('on', el.dataset.leak === leak));
+  document.querySelectorAll('.size').forEach(el => el.classList.toggle('on', el.dataset.size === size));
+  document.querySelectorAll('.pick.reservoir').forEach(el => el.classList.toggle('on', el.dataset.model === modelShown));
+  document.querySelectorAll('.score').forEach(el => el.classList.toggle('on', el.dataset.score === scoreShown));
+  document.getElementById('studiesBox').style.height = (shown().length * 66 + 94) + 'px';
+  draw();
+}
+document.querySelectorAll('.leak').forEach(el => el.addEventListener('click', () => showStudies(el.dataset.leak, sizeShown)));
+document.querySelectorAll('.size').forEach(el => el.addEventListener('click', () => showStudies(leakShown, el.dataset.size)));
+document.querySelectorAll('.pick.reservoir').forEach(el => el.addEventListener('click', () => { modelShown = el.dataset.model; showStudies(leakShown, sizeShown); }));
+document.querySelectorAll('.score').forEach(el => el.addEventListener('click', () => { scoreShown = el.dataset.score; showStudies(leakShown, sizeShown); }));
+function draw() {
+  charts.forEach(c => c.destroy());
+  const ink = css('--muted'), grid = css('--grid'), old = css('--old'), now = css('--new'), res = css('--res'), all = css('--all'), pale = css('--pale'), lab = css('--lab'), syl = css('--syl'), syl2 = css('--syl2'), phr = css('--phr');
+  const percent = c => `${c.dataset.label} : ${c.parsed.y.toFixed(1)} %`;
+  const line = (label, data, color, dash, width) => ({label, data, borderColor: color, backgroundColor: color, borderDash: dash, borderWidth: width, pointRadius: 0, pointHoverRadius: 4});
+  charts = [
+    new Chart(document.getElementById('studies'), {type: 'bar',
+      data: {labels: rows(studies), datasets: [
+        {label: 'audio, octobre', hidden: seriesHidden(0), data: rows(scoreShown === 'cv' ? october : october.map(() => null)), backgroundColor: c => faded(0, c.dataIndex) ? old + '30' : old, borderRadius: 3, maxBarThickness: 12, skipNull: true},
+        {label: 'audio, novembre', hidden: seriesHidden(1), data: rows(scoreShown === 'cv' ? november : testNovember), backgroundColor: c => faded(1, c.dataIndex) ? res + '30' : res, borderRadius: 3, maxBarThickness: 12, skipNull: true},
+        {label: 'étiquettes, novembre', hidden: seriesHidden(2), data: rows(scoreShown === 'cv' ? labelStudies : testLabels), backgroundColor: c => faded(2, c.dataIndex) ? lab + '30' : lab, borderRadius: 3, maxBarThickness: 12, skipNull: true},
+        {label: 'syllabes, lu tel quel', hidden: seriesHidden(3), data: rows(scoreShown === 'cv' ? syllableRaw : testRaw), backgroundColor: c => faded(3, c.dataIndex) ? syl + '30' : syl, borderRadius: 3, maxBarThickness: 12},
+        {label: 'syllabes, changement connu', hidden: seriesHidden(4), data: rows(scoreShown === 'cv' ? syllableChange : testChange), backgroundColor: c => faded(4, c.dataIndex) ? syl2 + '30' : syl2, borderRadius: 3, maxBarThickness: 12},
+        {label: 'syllabes, fins de phrase', hidden: seriesHidden(5), data: rows(scoreShown === 'cv' ? syllablePhrases : testPhrases), backgroundColor: c => faded(5, c.dataIndex) ? phr + '30' : phr, borderRadius: 3, maxBarThickness: 12}]},
+      plugins: [{id: 'groupGaps', afterDatasetsUpdate: chart => {  // a small gap between audio, labels and syllables
+        const group = [0, 0, 1, 2, 2, 2], gap = 4;
+        chart.data.datasets.forEach((_, i) => chart.getDatasetMeta(i).data.forEach(bar => { bar.y += (group[i] - 1) * gap; }));
+      }}],
+      options: {indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false, datasets: {bar: {categoryPercentage: 0.72}},
+        plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => `${c.dataset.label} : ${c.parsed.x.toFixed(2)} %`}}},
+        scales: {x: {min: 15, max: 88, title: {display: true, text: scoreShown === 'cv' ? 'meilleure exactitude en validation croisée (%)' : 'exactitude moyenne sur les chants test, 10 graines (%)', color: ink}, ticks: {color: ink}, grid: {color: grid}},
+                 y: {ticks: {color: c => studyFaded(shown()[c.index]) ? grid : ink, font: {size: 11}, autoSkip: false}, grid: {display: false}}}}}),
+    new Chart(document.getElementById('ngrams'), {type: 'line',
+      data: {labels: orders, datasets: [
+        {label: 'n-gramme, test', data: ngramsNew, borderColor: now, backgroundColor: now, borderWidth: 2, pointRadius: 4},
+        {label: 'n-gramme, test, anciennes annotations', data: ngramsOld, borderColor: old, backgroundColor: old, borderDash: [5, 4], borderWidth: 2, pointStyle: 'rect', pointRadius: 3},
+        {label: 'n-gramme, tous les chants', data: ngramsAll, borderColor: all, backgroundColor: all, borderDash: [6, 4], borderWidth: 2, pointStyle: 'rect', pointRadius: 4},
+        {label: 'réservoir sur l\'audio, test', data: orders.map(() => RESERVOIR), borderColor: res, borderDash: [10, 4], borderWidth: 3.5, pointRadius: 0, pointHitRadius: 10, pointHoverRadius: 5},
+        {label: 'réservoir sur les étiquettes, test', data: orders.map(() => LABEL_RESERVOIR), borderColor: lab, borderDash: [10, 4], borderWidth: 3.5, pointRadius: 0, pointHitRadius: 10, pointHoverRadius: 5}]},
+      options: {responsive: true, maintainAspectRatio: false,
+        plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => `${c.dataset.label} : ${c.parsed.y.toFixed(1)} %`}}},
+        scales: {x: {title: {display: true, text: 'ordre du n-gramme', color: ink}, ticks: {color: ink}, grid: {display: false}},
+                 y: {min: 66, max: 94, title: {display: true, text: 'exactitude (%)', color: ink}, ticks: {color: ink}, grid: {color: grid}}}}}),
+    new Chart(document.getElementById('rank'), {type: 'line',
+      data: {labels: allSongs.map((_, i) => i + 1), datasets: [
+        line('réservoir sur l\'audio, test', rankReservoir, res, [], 3),
+        line('n-gramme adaptatif ≤ 5, test', rankNgram, now, [], 3),
+        line('n-gramme d\'ordre 10, tous les chants', rankAll[10], pale, [], 2),
+        line('n-gramme d\'ordre 30, tous les chants', rankAll[30], all, [], 2)]},
+      options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
+        plugins: {legend: {display: false}, tooltip: {callbacks: {
+          title: i => `phrase de rang ${i[0].label} (${testSongs[i[0].dataIndex]} chants test, ${allSongs[i[0].dataIndex]} en tout)`, label: percent}}},
+        scales: {x: {title: {display: true, text: 'rang de la phrase prédite dans le chant (1 = première phrase)', color: ink}, ticks: {color: ink, autoSkip: true, maxTicksLimit: 14}, grid: {display: false}},
+                 y: {min: 0, max: 45, title: {display: true, text: 'erreur (%)', color: ink}, ticks: {color: ink}, grid: {color: grid}}}}})];
+}
+showStudies('leak', '500');
+const studiesCanvas = document.getElementById('studies');
+const studyAt = event => {  // the study whose name is under the mouse, or null
+  const chart = charts[0], box = studiesCanvas.getBoundingClientRect();
+  const x = event.clientX - box.left, y = event.clientY - box.top;
+  if (x >= chart.chartArea.left || y < chart.chartArea.top || y > chart.chartArea.bottom) return null;
+  const j = Math.round(chart.scales.y.getValueForPixel(y));
+  return j >= 0 && j < shown().length ? shown()[j] : null;
+};
+studiesCanvas.addEventListener('click', event => { const j = studyAt(event); if (j !== null) toggle(chosenStudies, j); });
+studiesCanvas.addEventListener('mousemove', event => { studiesCanvas.style.cursor = studyAt(event) === null ? '' : 'pointer'; });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+
+// n-grams of the labels, the same points as the studies (canopy.studies.next_syllable.ngrams): fixed orders, then adaptive with each longest context
+const ngramOrders = ['ordre 1', 'ordre 2', 'ordre 3', 'ordre 4', 'ordre 5', 'ordre 6', 'ordre 7', 'ordre 8', 'ordre 9', 'ordre 10', 'ordre 15', 'ordre 20', 'ordre 30', 'ordre 50', 'adaptatif ≤ 2', 'adaptatif ≤ 3', 'adaptatif ≤ 4', 'adaptatif ≤ 5', 'adaptatif ≤ 6', 'adaptatif ≤ 7', 'adaptatif ≤ 8', 'adaptatif ≤ 9', 'adaptatif ≤ 10', 'adaptatif ≤ 15', 'adaptatif ≤ 20', 'adaptatif ≤ 30', 'adaptatif ≤ 50'];
+const ngramStudies = {
+  cv: {phrases: [75.37, 77.04, 77.45, 77.15, 76.88, 75.61, 74.09, 72.21, 70.62, 68.12, 56.41, 48.49, 45.69, 45.58, 77.2, 77.97, 78.1, 78.6, 78.35, 78.09, 77.79, 77.91, 77.45, 76.16, 75.92, 75.84, 75.82], raw: [8.04, 15.75, 18.14, 17.83, 18.28, 19.38, 19.37, 19.43, 20.87, 20.99, 21, 21.7, 18.78, 12.05, 15.75, 18.15, 17.88, 18.41, 19.62, 19.81, 20.08, 21.67, 22, 23.9, 26.58, 28.17, 29.75], change: [75.37, 77.68, 77.71, 77.79, 77.46, 76.88, 76.58, 75.71, 75.09, 74.45, 69.6, 61.69, 41.47, 17.26, 77.7, 77.73, 77.88, 77.66, 77.27, 77.22, 76.61, 76.23, 75.97, 73.9, 69.41, 57.94, 48.79], ends: [75.37, 77.66, 77.68, 77.77, 77.47, 76.89, 76.58, 75.68, 75.09, 74.43, 69.59, 62.51, 42.76, 18.87, 77.71, 77.76, 78.02, 77.96, 77.79, 77.94, 77.68, 77.73, 77.78, 78.19, 77.87, 76.28, 75.85]},
+  test: {phrases: [74.72, 76.22, 76.4, 76.52, 77.45, 76.29, 75.39, 73.63, 71.76, 69.44, 57.79, 50.07, 46.97, 46.93, 76.37, 76.97, 77.57, 79.06, 78.84, 78.8, 78.35, 78.2, 77.98, 76.74, 76.29, 76.29, 76.29], raw: [7.75, 15.24, 16.4, 16.85, 16.74, 17.23, 17.98, 18.05, 19.59, 19.93, 19.1, 19.06, 18.61, 12.77, 15.21, 16.4, 16.93, 16.93, 17.49, 18.24, 18.43, 20.3, 20.86, 21.99, 23.41, 27.49, 28.88], change: [74.72, 76.82, 76.74, 76.48, 76.25, 75.88, 75.81, 75.13, 74.34, 73.6, 68.46, 62.77, 44.61, 18.5, 76.78, 76.74, 76.59, 76.48, 76.29, 76.22, 75.81, 75.43, 75.13, 73.18, 70.19, 60.97, 49.03], ends: [74.72, 76.78, 76.7, 76.52, 76.33, 76.03, 75.96, 75.28, 74.49, 73.71, 68.8, 63.45, 45.73, 19.7, 76.85, 76.82, 76.85, 76.97, 76.93, 76.93, 76.78, 76.78, 76.74, 76.82, 76.97, 77.42, 76.55]}};
+let ngramScore = 'cv', ngramChart = null, ngramCompare = false;  // (ngramCompare: the best reservoir of each input drawn too)
+function drawNgramStudies() {
+  if (ngramChart) ngramChart.destroy();
+  document.querySelectorAll('.nscore').forEach(el => el.classList.toggle('on', el.dataset.score === ngramScore));
+  const ink = css('--muted'), grid = css('--grid'), values = ngramStudies[ngramScore];
+  // (each input at the order of its best cross-validation accuracy, the shortest one in case of a tie)
+  const inputs = [['phrases', 'étiquettes de phrase', '--ng1'], ['raw', 'syllabes, lu tel quel', '--ng2'],
+                  ['change', 'syllabes, changement connu', '--ng3'], ['ends', 'syllabes, fins de phrase', '--ng4']];
+  const best = inputs.map(([key]) => ngramStudies.cv[key].indexOf(Math.max(...ngramStudies.cv[key])));
+  // (the best reservoir of each input: the study of the best cross-validation accuracy, with its own test accuracy)
+  const reservoirs = {audio: [november, testNovember, '--res'], phrases: [labelStudies, testLabels, '--lab'], raw: [syllableRaw, testRaw, '--syl'],
+                      change: [syllableChange, testChange, '--syl2'], ends: [syllablePhrases, testPhrases, '--phr']};
+  const bestStudy = key => reservoirs[key][0].indexOf(Math.max(...reservoirs[key][0]));
+  const reservoirValue = key => reservoirs[key][ngramScore === 'cv' ? 0 : 1][bestStudy(key)];
+  document.querySelector('.ncompare').classList.toggle('on', ngramCompare);
+  document.getElementById('ngramStudiesBox').style.height = ngramCompare ? '230px' : '160px';
+  ngramChart = new Chart(document.getElementById('ngramStudies'), {type: 'bar',
+    data: {labels: ngramCompare ? ['n-gramme · meilleur ordre', 'réservoir · meilleure étude'] : ['n-gramme · meilleur ordre'],
+           datasets: [...(ngramCompare ? [{label: 'audio, novembre', data: [null, reservoirValue('audio')], detail: [null, studies[bestStudy('audio')]],
+                                           backgroundColor: css('--res'), borderRadius: 3, maxBarThickness: 12, skipNull: true}] : []),
+                      ...inputs.map(([key, label, color], i) => ({label, data: ngramCompare ? [values[key][best[i]], reservoirValue(key)] : [values[key][best[i]]],
+             detail: [ngramOrders[best[i]], studies[bestStudy(key)]], backgroundColor: [css(color), css(reservoirs[key][2])], borderRadius: 3, maxBarThickness: 12}))]},
+    plugins: [{id: 'groupGaps', afterDatasetsUpdate: chart => {  // a small gap between the labels of the phrases and the syllables, as in the chart of the studies
+      const first = ngramCompare ? 1 : 0;  // (the index of the labels of the phrases: after the audio when it is drawn)
+      chart.data.datasets.forEach((_, i) => chart.getDatasetMeta(i).data.forEach(b => { b.y += (i < first ? -2 : i === first ? -1 : 0) * 4; }));
+    }}],
+    options: {indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false, datasets: {bar: {categoryPercentage: 0.72}},
+      plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => `${c.dataset.label} (${c.dataset.detail[c.dataIndex]}) : ${c.parsed.x.toFixed(2)} %`}}},
+      scales: {x: {min: 15, max: 88, title: {display: true, text: ngramScore === 'cv' ? 'exactitude en validation croisée, 3 plis des chants d\'entraînement (%)' : 'exactitude sur les chants test, n-gramme compté sur les chants d\'entraînement (%)', color: ink}, ticks: {color: ink}, grid: {color: grid}},
+               y: {ticks: {color: ink, font: {size: 11}, autoSkip: false}, grid: {display: false}}}}});
+}
+document.querySelectorAll('.nscore').forEach(el => el.addEventListener('click', () => { ngramScore = el.dataset.score; drawNgramStudies(); }));
+document.querySelector('.ncompare').addEventListener('click', () => { ngramCompare = !ngramCompare; drawNgramStudies(); });
+drawNgramStudies();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawNgramStudies);
+</script>
+</body>
+</html>
