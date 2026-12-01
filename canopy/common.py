@@ -48,7 +48,7 @@ def pretrain_phrases(songs, train_songs, frame):
 
 
 def load_other_canary(name):
-    """(songs, train songs, test songs, frame) of the canary name of canopy.datasets.vocalizations (llb3, llb11, llb16), in the form
+    """(songs, train songs, test songs, frame) of the canary name of canopy.datasets.vocalizations (llb3, llb11, llb16, markowitz1 to 6), in the form
     of load_dataset: its MFCC without floor of the dB (the cache of the dataset, no audio needed), its phrases (its
     segments, SIL ignored, the repeated labels merged), their boundaries and the train/test split by song of marron1
     (split_canary_songs: 20 % of the songs in the test set, the same seed)."""

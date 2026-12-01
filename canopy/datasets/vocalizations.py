@@ -8,6 +8,9 @@ canopy/datasets (not tracked), the recordings (WAV) and their annotations (a CSV
   - llb3: songs of the canary llb3 (44.1 kHz, 2655 songs, 20 syllables, silences SIL);
   - llb11, llb16: songs of the canaries llb11 and llb16, of the same dataset as llb3 (Cohen 2022, Zenodo 5956980:
     canopy.datasets.cohen_canaries converts its archives to this format);
+  - markowitz1 to markowitz6: songs of six Waterslager canaries annotated by phrase (Markowitz et al. 2013, 48 kHz,
+    331 to 819 songs and 17 to 26 phrase types each, TRASH the unidentified phrases: canopy.datasets.markowitz2013
+    converts the folder shared by its authors to this format);
   - mouse_usv: ultrasonic vocalizations of mice (300 kHz, 51 recordings, a single label: no label to check).
 
 The segments of a recording (load_vocalizations: "phrases") are its annotated segments, SIL ignored, and for the canary
@@ -63,6 +66,8 @@ DATASETS = {
     "llb3": Vocalizations(dict(canary_mfcc_config(44100), top_db=None), merge_repeats=True),
     "llb11": Vocalizations(dict(canary_mfcc_config(44100), top_db=None), merge_repeats=True),
     "llb16": Vocalizations(dict(canary_mfcc_config(44100), top_db=None), merge_repeats=True),
+    **{f"markowitz{bird}": Vocalizations(dict(canary_mfcc_config(48000), top_db=None), merge_repeats=True,
+                                         ignored_labels=("SIL", "TRASH")) for bird in range(1, 7)},
     "mouse_usv": Vocalizations(dict(sr=300000, n_mfcc=13, n_fft=1024, win_length=1024, hop_length=256, fmin=20000,
                                     fmax=120000, n_mels=64, lifter=40, deltas=True, top_db=None),
                                spectrogram=(1024, 128, 125000), context=0.05, speed=1 / 16),

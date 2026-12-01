@@ -1,10 +1,10 @@
 """
-Writes visualisations/résultats/classes_des_canaris.html: the phrase classes of the four canaries (marron1, Giraudon et
-al. 2021; llb3, llb11, llb16, Cohen 2022), each with EXAMPLES phrases to see (spectrogram) and to hear (audio), its
+Writes visualisations/résultats/classes_des_canaris.html: the phrase classes of ten canaries (marron1, Giraudon et
+al. 2021; llb3, llb11, llb16, Cohen 2022; markowitz1 to markowitz6, Markowitz et al. 2013), each with EXAMPLES phrases to see (spectrogram) and to hear (audio), its
 number of phrases, its median duration, its syllable period and, for the canaries annotated syllable by syllable
 (llb), its median number of syllables per phrase.
 
-The classes of the four canaries are ranged in families (the classes that sound alike from one canary to another), by
+The classes of the canaries are ranged in families (the classes that sound alike from one canary to another), by
 hand and, for what is not ranged by hand, automatically from three descriptions of a class, each over up to EMBEDDED
 of its phrases:
   - its syllable period: for the canaries annotated syllable by syllable (llb), the median over its phrases of the
@@ -30,7 +30,10 @@ shift in frequency + 0.8 x rhythm) when five groups read on the spectrograms (19
 stacks of harmonics, K) are added. The families suggest classes to compare; they prove nothing.
 
 By hand: GROUPS_FILE (classes_des_canaris/groupes.json) holds the families, a list of {"name", "classes": {canary:
-[classes]}} in the order of the page; the classes it does not list go to the family ALONE. Without the file, the
+[classes]}} in the order of the page. A class that it does not list (a canary added since) goes to the family of its
+nearest class in the file (class_distances), marked "placée automatiquement" in the page, or to the family ALONE when
+this nearest class is further than the 90th percentile of the distances of the classes of the file to the nearest
+class of their family (nearest_families). Without the file, the
 families of MANUAL_FAMILIES come first, the others automatic, and the file is written. With "regroup", the named
 families of the file are kept and the classes of its other families ranged again automatically. In the page, the
 classes are moved by hand (dragged onto a family, or with the menu of a class) and the families created, named and
@@ -76,9 +79,12 @@ ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "visualisations" / "résultats" / "classes_des_canaris.html"
 ASSETS = PAGE.with_suffix("")  # (visualisations/résultats/classes_des_canaris/)
 GROUPS_FILE, CACHE = ASSETS / "groupes.json", ASSETS / "classes.pkl"
-BIRDS = ["marron1", "llb3", "llb11", "llb16"]
+MARKOWITZ = [f"markowitz{bird}" for bird in range(1, 7)]  # (canopy.datasets.markowitz2013)
+BIRDS = ["marron1", "llb3", "llb11", "llb16", *MARKOWITZ]
 SOURCES = {"marron1": "Giraudon et al. 2021, annoté par phrase", "llb3": "Cohen 2022, annoté par syllabe",
-           "llb11": "Cohen 2022, annoté par syllabe", "llb16": "Cohen 2022, annoté par syllabe"}
+           "llb11": "Cohen 2022, annoté par syllabe", "llb16": "Cohen 2022, annoté par syllabe",
+           **{bird: "Markowitz et al. 2013, waterslager, annoté par phrase" for bird in MARKOWITZ}}
+NEAREST_QUANTILE = 0.9  # (nearest_families: beyond this quantile, a class not in GROUPS_FILE goes to ALONE)
 EXAMPLES, EMBEDDED, SEED = 3, 40, 0
 FREQUENCY_SHIFT, SHIFT_COST = 3, 0.02  # (bands of the mel spectrogram, and cost in correlation of each band of shift)
 FEATURE_WEIGHT, RHYTHM_WEIGHT, FAMILY_QUANTILE = 0.5, 0.4, 0.05
@@ -104,7 +110,7 @@ def annotations_and_audio(bird):
     annotations = pd.concat([pd.read_csv(f, usecols=["wave", "start", "end", "syll"]) for f in sorted(folder.glob("*.csv"))],
                             ignore_index=True)
     annotations["syll"] = annotations["syll"].astype(str)
-    return annotations, {p.name: p for p in folder.glob("*.wav")}, ("SIL",)
+    return annotations, {p.name: p for p in folder.glob("*.wav")}, ("SIL", "TRASH")
 
 
 def classes_of(bird):
@@ -219,7 +225,7 @@ def aligned_median(templates):
 
 
 def describe():
-    """(entries, mean syllables, periods) of the classes of the four canaries, their examples written in ASSETS."""
+    """(entries, mean syllables, periods) of the classes of the canaries, their examples written in ASSETS."""
     rng = np.random.default_rng(SEED)
     entries, templates, periods = [], [], []
     for bird in BIRDS:
@@ -254,12 +260,12 @@ def describe():
                 clip = recordings(wave)[int(start * RATE):int(min(end, start + MAX_SECONDS) * RATE)]
                 if len(clip) >= 2 * N_FFT:
                     clips.append(clip)
-            # (period: annotated for the canaries annotated syllable by syllable, estimated for marron1)
-            intervals = [interval for *_, interval in phrases] if bird != "marron1" else []
+            # (period: annotated for the canaries annotated syllable by syllable, llb; estimated for those annotated by phrase)
+            intervals = [interval for *_, interval in phrases] if bird.startswith("llb") else []
             period = float(np.median(intervals if intervals else [syllable_period(clip) for clip in clips]))
             templates.append(aligned_median([syllable_template(clip, period) for clip in clips]))
             periods.append(period)
-            syllables = [s for *_, s, _ in phrases] if bird != "marron1" else []
+            syllables = [s for *_, s, _ in phrases] if bird.startswith("llb") else []
             entries.append(dict(bird=bird, label=str(label), count=len(phrases), median=round(median, 2),
                                 period=round(1000 * period), estimated=not intervals, syllables=float(np.median(syllables)) if syllables else None,
                                 examples=examples))
@@ -325,8 +331,28 @@ def tight_families(distance, members, periods):
     return families, [group[0] for group in groups if len(group) == 1]
 
 
+def nearest_families(families, rest, distance):
+    """The classes rest added to the families of their nearest class (see the docstring of the module): (the families,
+    the classes added, the classes left alone)."""
+    family_of = {i: f for f, family in enumerate(families) for i in family["members"]}
+    ranged = list(family_of)
+    reach = [min(distance[i, j] for j in families[family_of[i]]["members"] if j != i)
+             for i in ranged if len(families[family_of[i]]["members"]) > 1]
+    limit = np.quantile(reach, NEAREST_QUANTILE)
+    added, alone = [], []
+    for i in rest:
+        j = min(ranged, key=lambda j: distance[i, j])
+        if distance[i, j] <= limit:
+            families[family_of[j]]["members"].append(i)
+            added.append(i)
+        else:
+            alone.append(i)
+    return families, added, alone
+
+
 def families_of(entries, templates, periods, regroup=False):
-    """The families [{"name", "members": [index of the class]}]: those of GROUPS_FILE or, without the file or with
+    """(the families [{"name", "members": [index of the class]}], the classes placed automatically): those of
+    GROUPS_FILE, the classes it does not list added to the family of their nearest class, or, without the file or with
     regroup, the families by hand then the automatic ones, written to GROUPS_FILE (see the docstring of the module)."""
     index = {(e["bird"], e["label"]): i for i, e in enumerate(entries)}
 
@@ -345,14 +371,22 @@ def families_of(entries, templates, periods, regroup=False):
         raise ValueError(f"{GROUPS_FILE}: a class is in two families")
     rest = [i for i in range(len(entries)) if i not in set(ranged)]
     if saved is not None and not regroup:
-        return families + ([dict(name=ALONE, members=rest)] if rest else [])
+        if not rest:
+            return families, []
+        families, added, alone = nearest_families(families, rest, class_distances(templates, periods))
+        alone_family = next((family for family in families if family["name"] == ALONE), None)
+        if alone and alone_family is None:
+            families.append(dict(name=ALONE, members=alone))
+        elif alone:
+            alone_family["members"] += alone
+        return families, added
     automatic, alone = tight_families(class_distances(templates, periods), rest, periods)
     families += [dict(name="", members=members) for members in automatic] + ([dict(name=ALONE, members=alone)] if alone else [])
     GROUPS_FILE.write_text(json.dumps([dict(name=family["name"], classes={
         bird: [entries[i]["label"] for i in family["members"] if entries[i]["bird"] == bird]
         for bird in BIRDS if any(entries[i]["bird"] == bird for i in family["members"])}) for family in families],
         ensure_ascii=False, indent=1))
-    return families
+    return families, []
 
 
 def build(rebuild=False, regroup=False):
@@ -365,15 +399,16 @@ def build(rebuild=False, regroup=False):
     return entries, families_of(entries, templates, periods, regroup)
 
 
-def write(entries, families):
+def write(entries, families, placed=()):
     counts = {bird: sum(e["bird"] == bird for e in entries) for bird in BIRDS}
     keys = [f"{e['bird']}|{e['label']}" for e in entries]
     structure = [dict(name=family["name"], members=[keys[i] for i in family["members"]]) for family in families]
     PAGE.write_text(TEMPLATE.replace("__DATA__", json.dumps(entries, ensure_ascii=False))
                     .replace("__FAMILIES__", json.dumps(structure, ensure_ascii=False))
                     .replace("__SOURCES__", json.dumps(SOURCES, ensure_ascii=False))
+                    .replace("__BIRDS__", json.dumps(BIRDS)).replace("__PLACED__", json.dumps([keys[i] for i in placed]))
                     .replace("__TOTAL__", str(len(entries))).replace("__COUNTS__", escape(", ".join(f"{b} {n}" for b, n in counts.items()))))
-    print(f"{PAGE} ({len(entries)} classes, {len(families)} families)")
+    print(f"{PAGE} ({len(entries)} classes, {len(families)} families, {len(placed)} classes placed automatically)")
 
 
 TEMPLATE = r"""<!doctype html>
@@ -381,13 +416,13 @@ TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Classes des quatre canaris</title>
+<title>Classes des canaris</title>
 <style>
 /* written by visualisations/outils/make_classes_canaris.py */
 :root{--text-primary:#0b0b0b;--text-secondary:#52514e;--text-muted:#898781;--bg:#fcfcfb;--bg-neutral:#eceae3;--border:#e1e0d9;--border-strong:#c3c2b7;
---marron1:#2a78d6;--llb3:#eb6834;--llb11:#1baf7a;--llb16:#6250d6}
+--marron1:#2a78d6;--llb3:#b8461b;--llb11:#eb6834;--llb16:#f3a27a;--markowitz1:#0f6e56;--markowitz2:#168a68;--markowitz3:#1baf7a;--markowitz4:#4cc497;--markowitz5:#7fd6b3;--markowitz6:#a9e5cc}
 @media (prefers-color-scheme: dark){:root{--text-primary:#f0efec;--text-secondary:#c3c2b7;--text-muted:#898781;--bg:#151515;--bg-neutral:#232321;--border:#2c2c2a;--border-strong:#444441;
---marron1:#3987e5;--llb3:#d95926;--llb11:#199e70;--llb16:#9085e9}}
+--marron1:#3987e5;--llb3:#f3a27a;--llb11:#e87a4a;--llb16:#c4501f;--markowitz1:#a9e5cc;--markowitz2:#7fd6b3;--markowitz3:#4cc497;--markowitz4:#1baf7a;--markowitz5:#168a68;--markowitz6:#0f6e56}}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--text-primary);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:24px 16px 56px}
 main{max-width:min(1500px,94%);margin:0 auto}
@@ -398,6 +433,9 @@ small{font-size:12px;font-weight:400;color:var(--text-secondary)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{font:inherit;font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text-primary);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .chips button[aria-pressed="true"]{background:var(--text-primary);border-color:var(--text-primary);color:var(--bg)}
+.study{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 8px 2px 2px;border:1px solid var(--border);border-radius:999px}
+.chips button.study-name{border:0;background:none;color:var(--text-secondary);padding:3px 6px;font-size:12px}
+.chips button.study-name:hover{color:var(--text-primary)}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
 #status{font-size:12px}#status.changed{color:var(--text-primary);font-weight:600}
 
@@ -418,6 +456,7 @@ small{font-size:12px;font-weight:400;color:var(--text-secondary)}
 /* the classes: cards (three examples) or tiles (one example) */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.card.placed,.tile.placed{border-style:dashed;border-left-style:solid}
 .card,.tile{border:1px solid var(--border);border-left:3px solid var(--c);border-radius:8px;background:var(--bg);transition:box-shadow .3s}
 .card{padding:8px 10px 10px}.tile{padding:4px 6px 6px}
 .card[draggable="true"],.tile[draggable="true"]{cursor:grab}
@@ -441,8 +480,8 @@ h2.bird{font-size:17px;font-weight:600;margin:24px 0 8px;display:flex;align-item
 </head>
 <body>
 <main>
-<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Classes de phrases des quatre canaris</h1>
-<p class="note">__TOTAL__ classes (__COUNTS__), rangées en familles : à la main ou, sinon, automatiquement par le rythme et la forme de la syllabe moyenne. Dans une famille, les classes vont de la syllabe la plus rapide à la plus lente. Cliquer sur un spectrogramme (0 à 10 kHz) le fait écouter. Pour ranger une classe, la glisser sur une famille ; « Télécharger groupes.json » enregistre le rangement, à placer dans visualisations/résultats/classes_des_canaris/ avant de régénérer la page.</p>
+<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Classes de phrases des canaris</h1>
+<p class="note">__TOTAL__ classes (__COUNTS__), rangées en familles à la main. Les classes au cadre en pointillés ne sont pas dans groupes.json : elles sont placées automatiquement dans la famille de leur classe la plus proche (rythme et forme de la syllabe moyenne). Dans une famille, les classes vont de la syllabe la plus rapide à la plus lente. Cliquer sur un spectrogramme (0 à 10 kHz) le fait écouter. Pour ranger une classe, la glisser sur une famille ; « Télécharger groupes.json » enregistre le rangement, à placer dans visualisations/résultats/classes_des_canaris/ avant de régénérer la page.</p>
 <div class="controls">
 <div class="chips" id="view"><button type="button" data-view="groups" aria-pressed="true">par famille</button><button type="button" data-view="birds" aria-pressed="false">par canari</button></div>
 <div class="chips" id="density"><button type="button" data-density="compact" aria-pressed="true">compact</button><button type="button" data-density="detail" aria-pressed="false">détaillé</button></div>
@@ -458,7 +497,10 @@ h2.bird{font-size:17px;font-weight:600;margin:24px 0 8px;display:flex;align-item
 const DATA = __DATA__;
 const FILE_FAMILIES = __FAMILIES__;  // (the families of groupes.json: [{name, members: ["canary|class"]}])
 const SOURCES = __SOURCES__;
-const BIRDS = ['marron1', 'llb3', 'llb11', 'llb16'];
+const BIRDS = __BIRDS__;
+const PLACED = new Set(__PLACED__);  // (the classes not in groupes.json, placed in the family of their nearest class)
+const hue = bird => `var(--${bird})`;  // (a hue per study, a shade per canary)
+const STUDIES = [['Giraudon 2021', b => b === 'marron1'], ['Cohen 2022', b => b.startsWith('llb')], ['Markowitz 2013', b => b.startsWith('markowitz')]];
 const shown = new Set(BIRDS);
 let view = 'groups', density = 'compact';
 const fmt = (v, d) => v.toLocaleString('fr-FR', {minimumFractionDigits: d, maximumFractionDigits: d});
@@ -561,12 +603,13 @@ function example(x) {
 function classBox(e) {
   const compact = density === 'compact', box = el('div', compact ? 'tile' : 'card'), k = key(e);
   box.id = `c-${k}`;
-  box.style.setProperty('--c', `var(--${e.bird})`);
+  if (PLACED.has(k)) box.classList.add('placed');
+  box.style.setProperty('--c', hue(e.bird));
   const details = `${e.count.toLocaleString('fr-FR')} phrases · ${fmt(e.median, 2)} s · syllabe toutes les ${e.period} ms${e.estimated ? ' (estimée)' : ''}` + (e.syllables ? ` · ${fmt(e.syllables, 0)} syllabes` : '');
-  const title = el('h4'), dot = el('span', 'dot'); dot.style.background = `var(--${e.bird})`;
+  const title = el('h4'), dot = el('span', 'dot'); dot.style.background = hue(e.bird);
   const position = locate(k);
   title.append(dot, `${e.bird} ${e.label}`, el('small', '', compact ? `${e.period} ms` + (view === 'birds' && position >= 0 ? ` · famille ${position + 1}` : '') : details));
-  box.title = `${e.bird} ${e.label} : ${details}`;
+  box.title = `${e.bird} ${e.label} : ${details}` + (PLACED.has(k) ? ' · placée automatiquement' : '');
   box.append(title, ...e.examples.slice(0, compact ? 1 : e.examples.length).map(example));
   if (!compact) {
     const menu = el('select', 'move'); menu.setAttribute('aria-label', `Famille de ${e.bird} ${e.label}`);
@@ -595,7 +638,7 @@ function stats(all) {
   const birds = BIRDS.filter(b => all.some(e => e.bird === b)), periods = all.map(e => e.period).sort((a, b) => a - b);
   return `${plural(all.length, 'classe')} de ${plural(birds.length, 'canari')} · syllabe toutes les ${periods[0] === periods[periods.length - 1] ? periods[0] : periods[0] + ' à ' + periods[periods.length - 1]} ms`;
 }
-function birdDots(all) { const dots = el('span', 'birds'); for (const b of BIRDS.filter(b => all.some(e => e.bird === b))) { const d = el('span', 'dot'); d.style.background = `var(--${b})`; d.title = b; dots.append(d); } return dots; }
+function birdDots(all) { const dots = el('span', 'birds'); for (const b of BIRDS.filter(b => all.some(e => e.bird === b))) { const d = el('span', 'dot'); d.style.background = hue(b); d.title = b; dots.append(d); } return dots; }
 
 function render() {
   const sections = document.getElementById('sections');
@@ -604,7 +647,7 @@ function render() {
   if (view === 'birds') {
     for (const bird of BIRDS.filter(b => shown.has(b))) {
       const entries = sorted(DATA.filter(e => e.bird === bird));
-      const h = el('h2', 'bird'), dot = el('span', 'dot'); dot.style.background = `var(--${bird})`;
+      const h = el('h2', 'bird'), dot = el('span', 'dot'); dot.style.background = hue(bird);
       h.append(dot, bird, el('small', '', `${entries.length} classes, ${entries.reduce((s, e) => s + e.count, 0).toLocaleString('fr-FR')} phrases · ${SOURCES[bird]}`));
       const box = grid(); box.append(...entries.map(classBox));
       sections.append(h, box);
@@ -638,11 +681,17 @@ function render() {
   sections.append(fresh);
 }
 function renderControls() {
-  document.getElementById('birds').replaceChildren(...BIRDS.map(bird => {
-    const b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', shown.has(bird));
-    const d = el('span', 'dot'); d.style.background = `var(--${bird})`; b.append(d, bird);
-    b.addEventListener('click', () => { shown.has(bird) && shown.size > 1 ? shown.delete(bird) : shown.add(bird); stop(); renderControls(); render(); });
-    return b;
+  document.getElementById('birds').replaceChildren(...STUDIES.map(([study, member]) => {  // (the canaries grouped by study)
+    const group = el('span', 'study'), birds = BIRDS.filter(member);
+    const name = el('button', 'study-name', study); name.type = 'button'; name.title = `Afficher ou masquer les canaris de ${study}`;
+    name.addEventListener('click', () => { const all = birds.every(b => shown.has(b)); for (const b of birds) all ? shown.delete(b) : shown.add(b); if (!shown.size) birds.forEach(b => shown.add(b)); stop(); renderControls(); render(); });
+    group.append(name, ...birds.map(bird => {
+      const b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', shown.has(bird));
+      const d = el('span', 'dot'); d.style.background = hue(bird); b.append(d, bird);
+      b.addEventListener('click', () => { shown.has(bird) && shown.size > 1 ? shown.delete(bird) : shown.add(bird); stop(); renderControls(); render(); });
+      return b;
+    }));
+    return group;
   }));
 }
 function choice(id, attribute, apply) {
@@ -681,4 +730,5 @@ renderControls(); save(); render();
 
 
 if __name__ == "__main__":
-    write(*build(rebuild="rebuild" in sys.argv[1:], regroup="regroup" in sys.argv[1:]))
+    entries, (families, placed) = build(rebuild="rebuild" in sys.argv[1:], regroup="regroup" in sys.argv[1:])
+    write(entries, families, placed)

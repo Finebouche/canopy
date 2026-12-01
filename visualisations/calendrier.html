@@ -85,8 +85,6 @@ thead th{font-weight:600;color:var(--text-secondary);font-size:13px}
 td.when{white-space:nowrap}
 td .sub{display:block;font-size:12px;color:var(--text-secondary)}
 tr.past td{color:var(--text-muted)}
-.status{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.status .mark{width:12px;height:12px}
 .scroll{overflow-x:auto}
 @media (max-width:1199px){.months{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:820px){main{max-width:none}}
@@ -119,7 +117,7 @@ tr.past td{color:var(--text-muted)}
 
 <h2>Toutes les dates</h2>
 <div class="scroll"><table>
-<thead><tr><th>Date limite</th><th>Conférence</th><th>Rang</th><th>Statut</th><th>Lieu et dates</th><th>Papiers</th></tr></thead>
+<thead><tr><th>Date limite</th><th>Conférence</th><th>Rang</th><th>Lieu et dates</th><th>Papiers</th></tr></thead>
 <tbody id="rows"></tbody>
 </table></div>
 </main>
@@ -148,10 +146,7 @@ const DEADLINES = [
    dates: [['2027-06-13', 'article', 'estimated']]},
   {name: 'IDA 2027', rank: 'B', city: 'Pise', at: [10.40, 43.72], place: 'Pise, Italie', held: ['2027-04-21', '2027-04-23'], papers: '2, B', url: 'https://ida2027.eu/',
    note: 'Le papier 2 peut mesurer ce que le rythme ajoute aux étiquettes pour prédire la phrase suivante. La piste B compare les façons de classer une séquence avec un réservoir.',
-   dates: [['2026-11-28', 'résumé', 'official'], ['2026-12-05', 'article', 'official']]},
-  {name: 'PAKDD 2027', rank: 'B', city: 'Wellington', at: [174.78, -41.29], place: 'Wellington, Nouvelle-Zélande', held: ['2027-06-29', '2027-07-02'], papers: '6', url: 'https://www.pakdd2027.org/pages/dates',
-   note: 'La section Survey accueille les comparaisons systématiques. Le papier 6 y aurait sa place avec sa revue des lectures de réservoir et son protocole de comparaison. Échéance prolongée au 4 décembre à 23 h 59 AoE.',
-   dates: [['2026-12-04', 'article de synthèse (Survey Track)', 'official']]},
+   dates: [['2026-12-05', 'article', 'official']]},
   {name: 'ICME 2027', rank: 'A', city: 'Xiamen', at: [118.08, 24.48], place: 'Xiamen, Chine', held: ['2027-07-13', '2027-07-17'], papers: '1, 2', url: 'https://2027.ieeeicme.org/authors/call-for-papers',
    venue: 'Xiamen International Conference & Exhibition Center',
    placeUrl: 'https://2027.ieeeicme.org/travel/venue',
@@ -240,7 +235,6 @@ function paperBadges(list) {  // ("4, 5" -> the badges of papers 4 and 5)
   for (const key of list.split(',').map(k => k.trim()).filter(Boolean)) box.append(paperBadge(key));
   return box;
 }
-const STATUS = {official: 'officielle', estimated: 'estimée'};
 for (const [key, paper] of Object.entries(PAPERS)) {
   const item = document.createElement('span');
   item.append(paperBadge(key), paper.title);
@@ -382,13 +376,12 @@ showMonths();
 const rows = document.getElementById('rows');
 for (const e of events) {
   const c = e.conference, row = element('tr', e.date < today ? 'past' : '');
-  const when = element('td', 'when'); when.append(element('b', '', long(e.date)), element('span', 'sub', remaining(e.date)));
+  const when = element('td', 'when'); when.append(element('b', '', long(e.date)), element('span', 'sub', remaining(e.date) + (e.status === 'estimated' ? ' · date estimée' : '')));
   const name = element('td');
   name.append(sourceLink(c.name, c.url), ` · ${e.due}`, element('span', 'sub', c.note));
   if (e.status === 'estimated' && c.previousUrl) name.append(sourceLink('Repère de l’édition précédente', c.previousUrl));
   if (e.status === 'official' && c.trackUrl) name.append(sourceLink('Appel du Journal Track', c.trackUrl));
   if (c.instructionsUrl) name.append(sourceLink('Consignes aux auteurs', c.instructionsUrl));
-  const status = element('td'), label = element('span', 'status'); label.append(element('i', 'mark ' + e.status), STATUS[e.status]); status.append(label);
   const place = element('td');
   place.append(sourceLink(c.place, c.placeUrl || c.url));
   if (c.venue) place.append(element('span', 'sub', c.venue));
@@ -401,7 +394,7 @@ for (const e of events) {
   rankLink.append(rank(c));
   ranked.append(rankLink);
   const papers = element('td'); papers.append(paperBadges(c.papers));
-  row.append(when, name, ranked, status, place, papers);
+  row.append(when, name, ranked, place, papers);
   rows.append(row);
 }
 
