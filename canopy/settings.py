@@ -18,8 +18,8 @@ their names, their storage, the cross-validation.
     decomposition of the centered states, stable with the smallest coefficients);
   CANOPY_DATASET: the canary of the studies, "marron1" (default), or "llb3", "llb11" or "llb16" (three other canaries,
     Cohen et al. 2022, eLife; canopy.common.load_dataset), or "markowitz1" to "markowitz6" (six Waterslager canaries,
-    Markowitz et al. 2013, PLoS Comput. Biol.; canopy.datasets.markowitz2013). Only the next phrase from the audio and from the labels run
-    on them (DATASET_STUDIES), without calls (they have none); their Optuna studies, in
+    Markowitz et al. 2013, PLoS Comput. Biol.; canopy.datasets.markowitz2013). Only the next phrase from the audio, from the labels and
+    from the syllables run on them (DATASET_STUDIES), without calls (they have none); their Optuna studies, in
     outputs/<study>/hpo/<dataset>_db.sqlite3, and their results are prefixed with "<dataset>_" (PREFIXES,
     DATASET_PREFIX);
   CANOPY_XENO_CANTO_KEY: the personal key of the API of xeno-canto (https://xeno-canto.org/account), read by
@@ -64,7 +64,7 @@ XENO_CANTO_KEY = os.environ.get("CANOPY_XENO_CANTO_KEY")
 
 DATASET_NAME = os.environ.get("CANOPY_DATASET", "marron1")
 DATASETS = ("marron1", "llb3", "llb11", "llb16", *(f"markowitz{bird}" for bird in range(1, 7)))
-DATASET_STUDIES = ("next_phrase", "next_phrase_labels")  # (the studies which run on the other datasets than marron1)
+DATASET_STUDIES = ("next_phrase", "next_phrase_labels", "next_syllable")  # (the studies which run on the other datasets than marron1)
 if DATASET_NAME not in DATASETS:
     raise ValueError(f"CANOPY_DATASET={DATASET_NAME}: one of {DATASETS}")
 if DATASET_NAME != "marron1" and CALLS:

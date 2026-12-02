@@ -5,9 +5,11 @@
 # (LEAKS): one job per study of the pure models at each size (one job array, MAX_RUNNING at once), then the merge of their
 # parts into outputs/next_phrase/syllables/hpo/marron1_db.sqlite3 and the final evaluation of each variant and leak on the test
 # songs (NB_SEEDS seeds). Run from the root of a checkout of canopy with the MFCC cache, the annotations and
-# outputs/next_phrase/syllables/analysis/syllable_counts.csv (canopy.studies.next_phrase.syllables.segmentation):
-#   [VARIANTS="raw change_known phrases"] [LEAKS="0 1"] [PURE="..."] [SIZES="1000 500"] [NB_SEEDS=10]
-#       [MAX_RUNNING=12] [CONSTRAINT="zonda|suroit"] bash slurm/submit_next_syllable.sh
+# outputs/next_phrase/syllables/analysis/syllable_counts.csv (canopy.studies.next_phrase.syllables.segmentation; for another
+# canary, CANOPY_DATASET=llb3 for example, <dataset>_syllable_counts.csv, and no calls):
+#   [CANOPY_DATASET=llb3] [VARIANTS="raw change_known phrases"] [LEAKS="0 1"] [PURE="..."] [SIZES="1000 500"]
+#       [NB_SEEDS=10] [MAX_RUNNING=12] [CONSTRAINT="zonda|suroit"] [BEGIN=20:00] bash slurm/submit_next_syllable.sh
+# (BEGIN: start of the studies, sbatch --begin, default now)
 # A study (about 250 steps per song) takes 1 to 2 h on 16 cores with 4 workers.
 set -euo pipefail
 NB_SEEDS=${NB_SEEDS:-10}
@@ -19,7 +21,11 @@ MAX_RUNNING=${MAX_RUNNING:-12}
 NODES=(--constraint="${CONSTRAINT:-zonda|suroit}")  # CPU nodes, no GPU nor big memory
 RESOURCES=(--cpus-per-task=16 --mem=48G --time=1-00:00:00)
 cd "$(dirname "$0")/.."
-[ -f outputs/next_phrase/syllables/analysis/syllable_counts.csv ] || { echo "syllable_counts.csv missing" >&2; exit 1; }
+DATASET=${CANOPY_DATASET:-marron1}
+# (marron1: its calls are phrases; the other canaries have none, and their results are prefixed with their name)
+if [ "$DATASET" = marron1 ]; then CALLS=1; PREFIX=""; else CALLS=0; PREFIX="${DATASET}_"; fi
+COUNTS=outputs/next_phrase/syllables/analysis/${PREFIX}syllable_counts.csv
+[ -f "$COUNTS" ] || { echo "$COUNTS missing" >&2; exit 1; }
 mkdir -p slurm/logs slurm/tasks
 
 variables() {  # the variables of a variant and a leak
@@ -33,17 +39,17 @@ variables() {  # the variables of a variant and a leak
 
 TASKS=slurm/tasks/next_syllable_$(date +%Y%m%d_%H%M%S).txt
 for size in "${SIZES[@]}"; do for model in "${PURE[@]}"; do for variant in "${VARIANTS[@]}"; do for leak in "${LEAKS[@]}"; do
-    echo "$model $size CANOPY_WITH_CALLS=1 $(variables "$variant" "$leak")"
+    echo "$model $size CANOPY_WITH_CALLS=$CALLS $(variables "$variant" "$leak")"
 done; done; done; done > "$TASKS"
 n=$(wc -l < "$TASKS")
-studies=$(sbatch --parsable "${NODES[@]}" "${RESOURCES[@]}" --array=0-$((n - 1))%$MAX_RUNNING --job-name=syllable-studies \
+studies=$(sbatch --parsable "${NODES[@]}" "${RESOURCES[@]}" --begin="${BEGIN:-now}" --array=0-$((n - 1))%$MAX_RUNNING --job-name=syllable-studies \
     --export=ALL,CANOPY_TASK=next_syllable,CANOPY_TASK_FILE="$TASKS",CANOPY_WORKERS=4 slurm/canary.sbatch)
 echo "studies: job array $studies ($n studies, $MAX_RUNNING at once, $TASKS)"
 merge=$(sbatch --parsable "${NODES[@]}" --cpus-per-task=1 --mem=4G --time=00:30:00 --dependency=afterany:$studies \
     --job-name=syllable-merge --output=slurm/logs/%x-%j.out --wrap="bash slurm/merge_studies.sh next_syllable")
 echo "merge of the studies: job $merge (after $studies)"
 for variant in "${VARIANTS[@]}"; do for leak in "${LEAKS[@]}"; do
-    exports="ALL,CANOPY_JOB_MODE=next_syllable,CANOPY_WORKERS=1,CANOPY_WITH_CALLS=1,$(variables "$variant" "$leak" | tr ' ' ',')"
+    exports="ALL,CANOPY_JOB_MODE=next_syllable,CANOPY_WORKERS=1,CANOPY_WITH_CALLS=$CALLS,$(variables "$variant" "$leak" | tr ' ' ',')"
     evaluation=$(sbatch --parsable "${NODES[@]}" --cpus-per-task=16 --mem=64G --time=1-00:00:00 \
         --dependency=afterok:$merge --job-name=syllable-evaluation --export="$exports" --output=slurm/logs/%x-%j.out \
         slurm/canary.sbatch "$(IFS=,; echo "${SIZES[*]}")" "$NB_SEEDS")

@@ -1,0 +1,75 @@
+"""
+Writes visualisations/résultats/comparaison_canaris.html: the prediction of the next phrase on the ten canaries (marron1
+with its calls, llb3, llb11 and llb16, markowitz1 to 6), by the reservoirs random_ei of 500 and 1000 neurons, with and
+without leak, on each input (audio, labels of the phrases with and without their durations, labels of the syllables in
+three variants), and by the n-grams of the same labels (the configuration chosen by the cross-validation of
+canopy.studies.next_phrase.syllables.ngrams). The results missing (campaign slurm/submit_canaries.sh not finished) are
+listed on the page; rerun this script once they are in outputs/.
+
+Read: outputs/next_phrase/performances/<prefix>next_phrase_[calls_][leak_]hpo.csv (audio),
+outputs/next_phrase/labels/performances/<prefix>next_phrase_labels_[calls_][durations_][leak_]hpo.csv (labels),
+outputs/next_phrase/syllables/performances/<prefix>next_syllable_[calls_][phrases_][change_][leak_]hpo.csv (syllables) and
+<prefix>next_syllable_[calls_]ngrams.csv (n-grams), outputs/next_phrase/syllables/analysis/<prefix>syllable_counts.csv
+(songs, phrases, syllables and classes of each canary); <prefix>: "" for marron1, "<canary>_" for the others.
+Usage: python visualisations/outils/make_comparaison_canaris.py
+"""
+import json
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "visualisations" / "résultats" / "comparaison_canaris.html"
+PERFORMANCES = ROOT / "outputs" / "next_phrase"
+CANARIES = ["marron1", "llb3", "llb11", "llb16", *(f"markowitz{bird}" for bird in range(1, 7))]
+MODEL, SIZES = "random_ei", (500, 1000)
+# (input key, label, folder, name of the results: <prefix><study>[calls_]<variant>[leak_]hpo.csv, column of the accuracy)
+RESERVOIRS = [("audio", "audio", "performances", "next_phrase_", "", "accuracy"),
+              ("syllables_phrases", "syllabes, readout des phrases", "syllables/performances", "next_syllable_", "phrases_", "accuracy"),
+              ("syllables_change", "syllabes, changement connu", "syllables/performances", "next_syllable_", "change_", "accuracy_change_known"),
+              ("syllables", "syllabes, tel quel", "syllables/performances", "next_syllable_", "", "accuracy"),
+              ("durations", "étiquettes et durées", "labels/performances", "next_phrase_labels_", "durations_", "accuracy"),
+              ("labels", "étiquettes", "labels/performances", "next_phrase_labels_", "", "accuracy")]
+# (input of canopy.studies.next_phrase.syllables.ngrams, label)
+NGRAMS = [("phrases", "n-gramme des étiquettes"), ("syllables_phrases", "n-gramme des syllabes, fins de phrase"),
+          ("syllables_change", "n-gramme des syllabes, changement connu"), ("syllables", "n-gramme des syllabes, tel quel")]
+
+data, missing = {}, []
+for canary in CANARIES:
+    prefix, calls = ("", "calls_") if canary == "marron1" else (f"{canary}_", "")
+    counts = PERFORMANCES / "syllables" / "analysis" / f"{prefix}syllable_counts.csv"
+    counts = pd.read_csv(counts, dtype={"label": str}) if counts.exists() else None
+    entry = dict(info=None if counts is None else dict(songs=int(counts.wave.nunique()), phrases=len(counts),
+                                                       syllables=int(counts.n_syllables.sum()), classes=int(counts.label.nunique()) + 1),
+                 reservoirs={}, ngrams={})
+    for key, _, folder, study, variant, column in RESERVOIRS:
+        for leak in (False, True):
+            path = PERFORMANCES / folder / f"{prefix}{study}{calls}{variant}{'leak_' * leak}hpo.csv"
+            results = pd.read_csv(path) if path.exists() else None
+            for size in SIZES:
+                rows = None if results is None else results[(results.condition == MODEL) & (results.network_size == size)]
+                if rows is None or rows.empty:
+                    missing.append(f"{canary} : {dict((k, l) for k, l, *_ in RESERVOIRS)[key]}, {size} neurones, {'avec' if leak else 'sans'} fuite")
+                    continue
+                entry["reservoirs"].setdefault(key, {})[f"{size}_{int(leak)}"] = [round(100 * rows[column].mean(), 2),
+                                                                                   round(100 * rows[column].std(), 2), len(rows)]
+    path = PERFORMANCES / "syllables" / "performances" / f"{prefix}next_syllable_{calls}ngrams.csv"
+    ngrams = pd.read_csv(path) if path.exists() else None
+    for key, label in NGRAMS:
+        rows = None if ngrams is None else ngrams[ngrams.input == key]
+        if rows is None or rows.empty:
+            missing.append(f"{canary} : {label}")
+            continue
+        best = rows.loc[rows.cv_accuracy.idxmax()]  # (the configuration chosen by the cross-validation on the train songs)
+        chosen = f"adaptatif ≤ {int(best.max_order)}" if best.order == "adaptive" else f"ordre {best.order}"
+        entry["ngrams"][key] = [round(100 * best.test_accuracy, 2), round(100 * best.cv_accuracy, 2), chosen]
+    data[canary] = entry
+
+series = [dict(key=key, label=label, kind="reservoir") for key, label, *_ in RESERVOIRS] + \
+         [dict(key=key, label=label, kind="ngram") for key, label in NGRAMS]
+page = (Path(__file__).with_name("comparaison_canaris_template.html").read_text()
+        .replace("/*DATA*/", json.dumps(data, ensure_ascii=False)).replace("/*SERIES*/", json.dumps(series, ensure_ascii=False))
+        .replace("<!--MISSING-->", "".join(f"<li>{m}</li>" for m in missing) or "<li>aucun</li>")
+        .replace("<!--NMISSING-->", str(len(missing))))
+OUT.write_text(page)
+print(f"{OUT}: {len(missing)} results missing")

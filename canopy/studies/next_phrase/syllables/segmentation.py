@@ -1,15 +1,20 @@
 """
-Number of syllables of each phrase of marron1, for the reservoirs that read one syllable per step
-(canopy.studies.next_phrase.syllables.task). The annotations of marron1 are those of the phrases (repetitions of a syllable):
-the syllables of a phrase are found as for the GAN of the syllables (canopy.studies.syllable_generation.syllables:
-threshold crossings of the smoothed power of the song, the threshold relative to the level of the phrase), and a phrase
-where none is found counts one syllable. Phrases: those of the next phrase with the calls (CANOPY_WITH_CALLS=1,
-canopy.datasets.songs.song_phrases without SIL and TRASH, repeated labels merged), in their order in the song.
+Number of syllables of each phrase of a canary (CANOPY_DATASET, default marron1), for the reservoirs that read one
+syllable per step (canopy.studies.next_phrase.syllables.task).
+  - marron1 and markowitz1 to 6 are annotated by phrase (repetitions of a syllable): the syllables of a phrase are found
+    in the audio as for the GAN of the syllables (canopy.studies.syllable_generation.syllables: threshold crossings of
+    the smoothed power of the song, the threshold relative to the level of the phrase), and a phrase where none is
+    found counts one syllable;
+  - llb3, llb11 and llb16 are annotated by syllable: the syllables of a phrase are its annotated segments.
+Phrases: those of the next phrase (canopy.datasets.songs.song_phrases: the ignored labels removed, SIL and TRASH for
+marron1 with its calls, those of canopy.datasets.vocalizations for the others, and the repeated labels merged), in
+their order in the song.
 
-Result: outputs/next_phrase/syllables/analysis/syllable_counts.csv, one row per phrase: wave, phrase (index in the song),
-label, start and end (s), n_syllables, detected (syllables found before the minimum of one).
+Result: outputs/next_phrase/syllables/analysis/syllable_counts.csv (<dataset>_syllable_counts.csv for another canary),
+one row per phrase: wave, phrase (index in the song), label, start and end (s), n_syllables, detected (syllables found
+or annotated, before the minimum of one).
 
-Usage: python -m canopy.studies.next_phrase.syllables.segmentation
+Usage: [CANOPY_DATASET=markowitz1] python -m canopy.studies.next_phrase.syllables.segmentation
 """
 import numpy as np
 import pandas as pd
@@ -17,34 +22,55 @@ import soundfile as sf
 from joblib import Parallel, delayed
 from scipy.signal import resample_poly
 
-from canopy.datasets.songs import SONGS_SAMPLING_RATE, annotations_of_songs, download_canary_if_needed, song_phrases
-from canopy.settings import outputs_dir
+from canopy.datasets.songs import DATASETS_DIR, annotations_of_songs, download_canary_if_needed, song_phrases
+from canopy.datasets.vocalizations import DATASETS as VOCALIZATIONS
+from canopy.settings import DATASET_NAME
+from canopy.studies.next_phrase.syllables.task import COUNTS
 from canopy.studies.syllable_generation.syllables import SAMPLING_RATE, smoothed_power, syllable_bounds
 
-COUNTS = outputs_dir("next_syllable", "analysis") / "syllable_counts.csv"
-IGNORED = ("SIL", "TRASH")  # (the phrases of the next phrase with the calls)
+IGNORED = ("SIL", "TRASH")  # (the phrases of the next phrase of marron1 with the calls)
 
 
 def song_counts(path, phrases):
     """[(phrase index, label, start, end, syllables found)] of the phrases [(start, end, label)] of the song at path."""
-    audio, rate = sf.read(path, dtype="float64", always_2d=True)
-    if rate != SONGS_SAMPLING_RATE:
-        raise ValueError(f"{path.name}: {rate} Hz, not {SONGS_SAMPLING_RATE} Hz")
-    power = smoothed_power(resample_poly(audio.mean(axis=1), SAMPLING_RATE // 100, SONGS_SAMPLING_RATE // 100))
+    audio, rate = sf.read(path, dtype="float64", always_2d=True)  # (44.1 kHz for marron1, 48 kHz for markowitz1 to 6)
+    power = smoothed_power(resample_poly(audio.mean(axis=1), SAMPLING_RATE // 100, rate // 100))
     rows = []
     for k, (start, end, label) in enumerate(phrases):
-        first, last = int(start * SAMPLING_RATE), min(int(end * SAMPLING_RATE), len(power))
+        # (a start slightly before 0 in a few annotations of markowitz1 and 4: from the start of the recording)
+        first, last = max(int(start * SAMPLING_RATE), 0), min(int(end * SAMPLING_RATE), len(power))
         found = len(syllable_bounds(power[first:last])[0]) if last - first > 1 else 0
         rows.append((k, label, start, end, found))
     return rows
 
 
 if __name__ == "__main__":
-    _, audio_dir = download_canary_if_needed()
-    annotations = annotations_of_songs()
+    if DATASET_NAME == "marron1":
+        _, audio_dir = download_canary_if_needed()
+        annotations, ignored = annotations_of_songs(), IGNORED
+    else:  # (another canary: its recordings and their annotations in canopy/datasets/<dataset>, canopy.datasets.vocalizations)
+        audio_dir = DATASETS_DIR / DATASET_NAME
+        annotations = pd.concat([pd.read_csv(f, usecols=["wave", "start", "end", "syll"]) for f in sorted(audio_dir.glob("*.csv"))],
+                                ignore_index=True)
+        annotations["syll"] = annotations["syll"].astype(str)
+        ignored = VOCALIZATIONS[DATASET_NAME].ignored_labels
     paths = {path.name: path for path in audio_dir.rglob("*.wav")}
     waves = sorted(set(annotations["wave"]) & set(paths))
-    by_song = Parallel(n_jobs=-1)(delayed(song_counts)(paths[w], song_phrases(annotations, w, IGNORED)) for w in waves)
+    if DATASET_NAME.startswith("llb"):
+        # annotated by syllable: the phrases of song_phrases (ignored labels removed, the consecutive segments of the
+        # same label merged), each counting the segments merged into it
+        by_song = []
+        for w in waves:
+            song = annotations[annotations["wave"] == w].sort_values("start")
+            phrases = []  # ([phrase index, label, start, end, syllables])
+            for start, end, label in song[~song["syll"].isin(ignored)][["start", "end", "syll"]].itertuples(index=False, name=None):
+                if phrases and phrases[-1][1] == label:
+                    phrases[-1][3], phrases[-1][4] = end, phrases[-1][4] + 1
+                else:
+                    phrases.append([len(phrases), label, start, end, 1])
+            by_song.append([tuple(phrase) for phrase in phrases])
+    else:  # annotated by phrase: the syllables found in the audio
+        by_song = Parallel(n_jobs=-1)(delayed(song_counts)(paths[w], song_phrases(annotations, w, ignored)) for w in waves)
     table = pd.DataFrame([(w, *row) for w, rows in zip(waves, by_song) for row in rows],
                          columns=["wave", "phrase", "label", "start", "end", "detected"])
     table["n_syllables"] = table["detected"].clip(lower=1)

@@ -14,6 +14,10 @@
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage[hidelinks]{hyperref}
 \setlength{\parskip}{3pt}
+\usepgfplotslibrary{colormaps}
+\pgfplotsset{colormap={blues}{rgb255=(247,251,255) rgb255=(198,219,239) rgb255=(107,174,214) rgb255=(33,113,181) rgb255=(8,48,107)},
+  colormap={rdbu}{rgb255=(33,102,172) rgb255=(146,197,222) rgb255=(247,247,247) rgb255=(244,165,130) rgb255=(178,24,43)}}
+\input{data/transitions_labels.tex}  % (rows and columns of the transition matrices, from transition_matrices.py)
 
 % Colours of comparaison_models.html
 \definecolor{audio}{HTML}{2E9E5B}
@@ -21,6 +25,8 @@
 \definecolor{durations}{HTML}{C98A12}
 \definecolor{syllables}{HTML}{D2552A}
 \definecolor{ngram}{HTML}{5B5BC8}
+\definecolor{trainset}{HTML}{9DB4CC}
+\definecolor{testset}{HTML}{2F5D8A}
 
 \title{\vspace{-1.2cm}\textbf{Canary song carries information about the next phrase\\that its phrase labels do not}}
 \author{Tanguy Cazalets \qquad Xavier Hinaut\\[2pt]
@@ -34,25 +40,77 @@
 \paragraph{Summary.}
 Canary song is a sequence of phrases, each a repetition of one syllable type, and the choice of the next phrase depends
 on several phrases back \cite{markowitz2013,cohen2020}. Models of this syntax usually read the sequence of phrase
-labels. We ask whether the sound itself holds more information about the next phrase than these labels. On the songs of
+labels. We ask whether the quality of the sound that the canary produces holds more information about the next phrase than these labels. On the songs of
 one canary, an echo state network that listens to the audio predicts the next phrase in 86.1\,\% of the test cases. The
-same networks, given the label sequence instead, reach 78.8\,\%, and the best $n$-gram of the labels reaches 79.1\,\%.
-Giving the phrase durations to the networks recovers at most 1.8 of these 7.3 points. The audio helps most on the first
-two phrases of a song and after the tenth. These results come from a single bird and do not yet say which acoustic
-feature carries the extra information.
+same network, given the label sequence instead, reaches 78.8\,\%, and the best $n$-gram of the labels reaches 79.1\,\%.
+Giving the phrase durations to the network recovers 1.8 of these 7.3 points. The audio helps most on the first
+two phrases of a song and after the tenth.
+
+\begin{figure}[!h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  scale only axis, width=3.3cm, height=4.2cm, y dir=reverse, ymin=-0.5, ymax=28.5, xmin=0, xmax=8,
+  xbar=0pt, bar width=1.5pt, ytick={0,...,28}, yticklabels={J2,J1,O,B1,N,B2,A,H,E,R,P,end,K,C,Z,Ci,Q,L,call,S,M,D,I,V,K2,T,U,X,L2}, xtick={0,4,8},
+  yticklabel style={font=\fontsize{5}{6}\selectfont, inner sep=1pt}, xticklabel style={font=\scriptsize}, tick style={draw=none},
+  xmajorgrids, grid style={black!8}, axis line style={black!25}, axis x line*=bottom, axis y line*=left,
+  title={target phrases}, title style={font=\small, yshift=-3pt}, xlabel={share (\%)}, label style={font=\scriptsize},
+  legend style={font=\scriptsize, draw=none, fill=none, at={(1,0.02)}, anchor=south east, row sep=-2pt},
+  legend image code/.code={\fill[#1] (0cm,-0.07cm) rectangle (0.22cm,0.07cm);},
+]
+\addplot[draw=none, fill=trainset] coordinates {(7.57,0) (7.37,1) (6.88,2) (6.31,3) (6.22,4) (5.85,5) (5.42,6) (4.54,7) (4.51,8) (4.33,9) (3.77,10) (3.43,11) (3.33,12) (3.08,13) (3.05,14) (2.99,15) (2.68,16) (2.51,17) (2.36,18) (2.22,19) (2.13,20) (2.05,21) (1.97,22) (1.9,23) (1.5,24) (0.69,25) (0.69,26) (0.37,27) (0.3,28)};
+\addplot[draw=none, fill=testset] coordinates {(7.64,0) (7.6,1) (6.67,2) (6.59,3) (6.48,4) (6.18,5) (5.39,6) (4.46,7) (4.38,8) (4.68,9) (3.33,10) (3.45,11) (3.0,12) (3.15,13) (2.96,14) (3.07,15) (2.4,16) (2.1,17) (2.17,18) (2.36,19) (2.32,20) (2.28,21) (2.1,22) (1.95,23) (1.09,24) (0.67,25) (0.64,26) (0.52,27) (0.37,28)};
+\legend{train, test}
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[
+  scale only axis, width=4.2cm, height=4.2cm, y dir=reverse, xmin=-0.5, xmax=28.5, ymin=-0.5, ymax=28.5,
+  xtick={0,...,28}, xticklabels/.expand once=\transitioncolumns, ytick={0,...,28}, yticklabels/.expand once=\transitionrows,
+  xticklabel style={font=\fontsize{5}{6}\selectfont, rotate=90, anchor=east, inner sep=1pt},
+  yticklabel style={font=\fontsize{5}{6}\selectfont, inner sep=1pt}, tick style={draw=none}, axis line style={black!25},
+  title={train songs: $P(\text{next} \mid \text{current})$}, title style={font=\small, yshift=-3pt}, xlabel={next}, ylabel={current}, label style={font=\scriptsize},
+  colormap name=blues, point meta min=0, point meta max=1,
+  colorbar, colorbar style={width=0.12cm, ytick={0,0.5,1}, yticklabel style={font=\scriptsize}},
+]
+\addplot[matrix plot*, mesh/cols=\transitionncolumns, point meta=explicit] table[meta=p]{data/transitions_train.dat};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[
+  scale only axis, width=4.2cm, height=4.2cm, y dir=reverse, xmin=-0.5, xmax=28.5, ymin=-0.5, ymax=28.5,
+  xtick={0,...,28}, xticklabels/.expand once=\transitioncolumns, ytick={0,...,28}, yticklabels/.expand once=\transitionrows,
+  xticklabel style={font=\fontsize{5}{6}\selectfont, rotate=90, anchor=east, inner sep=1pt},
+  yticklabel style={font=\fontsize{5}{6}\selectfont, inner sep=1pt}, tick style={draw=none}, axis line style={black!25},
+  title={test $-$ train}, title style={font=\small, yshift=-3pt}, xlabel={next}, ylabel={current}, label style={font=\scriptsize},
+  colormap name=rdbu, point meta min=-1, point meta max=1,
+  colorbar, colorbar style={width=0.12cm, ytick={-1,0,1}, yticklabel style={font=\scriptsize}},
+]
+\addplot[matrix plot*, mesh/cols=\transitionncolumns, point meta=explicit] table[meta=p]{data/transitions_difference.dat};
+\end{axis}
+\end{tikzpicture}
+\vspace{-4pt}
+\caption{\textbf{Left:} share of each target phrase in the training songs and in the test songs (10\,698 and 2\,670
+targets). \textbf{Middle:} probability of each next label knowing the current one, $P(\text{next} \mid \text{current})$,
+in the training songs. \textbf{Right:} its difference between the test and the training songs, on the same scale.
+Labels are sorted by frequency. The largest difference, $-0.18$, comes from U, followed by J2 in 59.5\,\% of the
+training cases and in 7 of its 17 test cases (41.2\,\%): with so few cases, one more transition moves the test probability by
+0.06. The two other differences above 0.1 lie in the row of X (14 test transitions). In the rows of the ten most frequent
+phrases (117 to 204 test transitions each), differences stay below 0.06, except B2 followed by Q ($-0.10$).}
+\label{fig:split}
+\end{figure}
 
 \paragraph{Data and task.}
 We use the 459 annotated songs of one canary (M1-2016-spring, \cite{zenodo}), with 21 phrases and 41 segments
 relabelled after checking by ear, and 5 songs whose annotations were shifted to match their audio. Songs are split once
 into 367 training and 92 test songs. At the end of each phrase, the model predicts the next one among 29 classes: the
-phrase types, the calls, and the end of the song. The 92 test songs contain 2\,670 such predictions. With this number,
-the binomial standard error of an accuracy near 85\,\% is about 0.7 point.
+phrase types, the calls, and the end of the song. The 92 test songs contain 2\,670 such predictions. The two sets have the same class and
+transition frequencies (Fig.~\ref{fig:split}).
 
 \paragraph{Models.}
 All networks are echo state networks \cite{jaeger2001,lukosevicius2009} of about 1\,000 leaky neurons with a linear ridge
-readout, which reads the state at the end of each phrase. We use four reservoir families: two random ones (with
-excitatory weights only, or with excitatory and inhibitory weights) and two adapted by homeostatic plasticity on the
-training songs. The networks differ only by their input. The \emph{audio} network receives, at each 11.6\,ms frame, 13 MFCCs with their first and second derivatives. The
+readout, which reads the state at the end of each phrase. Their recurrent weights are random, with excitatory and
+inhibitory weights. The networks differ only by their input. The \emph{audio} network receives, at each 11.6\,ms frame, 13 MFCCs with their first and second derivatives. The
 \emph{labels} network moves one step per phrase and receives the one-hot label of that phrase. The \emph{labels and
 durations} network also receives the duration of the phrase. The \emph{syllables} network moves one step per syllable
 and receives the label of its phrase, so that the number of steps encodes the duration. The $n$-gram reads the same label
@@ -60,7 +118,7 @@ sequence and predicts the most frequent continuation of the last $n$ labels in t
 shortens the context until it has been seen.
 
 \paragraph{Fair comparison.}
-Each input and each reservoir family has its own hyperparameter search (Optuna \cite{optuna}, 400 trials), scored by
+Each input has its own hyperparameter search (Optuna \cite{optuna}, 400 trials), scored by
 3-fold cross-validation on the training songs only. The $n$-gram order is chosen by the same cross-validation among 27
 settings: orders 1 to 10, 15, 20, 30 and 50, and the adaptive $n$-gram with a maximal context of 2 to 50 labels. The
 chosen setting is the adaptive $n$-gram with at most 5 labels. Each network is then trained on all training songs with
@@ -76,18 +134,18 @@ chosen setting is the adaptive $n$-gram with at most 5 labels. Each network is t
   yticklabels={audio, syllables, labels \& durations, labels, {$n$-gram (adaptive, $\le 5$)}},
   yticklabel style={font=\small}, xticklabel style={font=\small}, xlabel style={font=\small},
   enlarge y limits=0.15, axis x line*=bottom, axis y line*=left,
-  nodes near coords, nodes near coords style={font=\scriptsize, anchor=west, black},
+  nodes near coords, nodes near coords style={font=\scriptsize, anchor=west, black, xshift=3pt},
   point meta=explicit symbolic,
 ]
-% bars: best of the four reservoir families; error bars down to the worst one
-\addplot+[draw=none, fill=audio, error bars/.cd, x dir=minus, x explicit, error bar style={black, line width=0.6pt}]
-  coordinates {(86.12,0) -= (0.71,0) [86.1]};
-\addplot+[draw=none, fill=syllables, error bars/.cd, x dir=minus, x explicit, error bar style={black, line width=0.6pt}]
-  coordinates {(80.95,1) -= (0.55,0) [81.0]};
-\addplot+[draw=none, fill=durations, error bars/.cd, x dir=minus, x explicit, error bar style={black, line width=0.6pt}]
-  coordinates {(80.57,2) -= (1.26,0) [80.6]};
-\addplot+[draw=none, fill=labels, error bars/.cd, x dir=minus, x explicit, error bar style={black, line width=0.6pt}]
-  coordinates {(78.80,3) -= (0.09,0) [78.8]};
+% bars: mean over 10 seeds; error bars: one standard deviation
+\addplot+[draw=none, fill=audio, error bars/.cd, x dir=both, x explicit, error bar style={black, line width=0.6pt}]
+  coordinates {(86.12,0) +- (0.14,0) [86.1]};
+\addplot+[draw=none, fill=syllables, error bars/.cd, x dir=both, x explicit, error bar style={black, line width=0.6pt}]
+  coordinates {(80.95,1) +- (0.27,0) [81.0]};
+\addplot+[draw=none, fill=durations, error bars/.cd, x dir=both, x explicit, error bar style={black, line width=0.6pt}]
+  coordinates {(80.57,2) +- (0.25,0) [80.6]};
+\addplot+[draw=none, fill=labels, error bars/.cd, x dir=both, x explicit, error bar style={black, line width=0.6pt}]
+  coordinates {(78.78,3) +- (0.12,0) [78.8]};
 \addplot+[draw=none, fill=ngram] coordinates {(79.06,4) [79.1]};
 \end{axis}
 \end{tikzpicture}%
@@ -96,7 +154,7 @@ chosen setting is the adaptive $n$-gram with at most 5 labels. Each network is t
 \begin{axis}[
   width=0.47\textwidth, height=5.6cm,
   ybar, bar width=8pt, ymin=0, ymax=36,
-  ylabel={error on test songs (\%)}, xlabel={rank of the predicted phrase in the song},
+  ylabel={error on test songs (\%)}, xlabel={position of the target phrase in the song},
   symbolic x coords={1--2,3--10,11--20,21--30,31--40}, xtick=data,
   yticklabel style={font=\small}, xticklabel style={font=\small}, xlabel style={font=\small}, ylabel style={font=\small},
   enlarge x limits=0.14, axis x line*=bottom, axis y line*=left,
@@ -107,21 +165,18 @@ chosen setting is the adaptive $n$-gram with at most 5 labels. Each network is t
 \legend{audio network, {$n$-gram (adaptive, $\le 5$)}}
 \end{axis}
 \end{tikzpicture}
-\caption{\textbf{Left:} accuracy of the next-phrase prediction on the 92 test songs. Each network bar is the best of the
-four reservoir families, each with its own hyperparameter search; the error bar goes down to the worst family. Each value
-is a mean over 10 seeds, whose standard deviation stays below 0.3 point. \textbf{Right:} error of the audio network (random
-excitatory and inhibitory reservoir) and of the $n$-gram, by rank of the predicted phrase. The groups contain 184, 729,
+\caption{\textbf{Left:} accuracy of the next-phrase prediction on the 92 test songs. Each network bar is a mean over 10 seeds,
+and its error bar is one standard deviation. \textbf{Right:} error of the audio network and of the $n$-gram, by position of the target phrase in the song. The groups contain 184, 729,
 757, 537 and 324 predictions.}
 \label{fig:results}
 \end{figure}
 
 \paragraph{Results.}
-The audio network predicts the next phrase in 85.4 to 86.1\,\% of the test cases, depending on the reservoir family
-(Fig.~\ref{fig:results}, left). On the label sequence, the four families all reach 78.7 to 78.8\,\%, and the chosen
-$n$-gram reaches 79.1\,\%. The networks therefore do not lose to the $n$-gram on labels, and the audio adds 7.3 points
-to the best of them. Without a leak, the best audio network still reaches 84.2\,\%. Duration explains only part of the
-gap. With the phrase durations as an extra input, the networks reach 79.3 to 80.6\,\%, and the syllable-by-syllable
-networks reach 80.4 to 81.0\,\%. About 5 points remain between these networks and the audio network.
+The audio network predicts the next phrase in 86.1\,\% of the test cases (Fig.~\ref{fig:results}, left). On the label
+sequence, the network reaches 78.8\,\% and the chosen $n$-gram 79.1\,\%. The network therefore matches the $n$-gram on
+labels, and the audio adds 7.3 points to it. Duration explains only part of the gap. With the phrase durations as an
+extra input, the network reaches 80.6\,\%, and the syllable-by-syllable network reaches 81.0\,\%. About 5 points remain
+between these networks and the audio network.
 
 The gain is not uniform along the song (Fig.~\ref{fig:results}, right). On the first two phrases, the audio network errs in
 16.1\,\% of the cases and the $n$-gram in 32.1\,\%: the sounds that precede the first phrase already indicate it. From
@@ -134,8 +189,9 @@ determine most continuations in this repertoire. The 92 test songs, however, con
 model trained on the 367 others to use them.
 
 \paragraph{Limits and next steps.}
-All results come from one canary, one split and one annotation. The extra information may lie in acoustic variants
-within a phrase type that the annotation merges, rather than in rhythm or in any feature of syntax. The test songs also
+All results come from one canary and one annotation, and the test scores from one fixed split: the cross-validation
+only divides the training songs, to choose the hyperparameters. We do not yet know which acoustic feature carries the
+extra information. It may lie in acoustic variants within a phrase type that the annotation merges, rather than in rhythm or in any feature of syntax. The test songs also
 allow a paired test between models that we have not yet run. We are extending the comparison to the canaries of
 \cite{markowitz2013} and to three other birds, whose $n$-gram baselines are computed. We will then replace the true
 durations by permuted ones, and exclude unannotated subtypes and the position in the song, to locate the information

@@ -19,16 +19,17 @@ reading of its scores (accuracy) are those of this study:
   - "syllables_phrases": the n last syllables, the next phrase counted at the prediction points only.
 unseen_context: the share of the points whose context was not seen (order 0 then).
 
-Results: outputs/next_phrase/syllables/performances/next_syllable_calls_ngrams.csv (input, order: the fixed order or
+Results: outputs/next_phrase/syllables/performances/next_syllable_calls_ngrams.csv (<dataset>_next_syllable_ngrams.csv
+for another canary, CANOPY_DATASET, without calls; input, order: the fixed order or
 "adaptive", max_order: the longest context of the adaptive n-gram, cv_accuracy, cv_unseen_context, test_accuracy,
 test_unseen_context).
-Usage: CANOPY_WITH_CALLS=1 python -m canopy.studies.next_phrase.syllables.ngrams
+Usage: CANOPY_WITH_CALLS=1 python -m canopy.studies.next_phrase.syllables.ngrams (or CANOPY_DATASET=llb3 python -m ...)
 """
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import KFold
 
-from canopy.settings import DATASET_PREFIX, FOLD_SEED, N_FOLDS, outputs_dir
+from canopy.settings import CALLS, DATASET_PREFIX, FOLD_SEED, N_FOLDS, outputs_dir
 from canopy.studies.next_phrase.labels.ngrams import fit, phrase_sequence, predict
 from canopy.studies.next_phrase.syllables.task import START, changed, load_task_dataset
 
@@ -87,6 +88,6 @@ if __name__ == "__main__":
     print(results.round(4).to_string(index=False))
     folder = outputs_dir("next_syllable", "performances")
     folder.mkdir(parents=True, exist_ok=True)
-    file_name = folder / f"{DATASET_PREFIX}next_syllable_calls_ngrams.csv"
+    file_name = folder / f"{DATASET_PREFIX}next_syllable_{'calls_' * CALLS}ngrams.csv"
     results.to_csv(file_name, index=False)
     print("Saved to", file_name)

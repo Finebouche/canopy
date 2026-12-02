@@ -177,10 +177,11 @@ def part_dir(study, model, size):
 
 
 def merge(studies=None):
-    """Merges the parts of the jobs (outputs/<study>/hpo/parts/<dataset>/<Optuna study>/<dataset>_db.sqlite3) into the
-    databases of the datasets (outputs/<study>/hpo/<dataset>_db.sqlite3)."""
+    """Merges the parts of the jobs of the dataset (CANOPY_DATASET; outputs/<study>/hpo/parts/<dataset>/<Optuna study>/
+    <dataset>_db.sqlite3) into its database (outputs/<study>/hpo/<dataset>_db.sqlite3): the merges of the datasets never
+    write the same database, and can run at the same time."""
     for study in studies or PREFIXES:
-        for part in sorted((outputs_dir(study, "hpo") / "parts").glob("*/*/*.sqlite3")):
+        for part in sorted((outputs_dir(study, "hpo") / "parts" / DATASET_NAME).glob("*/*.sqlite3")):
             for name in sorted(study_names(part)):
                 print(copy_into(name, part, outputs_dir(study, "hpo") / part.name))
 

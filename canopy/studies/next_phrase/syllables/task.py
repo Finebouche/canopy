@@ -7,8 +7,9 @@ count its syllables (or learn the usual length of each phrase type).
 
 Input of a song: START, then each syllable of its phrases, as a one-hot vector over START and the phrase labels (a
 canary phrase repeats a single syllable type, so the label of a syllable is that of its phrase). The phrases are those
-of the next phrase with the calls (CANOPY_WITH_CALLS=1 only) and their numbers of syllables those of
-canopy.studies.next_phrase.syllables.segmentation (outputs/next_phrase/syllables/analysis/syllable_counts.csv, from the audio). Arrays
+of the next phrase, with the calls for marron1 (CANOPY_WITH_CALLS=1 only; the other canaries have none), and their
+numbers of syllables those of canopy.studies.next_phrase.syllables.segmentation
+(outputs/next_phrase/syllables/analysis/<dataset prefix>syllable_counts.csv). Arrays
 of a song: songs[w]["syllables_input"] (steps, features), songs[w]["next_syllable"] (label of the next syllable after
 each step, END after the last one) and songs[w]["phrase_steps"] (the step of each prediction point of the next phrase:
 START, then the last syllable of each phrase; there the next syllable is songs[w]["next"]) and songs[w]["current"]
@@ -28,20 +29,20 @@ import pandas as pd
 from reservoirpy.nodes import Ridge
 
 from canopy.models.reservoirs import build, states
-from canopy.settings import CALLS, RIDGE_SOLVER, SYLLABLE_READOUT, outputs_dir
+from canopy.settings import CALLS, DATASET_NAME, DATASET_PREFIX, RIDGE_SOLVER, SYLLABLE_READOUT, outputs_dir
 from canopy.studies.next_phrase.task import END, START, load_task_dataset as load_next_phrase, metrics, one_hot
 
-COUNTS = outputs_dir("next_syllable", "analysis") / "syllable_counts.csv"
+COUNTS = outputs_dir("next_syllable", "analysis") / f"{DATASET_PREFIX}syllable_counts.csv"
 
 
 def load_task_dataset():
     """(songs, train songs, test songs, classes) of the next phrase with the calls, with the inputs, the next syllables
     and the steps of the prediction points of each song (see the docstring of the module)."""
-    if not CALLS:
+    if not CALLS and DATASET_NAME == "marron1":  # (the other canaries have no calls)
         raise ValueError("canopy.studies.next_phrase.syllables: the syllables are counted in the phrases with the calls "
                          "(CANOPY_WITH_CALLS=1)")
     songs, train_songs, test_songs, _, classes = load_next_phrase()
-    counts = pd.read_csv(COUNTS).sort_values(["wave", "phrase"])
+    counts = pd.read_csv(COUNTS, dtype={"label": str}).sort_values(["wave", "phrase"])  # (labels as text: numbers for markowitz1 to 6)
     tokens = np.array([START] + [label for label in classes if label != END], dtype=object)
     for w, rows in counts.groupby("wave"):
         if w not in songs:
