@@ -48,3 +48,6 @@ CLAUDE.md
 
 # Cache of visualisations/outils/make_classes_canaris.py
 /visualisations/résultats/classes_des_canaris/classes.pkl
+
+# Cache of visualisations/outils/make_clusters_canaris.py
+/visualisations/résultats/clusters_des_canaris/embeddings.pkl
