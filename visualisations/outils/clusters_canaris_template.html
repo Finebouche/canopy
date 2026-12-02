@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clusters des canaris</title>
+<style>
+:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--card:#f4f3ef;--accent:#c62f2e}
+@media (prefers-color-scheme: dark){:root{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--card:#1f1f1e;--accent:#f0997b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:18px;font-weight:500;margin:40px 0 2px;padding-top:14px;border-top:1px solid var(--grid)}
+h3{font-size:14px;font-weight:500;margin:18px 0 4px}
+p{margin:6px 0;color:var(--ink2);max-width:980px}
+a{color:inherit}
+.note{font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:3px 10px;margin:8px 0;font-size:12px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.sq{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.controls{display:flex;flex-wrap:wrap;gap:8px 28px;margin:16px 0 4px;font-size:13px;color:var(--ink2);align-items:center}
+.controls>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.pick{cursor:pointer;border-radius:5px;padding:2px 8px;user-select:none;border:1px solid var(--grid);color:var(--muted);background:none;font:inherit;font-size:13px}
+.pick.on{background:var(--card);color:var(--ink);border-color:var(--muted)}
+.pick.small{border:none;text-decoration:underline;padding:2px 4px}
+.plot{width:100%;height:540px}
+.cols{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:8px 28px;align-items:start}
+@media (max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}}
+.wrap{max-height:430px;overflow:auto;border:1px solid var(--grid);border-radius:6px}
+table{border-collapse:collapse;font-size:12.5px;width:100%}
+th{position:sticky;top:0;background:var(--card);text-align:left;font-weight:500;padding:5px 8px;border-bottom:1px solid var(--grid);z-index:1;white-space:nowrap}
+td{padding:4px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+td.song{max-width:190px;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--card)}
+tbody tr.sel td{background:var(--card);box-shadow:inset 0 1px 0 var(--muted),inset 0 -1px 0 var(--muted)}
+tbody tr.suspicious td{color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-weight:500}
+.tools{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--muted);margin:6px 0}
+.tools button,.card button{font:inherit;font-size:12.5px;cursor:pointer;border:1px solid var(--grid);border-radius:5px;background:var(--bg);color:var(--ink);padding:2px 8px}
+.compare{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border-radius:8px;padding:8px 10px}
+.card .cap{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12.5px;color:var(--ink2);margin-bottom:6px}
+.card .cap b{font-weight:500;color:var(--ink)}
+.spec{position:relative;display:inline-block;cursor:pointer;line-height:0;max-width:100%}
+.spec img{height:132px;max-width:100%;border-radius:4px;display:block}
+.spec canvas{height:132px;max-width:100%;border-radius:4px;display:block}
+.heard{margin:6px 0 0}
+.spec i{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:0;display:none;pointer-events:none}
+.empty{font-size:13px;color:var(--muted);padding:10px 0}
+</style>
+</head>
+<body><style id="home-link-style">.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}@media print{.home-link{display:none}}</style>
+<main>
+<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Clusters des canaris</h1>
+<p>Les phrases de chacun des dix canaris, projetées par UMAP en 2D et en 3D, et les phrases dont l'étiquette ne correspond pas à leur cluster. Chaque phrase est décrite par la moyenne de ses 13 MFCC, et chaque canari est projeté séparément.</p>
+<p class="note"><b>Graphiques.</b> Un point est une phrase, colorée selon sa classe. Au plus <span id="maxpoints"></span> phrases tirées au hasard sont tracées par canari. Un clic sur une classe de la légende la cache, un double clic l'isole. Les cercles noirs sont les phrases atypiques. Un clic sur un point joue la phrase et trace son spectrogramme : la page lit alors l'enregistrement du chant dans <code>canopy/datasets</code>, et doit être servie depuis la racine du dépôt.</p>
+<p class="note"><b>Phrases atypiques.</b> Une phrase est retenue si, dans l'UMAP 3D et dans un t-SNE 3D à la fois, aucune de ses <span class="k"></span> plus proches voisines n'a son étiquette, au moins <span id="minother"></span> d'entre elles ont une même autre étiquette, et la phrase de son étiquette la plus proche est plus loin que pour <span id="percentile"></span> % des phrases. Ce sont les critères du notebook « 2. Outliers study ». Un clic sur une ligne joue la phrase et la montre à côté d'un exemple de sa classe et d'un exemple de la classe à laquelle elle ressemble. Un clic sur un spectrogramme le rejoue.</p>
+<p class="note"><b>Couleurs.</b> Une teinte par famille de la page <a href="classes_des_canaris.html">Classes de phrases des canaris</a>, une nuance par classe. Les exemples viennent de cette page.</p>
+<p class="note"><b>Tous les canaris ensemble.</b> Une seule UMAP pour <span id="jointpoints"></span> phrases tirées au hasard chez chaque canari. Les MFCC de chaque canari sont centrés et réduits séparément, ce qui écarte le niveau et le micro de ses enregistrements. Les points sont colorés par famille ou par canari, et un clic sur la légende cache une famille ou un canari.</p>
+<div class="legend" id="families"></div>
+<div class="controls">
+  <div id="pickers"><span>Canaris :</span></div>
+  <div id="views"><span>Vue :</span></div>
+  <div id="joint"><span>Tous ensemble :</span><button class="pick" data-shown="1">affiché</button><span style="margin-left:10px">couleur :</span><button class="pick" data-color="family">famille</button><button class="pick" data-color="canary">canari</button></div>
+</div>
+<section id="together"><h2>Tous les canaris ensemble</h2>
+<p class="note" id="together-note"></p>
+<div class="plot" id="plot-together" role="img" aria-label="UMAP des phrases des dix canaris ensemble"></div>
+<div class="heard" id="heard-together"><div class="empty">Cliquer sur un point pour écouter la phrase et voir son spectrogramme.</div></div></section>
+<div id="canaries"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
+<script>
+const DATA = /*DATA*/;
+const SETTINGS = /*SETTINGS*/;
+const FAMILIES = /*FAMILIES*/;
+const JOINT = /*JOINT*/;
+const CANARIES = Object.keys(DATA);
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+const ink = dark ? '#f0efec' : '#0b0b0b', ink2 = dark ? '#c3c2b7' : '#52514e', grid = dark ? '#2c2c2a' : '#e1e0d9';
+const fr = v => String(v).replace('.', ',');
+document.getElementById('maxpoints').textContent = SETTINGS.max_points.toLocaleString('fr-FR');
+document.querySelector('.k').textContent = SETTINGS.k;
+document.getElementById('minother').textContent = SETTINGS.min_other;
+document.getElementById('percentile').textContent = SETTINGS.percentile;
+document.getElementById('families').innerHTML = FAMILIES.map(f => `<span><span class="sq" style="background:${f.color}"></span>${f.name}</span>`).join('');
+
+const chosen = new Set(['marron1']);
+let view = 'both', jointShown = true, jointColor = 'family';
+const BIRD_COLORS = ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac'];
+const selected = {};  // canary -> index of its selected outlier
+const turn = {};  // "canary|class" -> example of the class shown
+let validated = new Set();
+try { validated = new Set(JSON.parse(localStorage.getItem('clusters_validated') || '[]')); } catch (e) {}
+const player = new Audio();
+let cursor = null;
+const heard = {};  // 'together' or canary -> index of the point listened to
+const LISTEN_CONTEXT = 0.3, LISTEN_MAX = 6;  // s played before and after the phrase, and of the phrase at most
+const MAGMA = [[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99], [212, 72, 66], [245, 125, 21], [250, 193, 39], [252, 253, 191]];
+const recordings = new Map();  // address of a recording -> its decoded audio (the last ones read)
+let audioContext = null, source = null, live = null;  // live: the cursor of the extract of a recording being played, its start and its duration
+(function follow() {  // the white line of the spectrogram being played
+  if (cursor) { const on = !player.paused && player.duration > 0; cursor.style.display = on ? 'block' : 'none'; if (on) cursor.style.left = (100 * player.currentTime / player.duration) + '%'; }
+  if (live) { const t = audioContext.currentTime - live.start, on = t >= 0 && t < live.duration; live.cursor.style.display = on ? 'block' : 'none'; if (on) live.cursor.style.left = (100 * t / live.duration) + '%'; }
+  requestAnimationFrame(follow);
+})();
+function silence() {
+  player.pause();
+  if (source) { try { source.stop(); } catch (e) {} source = null; }
+  if (cursor) cursor.style.display = 'none';
+  if (live) { live.cursor.style.display = 'none'; live = null; }
+}
+function play(file, spec) {
+  silence();
+  cursor = spec ? spec.querySelector('i') : null;
+  player.src = file + '.ogg'; player.currentTime = 0; player.play().catch(() => {});
+}
+
+// the phrase of a point: the recording of its song read from canopy/datasets, the phrase played with LISTEN_CONTEXT
+// seconds around it, and its spectrogram drawn (0 to 10 kHz, dB relative to its maximum, 70 dB shown)
+async function listen(key, canary, wave, start, end, cl) {
+  const host = document.getElementById('heard-' + key), url = DATA[canary].audio + encodeURIComponent(wave);
+  const caption = `<div class="cap"><b>${canary}</b>${chip(cl)}<span>${cl.family || 'sans famille'}</span><span>${wave}, à ${fr(start)} s, ${fr((end - start).toFixed(2))} s</span></div>`;
+  host.innerHTML = `<div class="card">${caption}<div class="empty">Lecture de l'enregistrement…</div></div>`;
+  try {
+    audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+    if (!recordings.has(url)) {
+      if (recordings.size >= 12) recordings.delete(recordings.keys().next().value);
+      recordings.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => audioContext.decodeAudioData(b)));
+    }
+    const buffer = await recordings.get(url), rate = buffer.sampleRate;
+    if (heard[key + '-url'] !== url + start) return;  // (another point clicked since)
+    const stop = Math.min(end, start + LISTEN_MAX), first = Math.max(0, start - LISTEN_CONTEXT), last = Math.min(buffer.duration, stop + LISTEN_CONTEXT);
+    const samples = buffer.getChannelData(0).subarray(Math.floor(first * rate), Math.floor(last * rate));
+    // short-time Fourier transform: Hann window of N samples, a quarter of it between two frames
+    const N = 1024, hop = 256, bins = Math.min(N / 2, Math.ceil(10000 * N / rate)), frames = Math.max(1, Math.floor((samples.length - N) / hop) + 1);
+    const hann = Float32Array.from({length: N}, (_, n) => 0.5 - 0.5 * Math.cos(2 * Math.PI * n / N)), power = new Float32Array(frames * bins);
+    const re = new Float32Array(N), im = new Float32Array(N);
+    let top = 1e-12;
+    for (let f = 0; f < frames; f++) {
+      for (let n = 0; n < N; n++) { re[n] = (samples[f * hop + n] || 0) * hann[n]; im[n] = 0; }
+      for (let i = 1, j = 0; i < N; i++) {  // (bit reversal, then the butterflies of the radix-2 transform)
+        let bit = N >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) { const a = re[i]; re[i] = re[j]; re[j] = a; }
+      }
+      for (let size = 2; size <= N; size <<= 1) {
+        const angle = -2 * Math.PI / size;
+        for (let i = 0; i < N; i += size) for (let k = 0; k < size / 2; k++) {
+          const c = Math.cos(angle * k), s = Math.sin(angle * k), a = i + k, b = a + size / 2;
+          const xr = re[b] * c - im[b] * s, xi = re[b] * s + im[b] * c;
+          re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+        }
+      }
+      for (let k = 0; k < bins; k++) { const p = re[k] * re[k] + im[k] * im[k]; power[f * bins + k] = p; if (p > top) top = p; }
+    }
+    const canvas = document.createElement('canvas'), duration = last - first;
+    canvas.width = frames; canvas.height = bins; canvas.style.width = Math.round(196 * duration) + 'px';
+    const context = canvas.getContext('2d'), image = context.createImageData(frames, bins);
+    for (let f = 0; f < frames; f++) for (let k = 0; k < bins; k++) {
+      const level = Math.max(0, Math.min(1, 1 + 10 * Math.log10(power[f * bins + k] / top + 1e-12) / 70)) * (MAGMA.length - 1);
+      const low = Math.min(MAGMA.length - 2, Math.floor(level)), mix = level - low, at = 4 * ((bins - 1 - k) * frames + f);
+      for (let c = 0; c < 3; c++) image.data[at + c] = MAGMA[low][c] + mix * (MAGMA[low + 1][c] - MAGMA[low][c]);
+      image.data[at + 3] = 255;
+    }
+    context.putImageData(image, 0, 0);
+    context.fillStyle = 'rgba(255,255,255,0.55)';  // (the start and the end of the phrase)
+    for (const t of [start, stop]) context.fillRect(Math.round(frames * (t - first) / duration), 0, 1, bins);
+    host.innerHTML = `<div class="card">${caption}<span class="spec" title="Cliquer pour rejouer"><i></i></span></div>`;
+    const spec = host.querySelector('.spec');
+    spec.prepend(canvas);
+    const again = () => {
+      silence();
+      source = audioContext.createBufferSource(); source.buffer = buffer; source.connect(audioContext.destination);
+      source.start(0, first, duration);
+      live = {cursor: spec.querySelector('i'), start: audioContext.currentTime, duration};
+    };
+    spec.onclick = again;
+    again();
+  } catch (error) {
+    recordings.delete(url);
+    host.innerHTML = `<div class="card">${caption}<div class="empty">Enregistrement introuvable (${url}). La page doit être servie depuis la racine du dépôt, avec les enregistrements dans canopy/datasets.</div></div>`;
+  }
+}
+// a red ring around the point listened to, in the views shown
+function ring(traces, u2, u3, i) {
+  const common = {mode: 'markers', name: 'phrase écoutée', legendgroup: 'heard', showlegend: false, hoverinfo: 'skip'};
+  if (view !== '3d') traces.push({...common, type: 'scatter', x: [u2[0][i]], y: [u2[1][i]], marker: {symbol: 'circle-open', size: 20, color: '#e0201f', line: {width: 3, color: '#e0201f'}}});
+  if (view !== '2d') traces.push({...common, type: 'scatter3d', scene: 'scene', x: [u3[0][i]], y: [u3[1][i]], z: [u3[2][i]], marker: {symbol: 'circle-open', size: 10, color: '#e0201f', line: {width: 3, color: '#e0201f'}}});
+}
+const chip = c => `<span class="chip"><span class="sq" style="background:${c.color}"></span>${c.name}</span>`;
+
+// layout of a plot: the 2D view at the left and the 3D view at the right when both are shown
+function layoutOf(revision, legendTitle) {
+  const flat = view !== '3d', deep = view !== '2d';
+  const axis = {showticklabels: false, zeroline: false, gridcolor: grid, title: {text: ''}, linecolor: grid}, axis3 = {...axis, backgroundcolor: 'rgba(0,0,0,0)', showbackground: false, title: {text: ''}};
+  return {margin: {l: 6, r: 6, t: 6, b: 6}, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: ink2, size: 11, family: '-apple-system, "Segoe UI", Helvetica, Arial, sans-serif'}, uirevision: revision, hovermode: 'closest',
+          legend: {font: {size: 11}, itemsizing: 'constant', tracegroupgap: 0, title: {text: legendTitle}},
+          xaxis: {...axis, domain: deep ? [0, 0.48] : [0, 1]}, yaxis: axis,
+          scene: {domain: {x: flat ? [0.52, 1] : [0, 1], y: [0, 1]}, xaxis: axis3, yaxis: axis3, zaxis: axis3}};
+}
+
+// the UMAP of all the canaries together: one trace per family or per canary, and per view
+function drawTogether() {
+  document.querySelector('#joint [data-shown]').classList.toggle('on', jointShown);
+  document.querySelectorAll('#joint [data-color]').forEach(b => b.classList.toggle('on', b.dataset.color === jointColor));
+  const section = document.getElementById('together'), div = document.getElementById('plot-together');
+  section.style.display = jointShown ? '' : 'none';
+  if (!jointShown) { Plotly.purge(div); delete div.dataset.bound; return; }
+  const flat = view !== '3d', deep = view !== '2d', byCanary = jointColor === 'canary';
+  const names = byCanary ? CANARIES : [...FAMILIES.map(f => f.name), ''], groups = new Map(names.map(n => [n, []]));
+  JOINT.b.forEach((b, i) => groups.get(byCanary ? CANARIES[b] : DATA[CANARIES[b]].classes[JOINT.c[i]].family).push(i));
+  const traces = [];
+  names.forEach((name, k) => {
+    const idx = groups.get(name); if (!idx.length) return;
+    const color = byCanary ? BIRD_COLORS[k] : (FAMILIES[k] ? FAMILIES[k].color : '#8a8983');
+    const common = {mode: 'markers', name: `${name || 'sans famille'} (${idx.length.toLocaleString('fr-FR')})`, legendgroup: 'g' + k, customdata: idx,
+                    text: idx.map(i => { const c = CANARIES[JOINT.b[i]], cl = DATA[c].classes[JOINT.c[i]]; return `${c}, classe ${cl.name}<br>${cl.family || 'sans famille'}`; }), hovertemplate: '%{text}<extra></extra>'};
+    if (flat) traces.push({...common, type: 'scattergl', x: idx.map(i => JOINT.u2[0][i]), y: idx.map(i => JOINT.u2[1][i]), marker: {size: 3.5, color, opacity: 0.7}});
+    if (deep) traces.push({...common, type: 'scatter3d', scene: 'scene', showlegend: !flat, x: idx.map(i => JOINT.u3[0][i]), y: idx.map(i => JOINT.u3[1][i]), z: idx.map(i => JOINT.u3[2][i]),
+                           marker: {size: 1.8, color, opacity: 0.8}});
+  });
+  if (heard.together != null) ring(traces, JOINT.u2, JOINT.u3, heard.together);
+  Plotly.react(div, traces, layoutOf('together' + view + jointColor, byCanary ? 'canari (phrases)' : 'famille (phrases)'), {displaylogo: false, responsive: true});
+  if (!div.dataset.bound) {
+    div.dataset.bound = '1';
+    div.on('plotly_click', event => {
+      const point = event.points[0]; if (!point || point.data.legendgroup === 'heard') return;
+      const i = point.customdata, canary = CANARIES[JOINT.b[i]], wave = DATA[canary].waves[JOINT.s[i]];
+      heard.together = i; heard['together-url'] = DATA[canary].audio + encodeURIComponent(wave) + JOINT.t[0][i];
+      listen('together', canary, wave, JOINT.t[0][i], JOINT.t[1][i], DATA[canary].classes[JOINT.c[i]]);
+      drawTogether();
+    });
+  }
+}
+
+// the UMAP of a canary: one trace per class and per view (the same legend group), the outliers, the selected one
+function draw(canary) {
+  const d = DATA[canary], traces = [];
+  const flat = view !== '3d', deep = view !== '2d';
+  d.classes.forEach((cl, k) => {
+    const idx = []; d.c.forEach((c, i) => { if (c === k) idx.push(i); });
+    if (!idx.length) return;
+    const common = {mode: 'markers', name: `${cl.name} (${cl.n.toLocaleString('fr-FR')})`, legendgroup: 'c' + k, customdata: idx, text: idx.map(i => d.waves[d.s[i]]),
+                    hovertemplate: `classe ${cl.name}<br>%{text}<extra></extra>`};
+    if (flat) traces.push({...common, type: 'scatter', x: idx.map(i => d.u2[0][i]), y: idx.map(i => d.u2[1][i]), marker: {size: 4, color: cl.color, opacity: 0.8}});
+    if (deep) traces.push({...common, type: 'scatter3d', scene: 'scene', showlegend: !flat, x: idx.map(i => d.u3[0][i]), y: idx.map(i => d.u3[1][i]), z: idx.map(i => d.u3[2][i]),
+                           marker: {size: 2.2, color: cl.color, opacity: 0.85}});
+  });
+  const marks = (list, name, group, color, size, width, legend) => {
+    const text = list.map(o => `${d.classes[o.label].name} → ${d.classes[o.like].name}<br>${o.song}`), custom = list.map(o => d.outliers.indexOf(o));
+    const common = {mode: 'markers', name, legendgroup: group, text, customdata: custom, hovertemplate: 'phrase atypique : %{text}<extra></extra>'};
+    if (flat) traces.push({...common, type: 'scatter', showlegend: legend, x: list.map(o => d.u2[0][o.point]), y: list.map(o => d.u2[1][o.point]),
+                           marker: {symbol: 'circle-open', size, color, line: {width, color}}});
+    if (deep) traces.push({...common, type: 'scatter3d', scene: 'scene', showlegend: legend && !flat, x: list.map(o => d.u3[0][o.point]), y: list.map(o => d.u3[1][o.point]), z: list.map(o => d.u3[2][o.point]),
+                           marker: {symbol: 'circle-open', size: size * 0.55, color, line: {width, color}}});
+  };
+  if (d.outliers.length) marks(d.outliers, 'phrases atypiques', 'outliers', ink, 11, 1.6, true);
+  if (selected[canary] != null) marks([d.outliers[selected[canary]]], 'phrase choisie', 'chosen', '#e0201f', 22, 3, false);
+  if (heard[canary] != null) ring(traces, d.u2, d.u3, heard[canary]);
+  const div = document.getElementById('plot-' + canary);
+  Plotly.react(div, traces, layoutOf(canary + view, 'classe (phrases)'), {displaylogo: false, responsive: true});
+  if (!div.dataset.bound) {
+    div.dataset.bound = '1';
+    div.on('plotly_click', event => {
+      const point = event.points[0]; if (!point) return;
+      if (point.data.legendgroup === 'outliers') choose(canary, point.customdata, true);
+      else if (point.data.legendgroup.startsWith('c')) {
+        const i = point.customdata, wave = d.waves[d.s[i]];
+        heard[canary] = i; heard[canary + '-url'] = d.audio + encodeURIComponent(wave) + d.t[0][i];
+        listen(canary, canary, wave, d.t[0][i], d.t[1][i], d.classes[d.c[i]]);
+        draw(canary);
+      }
+    });
+  }
+}
+
+// the comparison of the selected outlier: the phrase, an example of its class, an example of the class it sounds like
+function compare(canary) {
+  const d = DATA[canary], box = document.getElementById('compare-' + canary), o = d.outliers[selected[canary]];
+  if (!o) { box.innerHTML = '<div class="empty">Cliquer sur une ligne pour écouter la phrase et la comparer.</div>'; return; }
+  const card = (title, c, file, more) => `<div class="card"><div class="cap"><b>${title}</b>${chip(c)}${more || ''}</div>` +
+    (file ? `<span class="spec" data-file="${file}"><img src="${file}.webp" alt="spectrogramme"><i></i></span>` : '<div class="empty">Pas d\'exemple de cette classe.</div>') + '</div>';
+  const example = (title, k) => {
+    const c = d.classes[k], key = canary + '|' + k, n = c.examples.length, i = n ? (turn[key] || 0) % n : 0;
+    return card(title, c, c.examples[i], n > 1 ? `<button data-next="${key}">autre exemple (${i + 1}/${n})</button>` : '');
+  };
+  box.innerHTML = card('Phrase atypique', d.classes[o.label], o.file, `<span>${o.song}, à ${fr(o.start)} s, ${fr(o.duration)} s</span>`) +
+    example('Exemple de sa classe', o.label) + example('Exemple de la classe à laquelle elle ressemble', o.like);
+  box.querySelectorAll('.spec').forEach(s => s.onclick = () => play(s.dataset.file, s));
+  box.querySelectorAll('[data-next]').forEach(b => b.onclick = () => { turn[b.dataset.next] = (turn[b.dataset.next] || 0) + 1; compare(canary); const key = b.dataset.next; const s = [...box.querySelectorAll('.card')].find(c => c.querySelector(`[data-next="${key}"]`)).querySelector('.spec'); play(s.dataset.file, s); });
+}
+
+function choose(canary, i, scroll) {
+  selected[canary] = i;
+  const rows = document.querySelectorAll(`#table-${canary} tbody tr`);
+  rows.forEach((r, k) => r.classList.toggle('sel', k === i));
+  if (scroll && rows[i]) rows[i].scrollIntoView({block: 'nearest'});
+  compare(canary); draw(canary);
+  const spec = document.querySelector(`#compare-${canary} .spec`);
+  if (spec) play(spec.dataset.file, spec);
+}
+
+function section(canary) {
+  const d = DATA[canary], s = document.createElement('section');
+  s.id = canary;
+  const key = o => `${canary}|${o.song}|${o.phrase}`;
+  s.innerHTML = `<h2>${canary}</h2>
+<p class="note">${d.phrases.toLocaleString('fr-FR')} phrases de ${d.songs.toLocaleString('fr-FR')} chants, ${d.classes.length} classes ; ${d.c.length.toLocaleString('fr-FR')} phrases tracées.</p>
+<div class="plot" id="plot-${canary}" role="img" aria-label="UMAP des phrases de ${canary}"></div>
+<div class="heard" id="heard-${canary}"><div class="empty">Cliquer sur un point pour écouter la phrase et voir son spectrogramme.</div></div>
+<h3>Phrases atypiques de ${canary}</h3>
+<p class="note">${d.found} phrases atypiques sur ${d.phrases.toLocaleString('fr-FR')}` + (d.found > d.outliers.length ? `, dont les ${d.outliers.length} plus éloignées de leur classe sont listées` : '') +
+    (d.suspicious ? `. ${d.suspicious} chants ont des phrases qui ressemblent à leur étiquette moins d'une fois sur deux : leurs annotations sont peut-être décalées, et leurs phrases sont en gris, à la fin` : '') + `.</p>` +
+    (d.outliers.length ? `<div class="tools"><button class="copy">Copier les phrases validées</button><span class="copied"></span></div>
+<div class="cols"><div class="wrap"><table id="table-${canary}"><thead><tr><th title="Cocher une phrase dont l'étiquette est fausse">validée</th><th>classe</th><th>ressemble à</th><th>voisines</th><th>chant</th><th>début</th><th>durée</th></tr></thead><tbody>` +
+      d.outliers.map((o, i) => `<tr data-i="${i}" class="${o.suspicious ? 'suspicious' : ''}"><td><input type="checkbox" ${validated.has(key(o)) ? 'checked' : ''}></td><td>${chip(d.classes[o.label])}</td><td>${chip(d.classes[o.like])}</td>` +
+        `<td>${o.share}/${SETTINGS.k}</td><td class="song" title="${o.song}, phrase ${o.phrase}">${o.song}</td><td>${fr(o.start)} s</td><td>${fr(o.duration)} s</td></tr>`).join('') +
+      `</tbody></table></div><div class="compare" id="compare-${canary}"></div></div>` : '');
+  document.getElementById('canaries').appendChild(s);
+  s.querySelectorAll('tbody tr').forEach(row => {
+    const i = +row.dataset.i, box = row.querySelector('input');
+    row.onclick = event => { if (event.target !== box) choose(canary, i, false); };
+    box.onchange = () => { box.checked ? validated.add(key(d.outliers[i])) : validated.delete(key(d.outliers[i])); try { localStorage.setItem('clusters_validated', JSON.stringify([...validated])); } catch (e) {} };
+  });
+  const copy = s.querySelector('.copy');
+  if (copy) copy.onclick = async () => {
+    const lines = d.outliers.filter(o => validated.has(key(o))).map(o => [canary, o.song, o.phrase, o.start, (o.start + o.duration).toFixed(2), d.classes[o.label].name, d.classes[o.like].name].join(','));
+    const text = ['canari,chant,phrase,début,fin,classe,ressemble à', ...lines].join('\n'), note = s.querySelector('.copied');
+    try { await navigator.clipboard.writeText(text); note.textContent = `${lines.length} lignes copiées`; } catch (e) { note.textContent = 'Presse-papiers indisponible : ' + text; }
+  };
+  if (d.outliers.length) compare(canary);
+  draw(canary);
+}
+
+// the sections of the chosen canaries, in the order of the list
+function refresh() {
+  document.querySelectorAll('#pickers [data-canary]').forEach(b => b.classList.toggle('on', chosen.has(b.dataset.canary)));
+  document.querySelectorAll('#views [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  const host = document.getElementById('canaries');
+  [...host.children].forEach(s => { if (!chosen.has(s.id)) { Plotly.purge(document.getElementById('plot-' + s.id)); s.remove(); } });
+  CANARIES.filter(c => chosen.has(c)).forEach(c => { if (!document.getElementById(c)) section(c); });
+  CANARIES.filter(c => chosen.has(c)).forEach(c => host.appendChild(document.getElementById(c)));
+  if (!chosen.size) host.innerHTML = '<div class="empty">Choisir au moins un canari.</div>'; else host.querySelectorAll(':scope > .empty').forEach(e => e.remove());
+}
+const pickers = document.getElementById('pickers'), views = document.getElementById('views');
+pickers.insertAdjacentHTML('beforeend', CANARIES.map(c => `<button class="pick" data-canary="${c}">${c}</button>`).join('') + '<button class="pick small" data-all="1">tous</button><button class="pick small" data-all="0">aucun</button>');
+views.insertAdjacentHTML('beforeend', [['2d', '2D'], ['3d', '3D'], ['both', 'les deux']].map(([v, label]) => `<button class="pick" data-view="${v}">${label}</button>`).join(''));
+pickers.onclick = event => {
+  const b = event.target.closest('button'); if (!b) return;
+  if (b.dataset.canary) chosen.has(b.dataset.canary) ? chosen.delete(b.dataset.canary) : chosen.add(b.dataset.canary);
+  else { chosen.clear(); if (b.dataset.all === '1') CANARIES.forEach(c => chosen.add(c)); }
+  refresh();
+};
+views.onclick = event => {
+  const b = event.target.closest('button'); if (!b || !b.dataset.view) return;
+  view = b.dataset.view; refresh();
+  CANARIES.filter(c => chosen.has(c)).forEach(draw);
+  drawTogether();
+};
+document.getElementById('joint').onclick = event => {
+  const b = event.target.closest('button'); if (!b) return;
+  if (b.dataset.shown) jointShown = !jointShown; else jointColor = b.dataset.color;
+  drawTogether();
+};
+document.getElementById('jointpoints').textContent = SETTINGS.joint_points.toLocaleString('fr-FR');
+document.getElementById('together-note').textContent = `${JOINT.b.length.toLocaleString('fr-FR')} phrases des ${CANARIES.length} canaris, ${CANARIES.reduce((n, c) => n + DATA[c].classes.length, 0)} classes.`;
+refresh();
+drawTogether();
+</script>
+</body>
+</html>
