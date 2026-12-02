@@ -4,7 +4,7 @@ with its calls, llb3, llb11 and llb16, markowitz1 to 6), by the reservoirs rando
 without leak, on each input (audio, labels of the phrases with and without their durations, labels of the syllables in
 three variants), and by the n-grams of the same labels (the configuration chosen by the cross-validation of
 canopy.studies.next_phrase.syllables.ngrams). The results missing (campaign slurm/submit_canaries.sh not finished) are
-listed on the page; rerun this script once they are in outputs/.
+printed; rerun this script once they are in outputs/.
 
 Read: outputs/next_phrase/performances/<prefix>next_phrase_[calls_][leak_]hpo.csv (audio),
 outputs/next_phrase/labels/performances/<prefix>next_phrase_labels_[calls_][durations_][leak_]hpo.csv (labels),
@@ -68,8 +68,6 @@ for canary in CANARIES:
 series = [dict(key=key, label=label, kind="reservoir") for key, label, *_ in RESERVOIRS] + \
          [dict(key=key, label=label, kind="ngram") for key, label in NGRAMS]
 page = (Path(__file__).with_name("comparaison_canaris_template.html").read_text()
-        .replace("/*DATA*/", json.dumps(data, ensure_ascii=False)).replace("/*SERIES*/", json.dumps(series, ensure_ascii=False))
-        .replace("<!--MISSING-->", "".join(f"<li>{m}</li>" for m in missing) or "<li>aucun</li>")
-        .replace("<!--NMISSING-->", str(len(missing))))
+        .replace("/*DATA*/", json.dumps(data, ensure_ascii=False)).replace("/*SERIES*/", json.dumps(series, ensure_ascii=False)))
 OUT.write_text(page)
-print(f"{OUT}: {len(missing)} results missing")
+print(f"{OUT}: {len(missing)} results missing", *missing, sep="\n  ")

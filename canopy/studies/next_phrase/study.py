@@ -33,7 +33,7 @@ from canopy.studies.next_phrase.task import fit_readout, load_task_dataset, poin
 # ---- Ridge coefficient of the readout of the next phrase, chosen by the 3-fold cross-validation by song on the train
 # songs (out-of-fold accuracy; the reservoirs of fold k drawn with the seed CV_SEED + k): the objective of the studies,
 # and the coefficient of the conditions without study in canopy.studies.next_phrase.evaluation,
-# canopy.studies.next_phrase.certainty and canopy.studies.song_generation.generator.
+# canopy.studies.next_phrase.analysis.certainty and canopy.studies.song_generation.generator.
 def choose_ridge(model, params, size, songs, train_songs, frame, classes):
     """(ridge coefficient of the best out-of-fold accuracy, this accuracy), in a 3-fold cross-validation by song on the
     train songs (the reservoirs of fold k drawn with np.random.seed(CV_SEED + k), HAG learning on its training

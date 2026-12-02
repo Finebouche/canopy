@@ -17,7 +17,7 @@
 #     (slurm/submit_next_syllable.sh, with its variables CANOPY_SYLLABLE_READOUT and CANOPY_SYLLABLE_SCORE);
 #   - CANOPY_JOB_MODE=certainty: certainty along the phrases python -m
 #     canopy.studies.syllables_classification.certainty [size] [conditions] [nb_seeds]
-#     (canopy.studies.next_phrase.certainty with CANOPY_TASK=next_phrase).
+#     (canopy.studies.next_phrase.analysis.certainty with CANOPY_TASK=next_phrase).
 # The Optuna database of a study is in /dev/shm during its job (SQLite does not support the network file systems well,
 # and the suroit nodes have no local disk), copied from and back to its part, outputs/<study>/hpo/parts/<dataset>/
 # <Optuna study>/ (every 10 minutes and at the end); the parts are merged into the databases of the datasets,
@@ -106,7 +106,7 @@ case "${CANOPY_JOB_MODE:-hpo}" in
     next_phrase_labels) python -m canopy.studies.next_phrase.labels.evaluation "$@" ;;
     next_syllable) python -m canopy.studies.next_phrase.syllables.evaluation "$@" ;;
     certainty)
-        if [ "${CANOPY_TASK:-}" = next_phrase ]; then python -m canopy.studies.next_phrase.certainty "$@"
+        if [ "${CANOPY_TASK:-}" = next_phrase ]; then python -m canopy.studies.next_phrase.analysis.certainty "$@"
         else python -m canopy.studies.syllables_classification.certainty "$@"; fi ;;
     hpo)
         case "${CANOPY_TASK:-boundaries}" in

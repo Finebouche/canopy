@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transitions des canaris</title>
+<style>
+:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9}
+@media (prefers-color-scheme: dark){:root{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:18px;font-weight:500;margin:44px 0 2px;padding-top:14px;border-top:1px solid var(--grid)}
+h3{font-size:14px;font-weight:500;margin:18px 0 4px;color:var(--ink)}
+p{margin:6px 0;color:var(--ink2);max-width:980px}
+.note{font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:3px 10px;margin:8px 0;font-size:12px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.sq{width:10px;height:10px;border-radius:2px;display:inline-block}
+.trees{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:flex-start}
+.trees svg{display:block;max-width:100%;height:auto}
+.trees text{font-size:10px;fill:var(--ink2)}
+.trees text.name{font-size:11px;fill:var(--ink);font-weight:500}
+select{font:inherit;font-size:13px;padding:2px 6px;border:1px solid var(--grid);border-radius:6px;background:var(--bg);color:var(--ink)}
+nav{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:10px 0}
+nav a{color:var(--ink2)}
+canvas{display:block;max-width:100%}
+.matrix svg{display:block;max-width:100%;height:auto}
+.matrix text{font-size:9px;fill:var(--ink2)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,520px);gap:8px 32px;align-items:start}
+@media (max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body><style id="home-link-style">.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}@media print{.home-link{display:none}}</style>
+<main>
+<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Transitions des canaris</h1>
+<p>Les deux figures de la syntaxe des phrases de Cohen et al. 2020 (Nature), refaites pour chacun des dix canaris. Un type de phrase a une <em>transition complexe</em> quand la phrase qui le suit dépend des phrases chantées avant lui.</p>
+<p class="note"><b>Graphes de transition.</b> Chaque disque donne les probabilités de la phrase suivante. Les anneaux donnent le contexte : l'anneau intérieur est la phrase en cours, les anneaux extérieurs sont les phrases chantées juste avant, la plus ancienne à l'extérieur. Le disque de droite ne connaît que la phrase en cours ; chaque flèche part d'un contexte plus long. Les contextes sont ceux de l'arbre de suffixes de Markowitz et al. 2013, avec les paramètres de leur article : un contexte est gardé s'il apparaît assez souvent et s'il change la probabilité d'une phrase suivante d'un facteur 1,6 au moins. Les contextes pâles ne sont là que pour relier un contexte plus long à sa phrase.</p>
+<p class="note"><b>Matrice de transition.</b> Chaque case donne la probabilité qu'une phrase (colonne) suive la phrase en cours (ligne), sans autre contexte. Les phrases sont rangées par famille ; le survol d'une case donne la valeur.</p>
+<p class="note"><b>Chants empilés.</b> Chaque ligne est une occurrence de deux phrases qui se suivent, avec la phrase d'avant et la phrase d'après. La longueur d'un trait est la durée de la phrase. Les lignes sont triées selon la première phrase, puis la dernière, puis la durée des deux phrases du milieu, et alignées sur le début de la seconde. Un court trait gris marque la fin du chant. Ce sont les « chants autour d'une transition » du menu : une pile par transition retenue, les plus fréquentes d'abord. Le choix « tous les chants » montre chaque chant en entier, une ligne par chant depuis sa première phrase ; les chants sont triés selon leur suite de phrases, et les 2 % les plus longs sont coupés.</p>
+<p class="note"><b>Couleurs.</b> Une teinte par famille de la page <a href="classes_des_canaris.html">Classes de phrases des canaris</a> (les classes qui se ressemblent d'un canari à l'autre), une nuance par classe.</p>
+<div class="legend" id="families"></div>
+<nav id="nav"></nav>
+<div id="canaries"></div>
+</main>
+<script>
+const DATA = /*DATA*/;
+const FAMILIES = /*FAMILIES*/;
+const NS = 'http://www.w3.org/2000/svg';
+const R0 = 17, RING = 4.5;  // radius of a pie, width of a ring of context
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const pct = p => (100 * p).toFixed(p < 0.1 ? 1 : 0).replace('.', ',') + ' %';
+
+document.getElementById('families').innerHTML = FAMILIES.map(f => `<span><span class="sq" style="background:${f.color}"></span>${f.name}</span>`).join('');
+document.getElementById('nav').innerHTML = Object.keys(DATA).map(c => `<a href="#${c}">${c}</a>`).join('');
+
+// one tree of pies: the root (the phrase alone) at the right, its longer contexts to the left
+function tree(t, labels) {
+  const key = n => n.context.join(','), nodes = new Map(t.nodes.map(n => [key(n), n]));
+  const children = n => t.nodes.filter(m => m.context.length === n.context.length + 1 && m.context.slice(1).join(',') === key(n));
+  const depth = Math.max(...t.nodes.map(n => n.context.length));
+  const rMax = R0 + RING * depth, dx = 2 * rMax + 40, dy = 2 * rMax + 30;
+  let leaf = 0;
+  const place = n => { const kids = children(n); kids.forEach(place); n.y = kids.length ? kids.reduce((s, k) => s + k.y, 0) / kids.length : leaf++; };
+  const root = t.nodes.find(n => n.context.length === 1);
+  place(root);
+  const width = depth * dx + 10, height = leaf * dy + 16;
+  const svg = el('svg', {viewBox: `0 0 ${width} ${height}`, width, height, role: 'img', 'aria-label': 'Transitions après la phrase ' + labels[root.context[0]].name});
+  el('path', {d: 'M0,0 L7,3 L0,6 Z', fill: 'var(--ink2)'}, el('marker', {id: 'arrow', markerWidth: 7, markerHeight: 6, refX: 6, refY: 3, orient: 'auto'}, el('defs', {}, svg)));
+  for (const n of t.nodes) { n.x = width - 5 - rMax - (n.context.length - 1) * dx; n.py = 8 + rMax + n.y * dy; n.r = R0 + RING * n.context.length; }
+  for (const n of t.nodes) for (const k of children(n)) {
+    const angle = Math.atan2(n.py - k.py, n.x - k.x);
+    el('line', {x1: k.x + (k.r + 3) * Math.cos(angle), y1: k.py + (k.r + 3) * Math.sin(angle), x2: n.x - (n.r + 6) * Math.cos(angle), y2: n.py - (n.r + 6) * Math.sin(angle),
+                stroke: 'var(--ink2)', 'stroke-width': 1.6, 'marker-end': 'url(#arrow)'}, svg);
+  }
+  for (const n of t.nodes) {
+    const g = el('g', {opacity: n.internal ? 0.4 : 1}, svg);
+    el('title', {}, g).textContent = n.context.map(i => labels[i].name).join(' → ') + ` (${n.n} fois)\n` + n.next.filter(([, p]) => p >= 0.01).sort((a, b) => b[1] - a[1]).map(([i, p]) => `${labels[i].name} : ${pct(p)}`).join('\n');
+    n.context.forEach((label, k) => el('circle', {cx: n.x, cy: n.py, r: R0 + RING * (n.context.length - k), fill: labels[label].color}, g));
+    el('circle', {cx: n.x, cy: n.py, r: R0 + 0.8, fill: 'var(--bg)'}, g);
+    let from = -Math.PI / 2;
+    for (const [label, p] of n.next) {
+      const to = from + 2 * Math.PI * p;
+      if (p > 0.9999) el('circle', {cx: n.x, cy: n.py, r: R0, fill: labels[label].color}, g);
+      else el('path', {d: `M${n.x},${n.py} L${n.x + R0 * Math.cos(from)},${n.py + R0 * Math.sin(from)} A${R0},${R0} 0 ${p > 0.5 ? 1 : 0} 1 ${n.x + R0 * Math.cos(to)},${n.py + R0 * Math.sin(to)} Z`, fill: labels[label].color}, g);
+      from = to;
+    }
+    const text = el('text', {x: n.x, y: n.py + n.r + 12, 'text-anchor': 'middle'}, svg);
+    text.textContent = n.context.map(i => labels[i].name).join(' › ') + ' · ' + n.n;
+    if (n.context.length === 1) text.setAttribute('class', 'name');
+  }
+  return svg;
+}
+
+// the transition matrix of a canary: one square per (current phrase, next phrase), darker with the probability
+function matrix(d) {
+  const labels = d.labels, names = labels.length - 2, cell = 13, left = 78, top = 44;
+  const rows = [labels.length - 1, ...Array(names).keys()], columns = [...Array(names).keys(), labels.length - 2];  // (START first, END last)
+  const width = left + columns.length * cell + 60, height = top + rows.length * cell + 6;
+  const svg = el('svg', {viewBox: `0 0 ${width} ${height}`, width, height, role: 'img', 'aria-label': 'Matrice de transition entre les phrases'});
+  rows.forEach((row, i) => {
+    const y = top + i * cell;
+    el('rect', {x: left - 11, y: y + 2, width: 8, height: cell - 4, rx: 1.5, fill: labels[row].color}, svg);
+    el('text', {x: left - 15, y: y + cell - 3.5, 'text-anchor': 'end'}, svg).textContent = labels[row].name;
+    d.matrix[i].p.forEach((p, j) => {
+      const square = el('rect', {x: left + j * cell, y, width: cell - 1, height: cell - 1, fill: p ? '#2f6fb3' : 'var(--grid)', 'fill-opacity': p ? 0.12 + 0.88 * p : 0.35}, svg);
+      if (p) el('title', {}, square).textContent = `${labels[row].name} → ${labels[columns[j]].name} : ${pct(p)} (${Math.round(p * d.matrix[i].n)} sur ${d.matrix[i].n})`;
+    });
+  });
+  columns.forEach((column, j) => {
+    const x = left + j * cell;
+    el('rect', {x: x + 2, y: top - 11, width: cell - 5, height: 8, rx: 1.5, fill: labels[column].color}, svg);
+    el('text', {x: x + cell / 2, y: top - 15, 'text-anchor': 'start', transform: `rotate(-60 ${x + cell / 2} ${top - 15})`}, svg).textContent = labels[column].name;
+  });
+  // scale of the probabilities
+  const x0 = left + columns.length * cell + 14;
+  for (let k = 0; k <= 10; k++) el('rect', {x: x0, y: top + (10 - k) * 9, width: 10, height: 9, fill: '#2f6fb3', 'fill-opacity': 0.12 + 0.88 * k / 10}, svg);
+  el('text', {x: x0 + 14, y: top + 8}, svg).textContent = '100 %';
+  el('text', {x: x0 + 14, y: top + 99}, svg).textContent = '0 %';
+  return svg;
+}
+
+// the stacked occurrences of a transition, on a canvas
+function stack(canvas, s, labels, maxHeight) {
+  const rows = s.rows, ratio = window.devicePixelRatio || 1;
+  const limit = 600, t0 = Math.max(-limit, Math.min(...rows.map(r => r[0] === labels.length - 1 ? r[3] : r[1]))), t1 = Math.min(limit, Math.max(...rows.map(r => r[6] === labels.length - 2 ? r[5] + 15 : r[8])));
+  const width = Math.min(680, canvas.parentElement.clientWidth), rowHeight = Math.min(4, maxHeight / rows.length), height = Math.ceil(rows.length * rowHeight) + 30;
+  canvas.width = width * ratio; canvas.height = height * ratio; canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
+  const ctx = canvas.getContext('2d'); ctx.scale(ratio, ratio); ctx.clearRect(0, 0, width, height);
+  const x = t => (Math.max(t0, Math.min(t1, t)) - t0) / (t1 - t0) * width;
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink2').trim();
+  rows.forEach((r, i) => {
+    const y = i * rowHeight, bar = (label, a, b) => { ctx.fillStyle = labels[label].color; ctx.fillRect(x(a), y, Math.max(0.5, x(b) - x(a)), rowHeight + 0.35); };
+    if (r[0] !== labels.length - 1) bar(r[0], r[1], r[2]);
+    bar(s.context[0], r[3], r[4]); bar(s.context[1], 0, r[5]);
+    if (r[6] === labels.length - 2) bar(r[6], r[5] + 3, r[5] + 15); else bar(r[6], r[7], r[8]);
+    if (i && r[0] !== rows[i - 1][0]) { ctx.strokeStyle = ink; ctx.lineWidth = 0.8; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); ctx.setLineDash([]); }
+  });
+  const base = rows.length * rowHeight + 12;
+  ctx.fillStyle = ink; ctx.fillRect(x(0), base, x(100) - x(0), 2.5); ctx.font = '11px sans-serif'; ctx.fillText('1 s', x(100) + 6, base + 6);
+}
+
+// all the songs of a canary, whole: one line per song from its first phrase (each row: label, start, end of each phrase)
+function songs(canvas, rows, labels, maxHeight) {
+  const ratio = window.devicePixelRatio || 1;
+  const ends = rows.map(r => r[r.length - 1]).sort((a, b) => a - b), t1 = ends[Math.floor(0.98 * (ends.length - 1))];  // (the longest 2 % cut)
+  const width = Math.min(680, canvas.parentElement.clientWidth), rowHeight = Math.min(4, maxHeight / rows.length), height = Math.ceil(rows.length * rowHeight) + 30;
+  canvas.width = width * ratio; canvas.height = height * ratio; canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
+  const ctx = canvas.getContext('2d'); ctx.scale(ratio, ratio); ctx.clearRect(0, 0, width, height);
+  const x = t => Math.min(t1, t) / t1 * width;
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink2').trim();
+  rows.forEach((r, i) => {
+    const y = i * rowHeight;
+    for (let k = 0; k < r.length; k += 3) { ctx.fillStyle = labels[r[k]].color; ctx.fillRect(x(r[k + 1]), y, Math.max(0.5, x(r[k + 2]) - x(r[k + 1])), rowHeight + 0.35); }
+    if (i && r[0] !== rows[i - 1][0]) { ctx.strokeStyle = ink; ctx.lineWidth = 0.6; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); ctx.setLineDash([]); }
+  });
+  const base = rows.length * rowHeight + 12;
+  ctx.fillStyle = ink; ctx.fillRect(0, base, x(500), 2.5); ctx.font = '11px sans-serif'; ctx.fillText('5 s', x(500) + 6, base + 6);
+}
+
+const host = document.getElementById('canaries');
+for (const [canary, d] of Object.entries(DATA)) {
+  const section = document.createElement('section');
+  section.innerHTML = `<h2 id="${canary}">${canary}</h2>
+<p class="note">${d.songs.toLocaleString('fr-FR')} chants, ${d.phrases.toLocaleString('fr-FR')} phrases, ${d.types} types de phrase. ${d.trees.length} types ont une transition complexe ; le plus long contexte gardé compte ${d.order} phrases.</p>
+<div class="legend">${d.labels.map(l => `<span title="${l.family}"><span class="sq" style="background:${l.color}"></span>${l.name}</span>`).join('')}</div>
+<div class="cols"><div><h3>Graphes des transitions complexes</h3><div class="trees"></div>
+<h3>Matrice de transition : probabilité de la phrase suivante (colonne) après la phrase en cours (ligne)</h3><div class="matrix"></div></div>
+<div><h3>Chants empilés : <select aria-label="Chants empilés de ${canary}"><option value="songs" selected>tous les chants (${d.songs.toLocaleString('fr-FR')})</option>${d.stacks.length ? `<option value="transitions">chants autour d'une transition (${d.stacks.length} transitions)</option>` : ''}</select></h3>
+<div class="stack"></div></div></div>`;
+  host.appendChild(section);
+  const trees = section.querySelector('.trees');
+  for (const t of d.trees) {
+    const box = document.createElement('div'); box.appendChild(tree(t, d.labels));
+    if (t.hidden) { const more = document.createElement('p'); more.className = 'note'; more.textContent = `+ ${t.hidden} autres contextes, moins fréquents`; box.appendChild(more); }
+    trees.appendChild(box);
+  }
+  section.querySelector('.matrix').appendChild(matrix(d));
+  // all the songs of the canary, whole, or the stacks of each transition kept, one under the other
+  const select = section.querySelector('select'), box = section.querySelector('.stack');
+  const draw = () => {
+    box.innerHTML = '';
+    // the height left for the lines: that of the left column (the graphs and the matrix) when the two columns are side by
+    // side, shared between the stacks (each with its name, its scale bar and its margins)
+    const left = section.querySelector('.cols > div'), right = box.parentElement, shown = select.value === 'songs' ? 1 : d.stacks.length;
+    const beside = right.offsetTop === left.offsetTop;
+    const lines = beside ? Math.max(40, (left.offsetHeight - right.querySelector('h3').offsetHeight - 26) / shown - (shown > 1 || select.value !== 'songs' ? 64 : 34)) : (select.value === 'songs' ? 760 : 220);
+    for (const s of select.value === 'songs' ? [null] : d.stacks) {
+      const title = s ? `${d.labels[s.context[0]].name} → ${d.labels[s.context[1]].name} (${s.total.toLocaleString('fr-FR')} occurrences${s.total > s.rows.length ? ', ' + s.rows.length + ' tirées au hasard' : ''})` : 'tous les chants';
+      if (s) { const name = document.createElement('p'); name.className = 'note'; name.textContent = title; box.appendChild(name); }
+      const canvas = document.createElement('canvas');
+      canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', `Chants de ${canary} empilés : ${title}`);
+      box.appendChild(canvas);
+      if (s) stack(canvas, s, d.labels, lines); else songs(canvas, d.whole, d.labels, lines);
+    }
+  };
+  select.onchange = draw; draw(); window.addEventListener('resize', draw);
+}
+</script>
+</body>
+</html>

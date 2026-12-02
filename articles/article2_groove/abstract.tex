@@ -2,14 +2,15 @@
 % Results: marron1 only, test songs, from outputs/next_phrase/{performances,labels/performances,syllables/performances}
 % (pure reservoirs, 1000 neurons, with leak, mean of 10 seeds) and visualisations/résultats/comparaison_models.html.
 % Build: tectonic abstract.tex
-\documentclass[10pt,a4paper]{article}
-\usepackage[margin=1.9cm]{geometry}
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[margin=1.7cm,columnsep=0.6cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{microtype}
 \usepackage{amsmath}
 \usepackage{booktabs}
 \usepackage{pgfplots}
+\usetikzlibrary{decorations.pathreplacing}
 \pgfplotsset{compat=1.17}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage[hidelinks]{hyperref}
@@ -28,26 +29,17 @@
 \definecolor{trainset}{HTML}{9DB4CC}
 \definecolor{testset}{HTML}{2F5D8A}
 
-\title{\vspace{-1.2cm}\textbf{Canary song carries information about the next phrase\\that its phrase labels do not}}
-\author{Tanguy Cazalets \qquad Xavier Hinaut\\[2pt]
-  \small Inria centre at the University of Bordeaux, Talence, France}
-\date{}
 
 \begin{document}
-\maketitle
-\vspace{-1.0cm}
-
-\paragraph{Summary.}
-Canary song is a sequence of phrases, each a repetition of one syllable type, and the choice of the next phrase depends
-on several phrases back \cite{markowitz2013,cohen2020}. Models of this syntax usually read the sequence of phrase
-labels. We ask whether the quality of the sound that the canary produces holds more information about the next phrase than these labels. On the songs of
-one canary, an echo state network that listens to the audio predicts the next phrase in 86.1\,\% of the test cases. The
-same network, given the label sequence instead, reaches 78.8\,\%, and the best $n$-gram of the labels reaches 79.1\,\%.
-Giving the phrase durations to the network recovers 1.8 of these 7.3 points. The audio helps most on the first
-two phrases of a song and after the tenth.
-
-\begin{figure}[!h]
-\centering
+% (title and Figure 1 on the full width of page 1, above the two columns)
+\twocolumn[{
+\begin{center}
+{\LARGE\bfseries Canary song carries information about the next phrase\\[2pt]that its phrase labels do not\par}
+\vspace{8pt}
+{\large Tanguy Cazalets \qquad Xavier Hinaut\par}
+\vspace{2pt}
+{\small Inria centre at the University of Bordeaux, Talence, France\par}
+\vspace{10pt}
 \begin{tikzpicture}
 \begin{axis}[
   scale only axis, width=3.3cm, height=4.2cm, y dir=reverse, ymin=-0.5, ymax=28.5, xmin=0, xmax=8,
@@ -90,7 +82,7 @@ two phrases of a song and after the tenth.
 \end{axis}
 \end{tikzpicture}
 \vspace{-4pt}
-\caption{\textbf{Left:} share of each target phrase in the training songs and in the test songs (10\,698 and 2\,670
+\captionof{figure}{\textbf{Left:} share of each target phrase in the training songs and in the test songs (10\,698 and 2\,670
 targets). \textbf{Middle:} probability of each next label knowing the current one, $P(\text{next} \mid \text{current})$,
 in the training songs. \textbf{Right:} its difference between the test and the training songs, on the same scale.
 Labels are sorted by frequency. The largest difference, $-0.18$, comes from U, followed by J2 in 59.5\,\% of the
@@ -98,7 +90,18 @@ training cases and in 7 of its 17 test cases (41.2\,\%): with so few cases, one 
 0.06. The two other differences above 0.1 lie in the row of X (14 test transitions). In the rows of the ten most frequent
 phrases (117 to 204 test transitions each), differences stay below 0.06, except B2 followed by Q ($-0.10$).}
 \label{fig:split}
-\end{figure}
+\end{center}
+\vspace{6pt}
+}]
+
+\paragraph{Summary.}
+Canary song is a sequence of phrases, each a repetition of one syllable type, and the choice of the next phrase depends
+on several phrases back \cite{markowitz2013,cohen2020}. Models of this syntax usually read the sequence of phrase
+labels. We ask whether the quality of the sound that the canary produces holds more information about the next phrase than these labels. On the songs of
+one canary, an echo state network that listens to the audio predicts the next phrase in 86.1\,\% of the test cases. The
+same network, given the label sequence instead, reaches 78.8\,\%, and the best $n$-gram of the labels reaches 79.1\,\%.
+Giving the phrase durations to the network recovers 1.8 of these 7.3 points. The audio helps most on the first
+two phrases of a song and after the tenth.
 
 \paragraph{Data and task.}
 We use the 459 annotated songs of one canary (M1-2016-spring, \cite{zenodo}), with 21 phrases and 41 segments
@@ -117,23 +120,57 @@ and receives the label of its phrase, so that the number of steps encodes the du
 sequence and predicts the most frequent continuation of the last $n$ labels in the training songs. Its adaptive version
 shortens the context until it has been seen.
 
-\paragraph{Fair comparison.}
-Each input has its own hyperparameter search (Optuna \cite{optuna}, 400 trials), scored by
-3-fold cross-validation on the training songs only. The $n$-gram order is chosen by the same cross-validation among 27
-settings: orders 1 to 10, 15, 20, 30 and 50, and the adaptive $n$-gram with a maximal context of 2 to 50 labels. The
-chosen setting is the adaptive $n$-gram with at most 5 labels. Each network is then trained on all training songs with
-10 random seeds and scored once on the test songs.
-
-\begin{figure}[t]
+\par\medskip\noindent\begin{minipage}{\columnwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize, >=stealth, line width=0.5pt,
+  inp/.style={draw=black!35, rounded corners=2pt, fill=#1!15, minimum width=2.4cm, minimum height=0.36cm, inner sep=1pt},
+  ph/.style={draw=black!35, fill=black!6, minimum width=0.42cm, minimum height=0.34cm, inner sep=0pt},
+  lab/.style={text=black!60, font=\tiny}]
+% (a) the reservoir: four inputs, one architecture, a ridge readout at the end of each phrase
+\node[anchor=west, font=\small] at (-0.05,2.15) {\textbf{(a)} echo state network};
+\foreach \y/\c/\l in {1.6/audio/audio (MFCC), 1.15/labels/phrase labels, 0.7/durations/labels + durations, 0.25/syllables/syllables} {
+  \node[inp=\c] at (1.17,\y) {\l};
+  \draw[->, black!45] (2.4,\y) -- (2.7,\y);}
+\draw[draw=black!40, rounded corners=5pt, fill=black!3] (2.7,0.02) rectangle (4.15,1.83);
+% (the recurrent neurons and a few of their connections)
+\foreach \n/\x/\y in {a/3.0/1.5, b/3.45/1.6, c/3.87/1.42, d/3.05/0.95, e/3.48/1.0, f/3.87/0.88, g/3.0/0.38, h/3.45/0.32, k/3.87/0.42}
+  \node[circle, draw=black!50, fill=white, inner sep=1.5pt] (\n) at (\x,\y) {};
+\foreach \u/\v/\b in {a/e/15, e/c/15, c/f/20, f/h/15, h/d/15, d/a/20, b/d/-15, g/e/-15, e/k/15, k/f/-20}
+  \draw[->, >=latex, black!35, line width=0.4pt, shorten >=0.5pt] (\u) to[bend left=\b] (\v);
+\node[lab] at (3.43,-0.14) {1\,000 leaky neurons, random E/I};
+\draw[->, black!60] (4.15,0.93) -- node[above=1pt, pos=0.45, lab, align=center] {state at the\\end of a phrase} (5.8,0.93);
+\node[draw=black!50, rounded corners=2pt, fill=white, inner sep=2.5pt, align=center] (ro) at (6.35,0.93) {ridge\\readout};
+\draw[->, black!60] (ro.east) -- (7.2,0.93);
+\node[align=center] at (7.7,0.93) {next\\phrase};
+% (b) the n-gram: the most frequent continuation of the last n labels in the training songs
+\node[anchor=west, font=\small] at (-0.05,-0.55) {\textbf{(b)} $n$-gram of the labels};
+\foreach \x/\l/\s in {0.25/H/0, 0.7/N/0, 1.15/J1/1, 1.6/J2/2, 2.05/B1/2} {
+  \ifnum\s=0 \node[ph, draw=black!15, text=black!35] at (\x,-1.05) {\l}; \fi
+  \ifnum\s=1 \node[ph] at (\x,-1.05) {\l}; \fi
+  \ifnum\s=2 \node[ph, fill=ngram!25] at (\x,-1.05) {\l}; \fi}
+\node at (2.45,-1.05) {?};
+\draw[decorate, decoration={brace, amplitude=2.5pt, mirror}, black!60] (1.4,-1.27) -- (2.25,-1.27) node[midway, below=1pt, lab, font=\scriptsize] {last $n$ labels};
+\draw[->, black!60] (2.7,-1.05) -- node[below, lab, align=center] {counts in the\\training songs} (4.4,-1.05);
+\foreach \x/\h/\l in {4.75/0.6/B2, 5.15/0.34/Q, 5.55/0.14/end} {\fill[ngram!70] (\x-0.14,-1.3) rectangle (\x+0.14,-1.3+\h); \node[below, lab] at (\x,-1.3) {\l};}
+\draw[->, black!60] (5.85,-1.05) -- (6.6,-1.05);
+\node at (7.1,-1.05) {B2};
+\node[lab, align=left, text width=7.6cm, anchor=west] at (-0.05,-2.0) {adaptive: when this context never occurs in the training songs, the oldest label is dropped until it does};
+\end{tikzpicture}
+\captionof{figure}{The two kinds of models. \textbf{(a)} The same reservoir architecture reads each input, with its own hyperparameter
+search; a ridge readout reads its state at the end of each phrase. \textbf{(b)} The $n$-gram predicts the most frequent
+continuation of the last $n$ labels.}
+\label{fig:models}
+\end{minipage}\par\medskip
+\begin{figure*}[t]
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  width=0.36\textwidth, height=5.6cm,
-  xbar, bar width=9pt, bar shift=0pt, y dir=reverse, ytick={0,...,4},
+  width=0.34\textwidth, height=3.9cm,
+  xbar, bar width=6pt, bar shift=0pt, y dir=reverse, ytick={0,...,4},
   xmin=74, xmax=88, xlabel={next-phrase accuracy on test songs (\%)},
   yticklabels={audio, syllables, labels \& durations, labels, {$n$-gram (adaptive, $\le 5$)}},
-  yticklabel style={font=\small}, xticklabel style={font=\small}, xlabel style={font=\small},
-  enlarge y limits=0.15, axis x line*=bottom, axis y line*=left,
+  yticklabel style={font=\scriptsize}, xticklabel style={font=\scriptsize}, xlabel style={font=\scriptsize},
+  enlarge y limits=0.12, axis x line*=bottom, axis y line*=left,
   nodes near coords, nodes near coords style={font=\scriptsize, anchor=west, black, xshift=3pt},
   point meta=explicit symbolic,
 ]
@@ -152,16 +189,16 @@ chosen setting is the adaptive $n$-gram with at most 5 labels. Each network is t
 \hfill
 \begin{tikzpicture}
 \begin{axis}[
-  width=0.47\textwidth, height=5.6cm,
-  ybar, bar width=8pt, ymin=0, ymax=36,
+  width=0.46\textwidth, height=3.9cm,
+  ymin=0, ymax=36, ytick={0,10,20,30}, ymajorgrids, grid style={black!8},
   ylabel={error on test songs (\%)}, xlabel={position of the target phrase in the song},
   symbolic x coords={1--2,3--10,11--20,21--30,31--40}, xtick=data,
-  yticklabel style={font=\small}, xticklabel style={font=\small}, xlabel style={font=\small}, ylabel style={font=\small},
-  enlarge x limits=0.14, axis x line*=bottom, axis y line*=left,
-  legend cell align=left, legend style={font=\scriptsize, draw=none, at={(0.98,1.02)}, anchor=north east}, legend image code/.code={\draw[#1, draw=none] (0cm,-0.1cm) rectangle (0.3cm,0.1cm);},
+  yticklabel style={font=\scriptsize}, xticklabel style={font=\scriptsize}, xlabel style={font=\scriptsize}, ylabel style={font=\scriptsize},
+  enlarge x limits=0.08, axis x line*=bottom, axis y line*=left,
+  legend columns=2, legend style={font=\scriptsize, draw=none, fill=none, at={(0.5,1.02)}, anchor=south, column sep=8pt},
 ]
-\addplot[draw=none, fill=audio] coordinates {(1--2,16.1) (3--10,8.7) (11--20,15.7) (21--30,14.9) (31--40,13.9)};
-\addplot[draw=none, fill=ngram] coordinates {(1--2,32.1) (3--10,10.2) (11--20,23.0) (21--30,23.6) (31--40,24.4)};
+\addplot[audio, line width=1.2pt, mark=*, mark size=1.8pt] coordinates {(1--2,16.1) (3--10,8.7) (11--20,15.7) (21--30,14.9) (31--40,13.9)};
+\addplot[ngram, line width=1.2pt, mark=diamond*, mark size=2.4pt] coordinates {(1--2,32.1) (3--10,10.2) (11--20,23.0) (21--30,23.6) (31--40,24.4)};
 \legend{audio network, {$n$-gram (adaptive, $\le 5$)}}
 \end{axis}
 \end{tikzpicture}
@@ -169,7 +206,15 @@ chosen setting is the adaptive $n$-gram with at most 5 labels. Each network is t
 and its error bar is one standard deviation. \textbf{Right:} error of the audio network and of the $n$-gram, by position of the target phrase in the song. The groups contain 184, 729,
 757, 537 and 324 predictions.}
 \label{fig:results}
-\end{figure}
+\end{figure*}
+
+\paragraph{Fair comparison.}
+Each input has its own hyperparameter search (Optuna \cite{optuna}, 400 trials), scored by
+3-fold cross-validation on the training songs only. The $n$-gram order is chosen by the same cross-validation among 27
+settings: orders 1 to 10, 15, 20, 30 and 50, and the adaptive $n$-gram with a maximal context of 2 to 50 labels. The
+chosen setting is the adaptive $n$-gram with at most 5 labels. Each network is then trained on all training songs with
+10 random seeds and scored once on the test songs.
+
 
 \paragraph{Results.}
 The audio network predicts the next phrase in 86.1\,\% of the test cases (Fig.~\ref{fig:results}, left). On the label

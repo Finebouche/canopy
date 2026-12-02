@@ -10,7 +10,7 @@ CANOPY_LEAKY_RESERVOIRS=1, CANOPY_RESET_EACH_PHRASE=1, CANOPY_WITH_CALLS=1), rid
 Results: outputs/next_phrase/analysis/<prefix of the studies>certainty_<size>.csv, ..._phrases.csv and .png (e.g.
 next_phrase_leak_certainty_1000.csv).
 
-Usage: python -m canopy.studies.next_phrase.certainty [size] [conditions] [nb_seeds]
+Usage: python -m canopy.studies.next_phrase.analysis.certainty [size] [conditions] [nb_seeds]
   (default 1000, mean_hag,var_hag,random_ee,random_ei, 3 seeds)
 """
 import sys
