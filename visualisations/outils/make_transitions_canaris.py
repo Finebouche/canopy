@@ -45,10 +45,17 @@ MAX_ORDER, P_MIN, G_MIN, R, ALPHA = 5, 0.0073, 0.01, 1.6, 17.5  # (pst_learn.m: 
 MAX_CHILDREN = 6  # (contexts drawn under a node, the most frequent)
 MAX_STACKS, MAX_ROWS = 8, 500  # (transitions with stacked songs for a canary, occurrences drawn for one, drawn at random)
 SEED = 0
-# hue of each family, in the order of groupes.json (far apart for the families that follow each other)
-HUES = [210, 0, 28, 135, 275, 52, 320, 165, 188, 240, 90, 345, 300, 15]
+# hue of each family, in the order of groupes.json: neighboring hues for the families of the same kind (blue: flat
+# notes, 1 to 3; green: rising, 4 to 7; red to orange: falling and fast trills, 8 to 11; violet: modulated trills, 12
+# and 13; pink: trills with harmonics, 14 and 15), a hue apart for the last one
+HUES = [195, 212, 230, 88, 108, 128, 150, 352, 6, 20, 34, 258, 275, 305, 325, 55]
 
 families = json.loads(GROUPS.read_text())
+assert len(families) <= len(HUES), "a hue is missing in HUES for the last families of groupes.json"
+for number, family in enumerate(families, start=1):  # (a family without name, or with the name of an earlier one: its number in the page of the classes)
+    family["name"] = family["name"] or f"famille {number}"
+    if family["name"] in [other["name"] for other in families[:number - 1]]:
+        family["name"] += f" (famille {number})"
 data = {}
 for canary in CANARIES:
     phrases = pd.read_csv(COUNTS / f"{'' if canary == 'marron1' else canary + '_'}syllable_counts.csv", dtype={"label": str})

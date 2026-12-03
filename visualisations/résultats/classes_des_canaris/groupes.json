@@ -13,7 +13,6 @@
    ],
    "llb11": [
     "23",
-    "22",
     "19",
     "25"
    ],
@@ -23,7 +22,6 @@
     "6"
    ],
    "markowitz1": [
-    "3",
     "10",
     "15"
    ],
@@ -35,7 +33,8 @@
    "markowitz3": [
     "8",
     "10",
-    "14"
+    "14",
+    "5"
    ],
    "markowitz4": [
     "7"
@@ -51,62 +50,153 @@
   }
  },
  {
-  "name": "trilles rapides à large bande",
+  "name": "notes tenues à harmoniques",
   "classes": {
    "llb3": [
-    "19",
-    "18",
-    "11"
-   ],
-   "llb11": [
-    "6",
-    "13",
-    "27",
-    "1",
-    "2",
-    "7"
-   ],
-   "llb16": [
-    "17",
-    "30",
-    "24",
-    "27"
-   ],
-   "markowitz1": [
-    "4",
-    "13",
-    "18"
-   ],
-   "markowitz2": [
-    "17",
-    "20"
-   ],
-   "markowitz3": [
-    "4",
-    "7",
-    "13"
-   ],
-   "markowitz4": [
-    "4",
-    "6"
-   ],
-   "markowitz5": [
-    "2",
-    "9",
-    "10",
-    "13",
     "16"
    ],
-   "markowitz6": [
-    "10",
-    "12",
-    "16",
-    "19"
+   "llb11": [
+    "26",
+    "22"
+   ],
+   "llb16": [
+    "23"
+   ],
+   "markowitz1": [
+    "22",
+    "3",
+    "16"
+   ],
+   "markowitz2": [
+    "6",
+    "3"
    ]
   }
  },
  {
-  "name": "trilles moyens à notes descendantes",
+  "name": "empilements d'harmoniques",
+  "classes": {
+   "llb3": [
+    "15",
+    "17"
+   ],
+   "llb11": [
+    "14"
+   ],
+   "llb16": [
+    "20"
+   ],
+   "markowitz2": [
+    "8"
+   ],
+   "markowitz3": [
+    "16",
+    "9"
+   ],
+   "markowitz6": [
+    "14"
+   ]
+  }
+ },
+ {
+  "name": "trilles montants",
+  "classes": {
+   "marron1": [
+    "J1",
+    "J2",
+    "L2",
+    "U",
+    "K2",
+    "K"
+   ],
+   "llb3": [
+    "3"
+   ],
+   "llb16": [
+    "15"
+   ],
+   "markowitz5": [
+    "12",
+    "18"
+   ],
+   "markowitz6": [
+    "5",
+    "13"
+   ]
+  }
+ },
+ {
+  "name": "trilles montants lents",
+  "classes": {
+   "marron1": [
+    "L"
+   ],
+   "llb16": [
+    "8",
+    "9"
+   ]
+  }
+ },
+ {
+  "name": "notes montantes harmonique lentes",
+  "classes": {
+   "marron1": [
+    "Z",
+    "call"
+   ],
+   "llb3": [
+    "6",
+    "4"
+   ],
+   "llb11": [
+    "24",
+    "17",
+    "3"
+   ],
+   "llb16": [
+    "7"
+   ],
+   "markowitz1": [
+    "17"
+   ],
+   "markowitz2": [
+    "19",
+    "9",
+    "11",
+    "4"
+   ],
+   "markowitz4": [
+    "8",
+    "12"
+   ],
+   "markowitz5": [
+    "4"
+   ],
+   "markowitz6": [
+    "4"
+   ]
+  }
+ },
+ {
+  "name": "Harmonique montante",
+  "classes": {
+   "markowitz1": [
+    "9"
+   ],
+   "markowitz2": [
+    "2",
+    "1"
+   ],
+   "markowitz3": [
+    "3"
+   ],
+   "markowitz6": [
+    "11"
+   ]
+  }
+ },
+ {
+  "name": "trilles rapide descendantes",
   "classes": {
    "marron1": [
     "A"
@@ -174,29 +264,68 @@
   }
  },
  {
-  "name": "trilles montants",
+  "name": "trille descendante",
   "classes": {
    "marron1": [
-    "J1",
-    "J2",
-    "L2",
-    "U",
-    "K2",
-    "K"
+    "N"
    ],
+   "markowitz4": [
+    "10"
+   ]
+  }
+ },
+ {
+  "name": "trilles rapides à large bande",
+  "classes": {
    "llb3": [
-    "3"
+    "19",
+    "18",
+    "11"
+   ],
+   "llb11": [
+    "6",
+    "13",
+    "27",
+    "1",
+    "2",
+    "7"
    ],
    "llb16": [
-    "15"
+    "17",
+    "30",
+    "24",
+    "27"
    ],
-   "markowitz5": [
-    "12",
+   "markowitz1": [
+    "4",
+    "13",
     "18"
    ],
-   "markowitz6": [
-    "5",
+   "markowitz2": [
+    "17",
+    "20"
+   ],
+   "markowitz3": [
+    "4",
+    "7",
     "13"
+   ],
+   "markowitz4": [
+    "4",
+    "6"
+   ],
+   "markowitz5": [
+    "2",
+    "9",
+    "10",
+    "13",
+    "16"
+   ],
+   "markowitz6": [
+    "10",
+    "12",
+    "16",
+    "19"
    ]
   }
  },
@@ -219,8 +348,48 @@
   }
  },
  {
+  "name": "trilles modulés",
+  "classes": {
+   "marron1": [
+    "M",
+    "D",
+    "C",
+    "V"
+   ],
+   "llb11": [
+    "16"
+   ],
+   "llb16": [
+    "10",
+    "4"
+   ],
+   "markowitz5": [
+    "8",
+    "7"
+   ],
+   "markowitz6": [
+    "20"
+   ]
+  }
+ },
+ {
+  "name": "trilles modulés rapides",
+  "classes": {
+   "marron1": [
+    "E",
+    "B2"
+   ],
+   "llb11": [
+    "15"
+   ]
+  }
+ },
+ {
   "name": "trilles de notes brèves à harmoniques",
   "classes": {
+   "llb3": [
+    "8"
+   ],
    "llb11": [
     "4",
     "5",
@@ -230,9 +399,15 @@
    "markowitz3": [
     "18"
    ],
+   "markowitz4": [
+    "5"
+   ],
+   "markowitz5": [
+    "5",
+    "14"
+   ],
    "markowitz6": [
-    "1",
-    "4"
+    "1"
    ]
   }
  },
@@ -244,14 +419,11 @@
    ],
    "llb3": [
     "12",
-    "4",
     "13",
-    "20",
-    "8"
+    "20"
    ],
    "llb11": [
-    "12",
-    "3"
+    "12"
    ],
    "markowitz1": [
     "2",
@@ -261,15 +433,15 @@
     "14",
     "19",
     "20",
-    "7"
+    "7",
+    "6"
    ],
    "markowitz2": [
-    "4",
     "5",
     "7",
-    "11",
     "21",
-    "22"
+    "22",
+    "15"
    ],
    "markowitz3": [
     "2",
@@ -284,139 +456,19 @@
     "1",
     "2",
     "3",
-    "5",
     "9",
-    "10",
     "13",
     "15",
     "16"
    ],
    "markowitz5": [
-    "14",
-    "15",
-    "5"
+    "15"
    ],
    "markowitz6": [
     "2",
     "3",
     "15",
-    "18",
-    "14"
-   ]
-  }
- },
- {
-  "name": "trilles montants lents",
-  "classes": {
-   "llb16": [
-    "8",
-    "9"
-   ]
-  }
- },
- {
-  "name": "trilles modulés",
-  "classes": {
-   "marron1": [
-    "M",
-    "D",
-    "C",
-    "V",
-    "N"
-   ],
-   "llb11": [
-    "16"
-   ],
-   "markowitz2": [
-    "8"
-   ],
-   "markowitz4": [
-    "12"
-   ],
-   "markowitz5": [
-    "8",
-    "7",
-    "4"
-   ],
-   "markowitz6": [
-    "20"
-   ]
-  }
- },
- {
-  "name": "trilles modulés rapides",
-  "classes": {
-   "marron1": [
-    "E",
-    "B2",
-    "L"
-   ],
-   "llb11": [
-    "15"
-   ],
-   "llb16": [
-    "4",
-    "10"
-   ]
-  }
- },
- {
-  "name": "notes montantes lentes",
-  "classes": {
-   "marron1": [
-    "Z",
-    "call"
-   ],
-   "llb3": [
-    "6"
-   ],
-   "llb11": [
-    "24",
-    "17"
-   ],
-   "llb16": [
-    "7"
-   ],
-   "markowitz1": [
-    "17"
-   ],
-   "markowitz2": [
-    "19",
-    "9"
-   ],
-   "markowitz4": [
-    "8"
-   ]
-  }
- },
- {
-  "name": "empilements d'harmoniques",
-  "classes": {
-   "llb3": [
-    "15",
-    "17"
-   ],
-   "llb11": [
-    "14"
-   ],
-   "llb16": [
-    "20"
-   ],
-   "markowitz1": [
-    "9",
-    "22"
-   ],
-   "markowitz2": [
-    "6",
-    "3"
-   ],
-   "markowitz3": [
-    "3",
-    "16",
-    "9"
-   ],
-   "markowitz6": [
-    "11"
+    "18"
    ]
   }
  },
@@ -432,31 +484,7 @@
     "H"
    ],
    "llb16": [
-    "23",
     "22"
-   ],
-   "markowitz1": [
-    "6",
-    "16"
-   ],
-   "markowitz2": [
-    "1",
-    "2",
-    "15"
-   ],
-   "markowitz3": [
-    "5"
-   ]
-  }
- },
- {
-  "name": "notes tenues à harmoniques",
-  "classes": {
-   "llb3": [
-    "16"
-   ],
-   "llb11": [
-    "26"
    ]
   }
  }

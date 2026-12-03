@@ -40,7 +40,9 @@ classes are moved by hand (dragged onto a family, or with the menu of a class) a
 removed; the changes are kept in the browser, and the button "Télécharger groupes.json" saves them: put the file in
 place of GROUPS_FILE and run this script again to write them into the page. When the file changes while the browser
 holds families ranged by hand, the page keeps those of the browser, with the names of the file for the families that
-share most of their classes with a named family of the file ("Revenir au fichier" shows those of the file).
+share most of their classes with a named family of the file ("Revenir au fichier" shows those of the file); when the
+families of the browser are those of the file in another order, or the file changed to the same families under other
+names, the page takes the order and the names of the file.
 
 Phrases: the annotated segments, silences (SIL) and noises (TRASH) ignored, the consecutive segments of the same label
 merged (canopy.datasets.songs.song_phrases); the calls of marron1 are a class. Examples: phrases of distinct songs whose
@@ -50,7 +52,13 @@ CONTEXT seconds before and after, resampled to RATE Hz and normalized to the sam
 Written in visualisations/résultats/classes_des_canaris/: <canary>/<class>_<k>.ogg (Ogg Vorbis) and <class>_<k>.webp
 (spectrogram, 0 to MAX_HZ Hz, dB relative to the maximum of the extract, from -DB_RANGE to 0), and classes.pkl (not
 tracked): the classes, their examples and their descriptions, read instead of the recordings unless "rebuild" is
-given. The recordings must be in canopy/datasets (marron1: downloaded from Zenodo if needed; llb:
+given. Each example also has its denoised version, <class>_<k>_denoised.ogg and .webp, that the page shows and plays
+unless its button "son d'origine" is chosen: the same extract cut from its recording denoised as in the page
+"Débruitage des canaris" (canopy.datasets.vocalizations.denoised: noise of the recording subtracted OVER times, nothing kept below BAND[0] Hz,
+short noises over all the frequencies detected between LOW_BAND[0] and LOW_BAND[1] Hz; the noise of a recording
+without frames outside its phrases: the QUANTILE of the power of each frequency over all its frames, corrected by its
+median ratio to the measured noise in the other recordings with an example of its canary). They are written with
+"rebuild" or when one is missing. The recordings must be in canopy/datasets (marron1: downloaded from Zenodo if needed; llb:
 canopy.datasets.cohen_canaries).
 
 Run from the root of canopy: PYTHONPATH=$PWD python visualisations/outils/make_classes_canaris.py [rebuild] [regroup]
@@ -74,6 +82,7 @@ from scipy.signal import resample_poly
 from scipy.spatial.distance import squareform
 
 from canopy.datasets.songs import DATASETS_DIR, annotations_of_songs, download_canary_if_needed, song_phrases
+from canopy.datasets.vocalizations import denoised, noise_profile
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "visualisations" / "résultats" / "classes_des_canaris.html"
@@ -99,6 +108,9 @@ MANUAL_FAMILIES = [("notes plates", {"marron1": ["Q", "R", "T"], "llb3": ["5", "
 RATE, CONTEXT, MAX_SECONDS = 22050, 0.12, 2.0
 N_FFT, HOP, MAX_HZ, DB_RANGE = 512, 128, 10000, 70
 FINE_HOP, BINS = 64, 16  # (hop of the mel spectrogram of the mean syllable, and its number of columns)
+# denoised examples, as in make_debruitage_canaris.py: window (s), noise subtracted (mean powers), quantile of the power
+# for the noise of a recording without frames outside its phrases, band (Hz) where the short noises are detected, band kept
+WINDOW, OVER, QUANTILE, LOW_BAND, BAND = 0.023, 2.0, 0.1, (150, 500), (500, 8000)
 
 
 def annotations_and_audio(bird):
@@ -251,7 +263,8 @@ def describe():
                 spectrogram(clip, ASSETS / bird / f"{name}.webp")
                 total = len(clip) / RATE
                 examples.append(dict(file=f"{bird}/{name}", seconds=round(total, 2), duration=round(end - start, 2),
-                                     start=round(phrase_start / total, 4), end=round(phrase_end / total, 4), song=wave))
+                                     start=round(phrase_start / total, 4), end=round(phrase_end / total, 4), song=wave,
+                                     span=[float(start), float(end)]))  # (span: the phrase in its recording, s)
                 if len(examples) == EXAMPLES:
                     break
             clips = []
@@ -481,10 +494,11 @@ h2.bird{font-size:17px;font-weight:600;margin:24px 0 8px;display:flex;align-item
 <body>
 <main>
 <h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Classes de phrases des canaris</h1>
-<p class="note">__TOTAL__ classes (__COUNTS__), rangées en familles à la main. Les classes au cadre en pointillés ne sont pas dans groupes.json : elles sont placées automatiquement dans la famille de leur classe la plus proche (rythme et forme de la syllabe moyenne). Dans une famille, les classes vont de la syllabe la plus rapide à la plus lente. Cliquer sur un spectrogramme (0 à 10 kHz) le fait écouter. Pour ranger une classe, la glisser sur une famille ; « Télécharger groupes.json » enregistre le rangement, à placer dans visualisations/résultats/classes_des_canaris/ avant de régénérer la page.</p>
+<p class="note">__TOTAL__ classes (__COUNTS__), rangées en familles à la main. Les classes au cadre en pointillés ne sont pas dans groupes.json : elles sont placées automatiquement dans la famille de leur classe la plus proche (rythme et forme de la syllabe moyenne). Dans une famille, les classes vont de la syllabe la plus rapide à la plus lente. Cliquer sur un spectrogramme (0 à 10 kHz) le fait écouter ; les extraits sont débruités, et le bouton « son d'origine » montre et joue les mêmes extraits tels qu'enregistrés (page <a href="debruitage_des_canaris.html">Débruitage des canaris</a>). Pour ranger une classe, la glisser sur une famille ; « Télécharger groupes.json » enregistre le rangement, à placer dans visualisations/résultats/classes_des_canaris/ avant de régénérer la page.</p>
 <div class="controls">
 <div class="chips" id="view"><button type="button" data-view="groups" aria-pressed="true">par famille</button><button type="button" data-view="birds" aria-pressed="false">par canari</button></div>
 <div class="chips" id="density"><button type="button" data-density="compact" aria-pressed="true">compact</button><button type="button" data-density="detail" aria-pressed="false">détaillé</button></div>
+<div class="chips" id="sound"><button type="button" data-sound="denoised" aria-pressed="true">son débruité</button><button type="button" data-sound="raw" aria-pressed="false">son d'origine</button></div>
 <div class="chips" id="birds"></div>
 <div class="chips" id="fold"><button type="button" id="fold-all">Tout replier</button><button type="button" id="unfold-all">Tout déplier</button></div>
 <div class="chips" id="edit"><button type="button" id="add-family">Ajouter une famille</button><button type="button" id="download">Télécharger groupes.json</button><button type="button" id="reset">Revenir au fichier</button></div>
@@ -502,7 +516,7 @@ const PLACED = new Set(__PLACED__);  // (the classes not in groupes.json, placed
 const hue = bird => `var(--${bird})`;  // (a hue per study, a shade per canary)
 const STUDIES = [['Giraudon 2021', b => b === 'marron1'], ['Cohen 2022', b => b.startsWith('llb')], ['Markowitz 2013', b => b.startsWith('markowitz')]];
 const shown = new Set(BIRDS);
-let view = 'groups', density = 'compact';
+let view = 'groups', density = 'compact', sound = 'denoised';  // (sound: the examples denoised, or as recorded)
 const fmt = (v, d) => v.toLocaleString('fr-FR', {minimumFractionDigits: d, maximumFractionDigits: d});
 const natural = s => s.split(/(\d+)/).map(p => /^\d+$/.test(p) ? p.padStart(6, '0') : p).join('');
 const key = e => `${e.bird}|${e.label}`;
@@ -514,6 +528,8 @@ const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
 const STORE = 'canopy-classes-des-canaris-familles', OLD_STORE = 'canopy-classes-des-canaris-groupes';
 const FINGERPRINT = JSON.stringify(FILE_FAMILIES), ALONE = 'sans équivalent trouvé';
 const canonical = list => JSON.stringify(list.filter(f => f.members.length).map(f => ({name: f.name, members: [...f.members].sort()})));
+const unordered = list => JSON.stringify(list.filter(f => f.members.length).map(f => JSON.stringify({name: f.name, members: [...f.members].sort()})).sort());  // (the families whatever their order)
+const partition = list => JSON.stringify(list.filter(f => f.members.length).map(f => JSON.stringify([...f.members].sort())).sort());  // (their classes, whatever their names and their order)
 let families = JSON.parse(FINGERPRINT);
 const locate = k => families.findIndex(f => f.members.includes(k));
 function prune() { families = families.filter(f => f.members.length || f.hand); }  // (the emptied families go, except those made by hand to be filled)
@@ -553,6 +569,10 @@ try {
   if (saved && saved.families.some(f => f.groups)) {  // (the version with sub-groups: its sub-groups merged)
     families = saved.families.map(f => ({name: f.name, hand: f.hand, open: f.open, members: f.groups.flatMap(g => g.members)}));
     complete();
+  } else if (saved && (unordered(saved.families) === unordered(FILE_FAMILIES) || (saved.fingerprint !== FINGERPRINT && partition(saved.families) === partition(FILE_FAMILIES)))) {
+    // (the families of this browser are those of the file, in another order or not, or the file changed since to the same families under other names: the order and the names of the file, each family folded as in this browser)
+    const members = f => JSON.stringify([...f.members].sort()), kept = new Map(saved.families.map(f => [members(f), f]));
+    for (const family of families) if (kept.get(members(family)).open !== undefined) family.open = kept.get(members(family)).open;
   } else if (saved && saved.fingerprint === FINGERPRINT) families = saved.families;
   else if (saved && saved.changed !== false) { families = saved.families; complete(); adoptNames(); }  // (the file changed since, and the families were ranged by hand in this browser: they are kept)
   else if (!saved) { const old = JSON.parse(localStorage.getItem(OLD_STORE) || 'null'); if (old && Array.isArray(old.groups)) migrate(old.groups); }
@@ -582,14 +602,15 @@ let current = null;  // (the example being played: {audio, button})
 function stop() { if (current) { current.audio.pause(); current.button.classList.remove('playing'); current.button.querySelector('.play').textContent = '▶'; current = null; } }
 function example(x) {
   const button = el('button', 'ex'); button.type = 'button'; button.title = `${x.song}, phrase de ${fmt(x.duration, 2)} s`;
-  const img = el('img'); img.src = `classes_des_canaris/${x.file}.webp`; img.alt = 'spectrogramme'; img.loading = 'lazy'; img.draggable = false;
+  const file = `classes_des_canaris/${x.file}${sound === 'denoised' ? '_denoised' : ''}`;
+  const img = el('img'); img.src = `${file}.webp`; img.alt = 'spectrogramme'; img.loading = 'lazy'; img.draggable = false;
   const span = el('span', 'span'); span.style.left = `${100 * x.start}%`; span.style.width = `${100 * (x.end - x.start)}%`;
   const head = el('span', 'head'), play = el('span', 'play', '▶'), len = el('span', 'len', `${fmt(x.duration, 2)} s`);
   button.append(img, span, head, play, len);
   button.addEventListener('click', () => {
     if (current && current.button === button) { stop(); return; }
     stop();
-    const audio = new Audio(`classes_des_canaris/${x.file}.ogg`);
+    const audio = new Audio(`${file}.ogg`);
     current = {audio, button};
     button.classList.add('playing'); play.textContent = '■';
     const tick = () => { if (current && current.audio === audio) { head.style.left = `${100 * audio.currentTime / x.seconds}%`; requestAnimationFrame(tick); } };
@@ -704,6 +725,7 @@ function choice(id, attribute, apply) {
 }
 choice('view', 'view', value => { view = value; });
 choice('density', 'density', value => { density = value; });
+choice('sound', 'sound', value => { sound = value; });
 document.getElementById('fold-all').addEventListener('click', () => { families.forEach(f => { f.open = false; }); save(); render(); });
 document.getElementById('unfold-all').addEventListener('click', () => { families.forEach(f => { f.open = true; }); save(); render(); });
 document.getElementById('add-family').addEventListener('click', () => {
@@ -731,4 +753,28 @@ renderControls(); save(); render();
 
 if __name__ == "__main__":
     entries, (families, placed) = build(rebuild="rebuild" in sys.argv[1:], regroup="regroup" in sys.argv[1:])
+    # the denoised examples, written with "rebuild" or when one is missing: the extract of each example cut from its
+    # denoised recording
+    examples = [(entry["bird"], example) for entry in entries for example in entry["examples"]]
+    if "rebuild" in sys.argv[1:] or not all((ASSETS / f"{example['file']}_denoised.ogg").exists() for _, example in examples):
+        for bird in BIRDS:
+            annotations, paths, ignored = annotations_and_audio(bird)
+            by_song = dict(tuple(annotations.groupby("wave")))
+            # each recording with an example: its audio, its noise (None without frames outside its phrases) and the
+            # estimate of this noise from the QUANTILE of the power of each frequency over all its frames
+            recordings = {}
+            for wave in sorted({example["song"] for b, example in examples if b == bird}):
+                audio, rate = sf.read(paths[wave], dtype="float32", always_2d=True)
+                audio, n_fft = audio.mean(axis=1), int(2 ** round(np.log2(rate * WINDOW)))
+                estimate = np.quantile(np.abs(librosa.stft(audio, n_fft=n_fft, hop_length=n_fft // 4)) ** 2, QUANTILE, axis=1) / -np.log(1 - QUANTILE)
+                recordings[wave] = (audio, rate, n_fft, noise_profile(audio, rate, song_phrases(by_song[wave], wave, ignored, True), n_fft, median=True), estimate)
+            # (the song raises the estimate: it is divided by its median ratio to the noise of the recordings that have one)
+            ratio = np.median([estimate / profile for *_, profile, estimate in recordings.values() if profile is not None and profile.min() > 0], axis=0)
+            for example in (example for b, example in examples if b == bird):
+                audio, rate, n_fft, profile, estimate = recordings[example["song"]]
+                clean = denoised(audio, estimate / ratio if profile is None else profile, n_fft, over=OVER, min_frequency=BAND[0], rate=rate, transient_bands=(LOW_BAND, BAND))
+                clip = extract(resample_poly(clean, RATE, rate).astype(np.float32) if rate != RATE else clean, *example["span"])[0]
+                sf.write(ASSETS / f"{example['file']}_denoised.ogg", clip, RATE, format="OGG", subtype="VORBIS")
+                spectrogram(clip, ASSETS / f"{example['file']}_denoised.webp")
+            print(f"{bird}: denoised examples of {len(recordings)} recordings, {sum(profile is None for *_, profile, _ in recordings.values())} with the estimated noise", flush=True)
     write(entries, families, placed)

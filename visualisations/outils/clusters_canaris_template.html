@@ -46,10 +46,10 @@ a{color:inherit}
 <body><style id="home-link-style">.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}@media print{.home-link{display:none}}</style>
 <main>
 <h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Clusters des canaris</h1>
-<p>Une UMAP en 3D pour les phrases des dix canaris ensemble, avec les MFCC d'origine ou débruités. Chaque phrase est décrite par la moyenne de ses 13 MFCC, centrés et réduits canari par canari, ce qui écarte le niveau et le micro de chaque enregistrement.</p>
+<p>Une UMAP en 3D pour les phrases des dix canaris ensemble, avec les MFCC d'origine ou débruités. Chaque phrase est décrite par son rythme, sans la moyenne de ses MFCC : la cadence de ses syllabes, estimée par l'autocorrélation de la trajectoire de ses 13 MFCC, et l'amplitude des 4 premiers harmoniques de cette cadence dans cette trajectoire. Ces amplitudes ne dépendent pas de l'endroit de la syllabe où la phrase commence. Elles sont mises à l'échelle canari par canari, ce qui écarte le niveau et le micro de chaque enregistrement.</p>
 <p class="note"><span id="count"></span> Les boutons « Canaris » choisissent les individus affichés : la projection reste celle des dix canaris, seuls les points changent, et les axes gardent l'échelle des dix canaris. Les couleurs suivent les familles de la page <a href="classes_des_canaris.html">Classes de phrases des canaris</a>, ou les canaris. La liste à droite filtre les familles, quelle que soit la couleur : un clic cache une famille, un double clic l'isole.</p>
-<p class="note">Les boutons « MFCC » passent de l'UMAP des MFCC d'origine à celle des MFCC calculés après le retrait du bruit de fond de chaque enregistrement (page <a href="debruitage_des_canaris.html">Débruitage des canaris</a>). Les phrases sont les mêmes, et la seconde UMAP est tournée pour se superposer au mieux à la première. <span id="estimated"></span></p>
-<p class="note">Un clic sur un point joue la phrase, lue dans l'enregistrement de son chant (<code>canopy/datasets</code>), et l'entoure d'un cercle de sa couleur. Le spectrogramme n'est tracé que si la page est ouverte par un serveur lancé à la racine du dépôt (<code>python -m http.server</code>), pas comme un fichier.</p>
+<p class="note">Les boutons « MFCC » passent de l'UMAP des MFCC d'origine à celle des MFCC calculés après le retrait du bruit de fond et des bruits brefs de chaque enregistrement (page <a href="debruitage_des_canaris.html">Débruitage des canaris</a>). Les phrases sont les mêmes, et la seconde UMAP est tournée pour se superposer au mieux à la première. <span id="estimated"></span></p>
+<p class="note">Un clic sur un point joue la phrase et l'entoure d'un cercle de sa couleur. Avec les MFCC d'origine, la phrase est lue dans l'enregistrement de son chant (<code>canopy/datasets</code>) ; avec les MFCC débruités, dans un extrait de cet enregistrement débruité, et changer de MFCC rejoue la phrase écoutée. Le spectrogramme n'est tracé que si la page est ouverte par un serveur lancé à la racine du dépôt (<code>python -m http.server</code>), pas comme un fichier.</p>
 <div class="controls">
   <div id="versions"><span>MFCC :</span><button class="pick" data-version="u">d'origine</button><button class="pick" data-version="d">débruités</button></div>
   <div id="pickers"><span>Canaris :</span></div>
@@ -115,7 +115,8 @@ function draw() {
 }
 
 const player = new Audio();
-const LISTEN_CONTEXT = 0.3, LISTEN_MAX = 6;  // s played before and after the phrase, and of the phrase at most
+const LISTEN = /*LISTEN*/;  // context, max: s played before and after the phrase, and of the phrase at most; clips, version: the denoised phrases
+const LISTEN_CONTEXT = LISTEN.context, LISTEN_MAX = LISTEN.max;
 const MAGMA = [[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99], [212, 72, 66], [245, 125, 21], [250, 193, 39], [252, 253, 191]];
 const recordings = new Map();  // address of a recording -> its decoded audio (the last ones read)
 let audioContext = null, source = null, live = null;  // live: the cursor of the extract being played, its start and its duration
@@ -142,12 +143,14 @@ function silence() {
 }
 
 // the phrase of the point i: the recording of its song read from canopy/datasets, the phrase played with LISTEN_CONTEXT
-// seconds around it, and its spectrogram drawn (0 to 10 kHz, dB relative to its maximum, 70 dB shown)
+// seconds around it, and its spectrogram drawn (0 to 10 kHz, dB relative to its maximum, 70 dB shown). With the denoised
+// MFCC: the same extract read from the file of the point, cut from its denoised recording (it starts at origin s)
 async function listen(i) {
   const canary = CANARIES[POINTS.b[i]], cl = canary.classes[POINTS.c[i]], wave = canary.waves[POINTS.s[i]], start = POINTS.t[0][i], end = POINTS.t[1][i];
-  const host = document.getElementById('heard'), url = canary.audio + encodeURIComponent(wave);
-  const caption = `<div class="cap"><b>${canary.name}</b><span class="chip"><span class="sq" style="background:${family(i).color}"></span>classe ${cl.name}</span><span>${family(i).name}</span><span>${wave}, à ${fr(start)} s, ${fr((end - start).toFixed(2))} s</span></div>`;
-  const stop = Math.min(end, start + LISTEN_MAX), first = Math.max(0, start - LISTEN_CONTEXT);
+  const host = document.getElementById('heard'), clean = version === 'd';
+  const url = clean ? `${LISTEN.clips}${canary.name}/${i}.ogg?v=${LISTEN.version}` : canary.audio + encodeURIComponent(wave);
+  const caption = `<div class="cap"><b>${canary.name}</b><span class="chip"><span class="sq" style="background:${family(i).color}"></span>classe ${cl.name}</span><span>${family(i).name}</span><span>${wave}, à ${fr(start)} s, ${fr((end - start).toFixed(2))} s</span><span>son ${clean ? 'débruité' : "d'origine"}</span></div>`;
+  const stop = Math.min(end, start + LISTEN_MAX), first = Math.max(0, start - LISTEN_CONTEXT), origin = clean ? first : 0;
   host.innerHTML = `<div class="card">${caption}<div class="empty">Lecture de l'enregistrement…</div></div>`;
   try {
     audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
@@ -156,19 +159,19 @@ async function listen(i) {
       recordings.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => audioContext.decodeAudioData(b)));
     }
     const buffer = await recordings.get(url), rate = buffer.sampleRate;
-    if (heard !== i) return;  // (another point clicked since)
-    const last = Math.min(buffer.duration, stop + LISTEN_CONTEXT), duration = last - first;
+    if (heard !== i || clean !== (version === 'd')) return;  // (another point clicked since, or the other MFCC chosen)
+    const last = Math.min(origin + buffer.duration, stop + LISTEN_CONTEXT), duration = last - first;
     const again = () => {
       silence();
       source = audioContext.createBufferSource(); source.buffer = buffer; source.connect(audioContext.destination);
-      source.start(0, first, duration);
+      source.start(0, first - origin, duration);
       live = {cursor: host.querySelector('.spec i'), start: audioContext.currentTime, duration};
     };
     host.innerHTML = `<div class="card">${caption}<span class="spec" title="Cliquer pour rejouer"><i></i></span></div>`;
     const spec = host.querySelector('.spec');
     spec.onclick = again;
     again();  // (the sound first, then its spectrogram)
-    const samples = buffer.getChannelData(0).subarray(Math.floor(first * rate), Math.floor(last * rate));
+    const samples = buffer.getChannelData(0).subarray(Math.floor((first - origin) * rate), Math.floor((last - origin) * rate));
     // short-time Fourier transform: Hann window of N samples, a quarter of it between two frames
     const N = 1024, hop = 256, bins = Math.min(N / 2, Math.ceil(10000 * N / rate)), frames = Math.max(1, Math.floor((samples.length - N) / hop) + 1);
     const hann = Float32Array.from({length: N}, (_, n) => 0.5 - 0.5 * Math.cos(2 * Math.PI * n / N)), power = new Float32Array(frames * bins);
@@ -210,16 +213,16 @@ async function listen(i) {
     // the page cannot read the recording (page opened as a file, or served from another folder): an audio element
     // plays the phrase, without its spectrogram
     recordings.delete(url);
-    if (heard !== i) return;
+    if (heard !== i || clean !== (version === 'd')) return;
     silence();
     host.innerHTML = `<div class="card">${caption}<div class="empty">Lecture sans spectrogramme : la page ne peut pas lire ${url}. Pour le spectrogramme, ouvrir la page par un serveur lancé à la racine du dépôt (python -m http.server).</div></div>`;
     const failed = () => { host.querySelector('.empty').textContent = `Lecture impossible : la page ne peut pas lire ${url}. Ouvrir la page par un serveur lancé à la racine du dépôt (python -m http.server).`; };
     player.onloadedmetadata = () => {
-      player.currentTime = first;
-      if (Math.abs(player.currentTime - first) > 0.5) failed();  // (the browser cannot move in this recording: it would play the start of the song)
+      player.currentTime = first - origin;
+      if (Math.abs(player.currentTime - (first - origin)) > 0.5) failed();  // (the browser cannot move in this recording: it would play the start of the song)
       else player.play().catch(() => {});
     };
-    player.ontimeupdate = () => { if (player.currentTime >= stop + LISTEN_CONTEXT) player.pause(); };
+    player.ontimeupdate = () => { if (player.currentTime >= stop + LISTEN_CONTEXT - origin) player.pause(); };
     player.onerror = failed;
     player.src = url;
   }
@@ -256,12 +259,13 @@ document.getElementById('colors').onclick = event => {
 document.getElementById('versions').onclick = event => {
   const b = event.target.closest('button'); if (!b) return;
   version = b.dataset.version; draw();
+  if (heard != null) listen(heard);  // (the phrase listened to, played again in this version)
 };
 // the neighbors of a phrase, for each canary, with the MFCC as they are (gray) and denoised (blue)
 const estimated = CANARIES.reduce((n, c) => n + c.estimated, 0), songs = CANARIES.reduce((n, c) => n + c.songs, 0);
 document.getElementById('estimated').textContent = `${estimated.toLocaleString('fr-FR')} des ${songs.toLocaleString('fr-FR')} enregistrements n'ont pas de silence hors des phrases : leur bruit est estimé sur toutes leurs trames (${CANARIES.filter(c => c.estimated).map(c => `${c.name} ${c.estimated}`).join(', ')}).`;
 const mean = (rows, key) => fr((rows.reduce((n, r) => n + r[key], 0) / rows.length).toFixed(1));
-document.getElementById('neighbors-note').textContent = `Les ${NEIGHBORS.count} plus proches voisins de chaque phrase affichée, dans l'espace des 13 MFCC moyens (pas dans l'UMAP), parmi les phrases des dix canaris. À gauche, la part de ces voisins qui viennent du même canari : ${mean(NEIGHBORS.features, 'canary')} % en moyenne avec les MFCC d'origine, ${mean(NEIGHBORS.denoised, 'canary')} % avec les MFCC débruités (10 % si les canaris étaient confondus). À droite, parmi les voisins du même canari, la part de ceux de la même classe : ${mean(NEIGHBORS.features, 'cls')} % puis ${mean(NEIGHBORS.denoised, 'cls')} %.`;
+document.getElementById('neighbors-note').textContent = `Les ${NEIGHBORS.count} plus proches voisins de chaque phrase affichée, dans l'espace de ces descriptions (pas dans l'UMAP), parmi les phrases des dix canaris. À gauche, la part de ces voisins qui viennent du même canari : ${mean(NEIGHBORS.features, 'canary')} % en moyenne avec les MFCC d'origine, ${mean(NEIGHBORS.denoised, 'canary')} % avec les MFCC débruités (10 % si les canaris étaient confondus). À droite, parmi les voisins du même canari, la part de ceux de la même classe : ${mean(NEIGHBORS.features, 'cls')} % puis ${mean(NEIGHBORS.denoised, 'cls')} %.`;
 const bars = (key, axis) => [['features', "MFCC d'origine", '#a3a29b'], ['denoised', 'MFCC débruités', '#2a78d6']].map(([name, label, fill]) => ({
   type: 'bar', name: label, legendgroup: name, showlegend: axis === '', x: CANARIES.map(c => c.name), y: NEIGHBORS[name].map(r => r[key]), marker: {color: fill}, xaxis: 'x' + axis, yaxis: 'y' + axis,
   hovertemplate: '%{x} : %{y:.1f} %<extra>' + label + '</extra>'}));

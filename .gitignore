@@ -51,3 +51,4 @@ CLAUDE.md
 
 # Cache of visualisations/outils/make_clusters_canaris.py
 /visualisations/résultats/clusters_des_canaris/embeddings.pkl
+/visualisations/résultats/clusters_des_canaris/denoised/

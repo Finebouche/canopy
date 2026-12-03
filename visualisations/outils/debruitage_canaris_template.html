@@ -27,7 +27,7 @@ p{margin:6px 0;color:var(--ink2);max-width:980px}
 <main>
 <h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Débruitage des canaris</h1>
 <p>Le bruit de fond des enregistrements, avant et après son retrait. Ce bruit est stable dans un enregistrement, fort sous 1 kHz, et son niveau change d'un enregistrement à l'autre.</p>
-<p class="note"><b>Méthode.</b> Le bruit d'un enregistrement est estimé, pour chaque fréquence, par la puissance médiane en dehors des phrases annotées : la médiane ignore les sons forts isolés, comme les cris. Chaque case du spectrogramme est ensuite multipliée par 1 − 2 × bruit / puissance, avec un plancher à −26 dB (soustraction spectrale, gain de Wiener). Chaque enregistrement a donc son propre profil de bruit.</p>
+<p class="note"><b>Méthode.</b> Le bruit d'un enregistrement est estimé, pour chaque fréquence, par la puissance médiane en dehors des phrases annotées : la médiane ignore les sons forts isolés, comme les cris. Chaque case du spectrogramme est ensuite multipliée par 1 − 2 × bruit / puissance, avec un plancher à −26 dB (soustraction spectrale, gain de Wiener). Chaque enregistrement a donc son propre profil de bruit. Les fréquences sous 500 Hz, la limite basse des MFCC, sont ensuite supprimées : le ronflement sous 300 Hz est bien plus fort que le chant et son niveau varie, donc la soustraction seule le laisse audible. Les bruits brefs qui couvrent toutes les fréquences (chocs dans la cage, battements d'ailes) sont retirés à part. Une trame contient un tel bruit si son niveau entre 150 et 500 Hz, sous le chant, vaut au moins 4 fois celui du profil de bruit et au moins un cinquième de son niveau dans la bande des MFCC : un chant fort laisse moins que cela sous lui. Le bruit de cette trame est alors, à chaque fréquence, la médiane de sa puissance sur 3 kHz autour, qui suit le spectre du choc et ignore les raies étroites du chant. Un choc couvert par un chant fort, ou sans puissance sous le chant, reste.</p>
 <p class="note"><b>Exemples.</b> Pour chaque canari, l'enregistrement le plus bruité et l'enregistrement médian parmi ceux mesurés, selon le niveau du bruit entre 500 et 8 000 Hz (la bande des MFCC) rapporté à celui du chant. L'extrait dure 6 s et commence 1,5 s avant la première phrase. Les deux spectrogrammes ont la même échelle (80 dB sous le maximum de l'extrait d'origine, 0 à 10 kHz) et les deux sons le même gain. Un clic sur un spectrogramme le joue.</p>
 <div id="examples"></div>
 </main>
@@ -47,13 +47,13 @@ document.getElementById('examples').innerHTML = EXAMPLES.map(e => {
   return title + `<p class="levels"><b>Enregistrement ${e.title}</b> des ${e.sampled} mesurés : ${e.wave}, à partir de ${String(e.start).replace('.', ',')} s. ` +
     `Bruit hors des phrases : ${fr(e.noise[0])} → ${fr(e.noise[1])} dB (<b>${fr(e.noise[1] - e.noise[0])} dB</b>). Chant dans les phrases : ${fr(e.song[0])} → ${fr(e.song[1])} dB (<b>${fr(e.song[1] - e.song[0])} dB</b>).</p>` +
     `<div class="pair">` + [['before', 'Avant'], ['after', 'Après']].map(([name, label]) =>
-      `<b>${label}</b><span class="spec" data-file="${e.file}_${name}"><img src="${e.file}_${name}.webp" alt="spectrogramme ${label.toLowerCase()}" loading="lazy"><i></i></span>`).join('') + `</div>`;
+      `<b>${label}</b><span class="spec" data-file="${e.file}_${name}" data-version="${e.version}"><img src="${e.file}_${name}.webp?v=${e.version}" alt="spectrogramme ${label.toLowerCase()}" loading="lazy"><i></i></span>`).join('') + `</div>`;
 }).join('');
 document.querySelectorAll('.spec').forEach(s => s.onclick = () => {
   if (cursor) cursor.style.display = 'none';
   if (cursor === s.querySelector('i') && !player.paused) { player.pause(); return; }
   cursor = s.querySelector('i');
-  player.src = s.dataset.file + '.ogg'; player.currentTime = 0; player.play().catch(() => {});
+  player.src = s.dataset.file + '.ogg?v=' + s.dataset.version; player.currentTime = 0; player.play().catch(() => {});
 });
 </script>
 </body>
