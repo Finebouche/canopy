@@ -164,10 +164,11 @@ GAIN_FLOOR = 0.05  # lowest gain of the denoising (-26 dB: some background left,
 POWER_SMOOTHING = (3, 5)  # (frequency bins, frames) of the smoothing of the power of the extract (denoising)
 
 
-def noise_profile(audio, rate, segments, n_fft):
+def noise_profile(audio, rate, segments, n_fft, median=False):
     """Mean power of each frequency of the STFT of audio (a whole recording, at rate; window n_fft, hop n_fft / 4) over
     its frames outside the segments [(start, end, ...)] (their windows included): its background noise; None with fewer
-    than MIN_NOISE_FRAMES such frames."""
+    than MIN_NOISE_FRAMES such frames. median: their median power divided by ln 2 instead, the mean power of a steady
+    noise whatever the loud sounds outside the segments (calls, other birds, phrases left without annotation)."""
     import librosa
     power = np.abs(librosa.stft(audio, n_fft=n_fft, hop_length=n_fft // 4)) ** 2
     times = np.arange(power.shape[1]) * (n_fft // 4) / rate  # (centers of the frames)
@@ -175,15 +176,18 @@ def noise_profile(audio, rate, segments, n_fft):
     noise = np.ones(len(times), bool)
     for start, end, *_ in segments:
         noise &= (times < start - half) | (times > end + half)
-    return power[:, noise].mean(axis=1) if noise.sum() >= MIN_NOISE_FRAMES else None
+    if noise.sum() < MIN_NOISE_FRAMES:
+        return None
+    return np.median(power[:, noise], axis=1) / np.log(2) if median else power[:, noise].mean(axis=1)
 
 
-def denoised(audio, profile, n_fft, floor=GAIN_FLOOR, smoothing=POWER_SMOOTHING):
+def denoised(audio, profile, n_fft, floor=GAIN_FLOOR, smoothing=POWER_SMOOTHING, over=1.0):
     """audio (an extract of a recording) denoised by spectral subtraction (Wiener gain): each bin of its STFT multiplied
-    by 1 - noise power / its power (profile of noise_profile; the power smoothed over smoothing (frequency bins,
-    frames), against the musical noise), at least floor."""
+    by 1 - over * noise power / its power (profile of noise_profile; the power smoothed over smoothing (frequency bins,
+    frames), against the musical noise), at least floor. over: more than 1 subtracts more than the mean noise (2: the
+    bins of the noise alone, whose power varies around its mean, nearly all fall to floor)."""
     import librosa
     S = librosa.stft(audio, n_fft=n_fft, hop_length=n_fft // 4)
     power = uniform_filter(np.abs(S) ** 2, size=smoothing, mode="nearest")
-    gain = np.clip(1 - profile[:, None] / np.maximum(power, 1e-30), floor, 1)
+    gain = np.clip(1 - over * profile[:, None] / np.maximum(power, 1e-30), floor, 1)
     return librosa.istft(S * gain, hop_length=n_fft // 4, length=len(audio)).astype(np.float32)

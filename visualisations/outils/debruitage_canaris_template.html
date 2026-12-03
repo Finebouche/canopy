@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Débruitage des canaris</title>
+<style>
+:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--card:#f4f3ef}
+@media (prefers-color-scheme: dark){:root{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--card:#1f1f1e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:17px;font-weight:500;margin:34px 0 2px;padding-top:12px;border-top:1px solid var(--grid)}
+p{margin:6px 0;color:var(--ink2);max-width:980px}
+.note{font-size:13px}
+.pair{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px 10px;align-items:center;margin:8px 0}
+.pair b{font-weight:500;font-size:13px;color:var(--ink2)}
+.spec{position:relative;display:inline-block;cursor:pointer;line-height:0;max-width:100%}
+.spec img{height:150px;max-width:100%;border-radius:4px;display:block}
+.spec i{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:0;display:none;pointer-events:none}
+.levels{font-size:13px;color:var(--ink2);margin:4px 0 0}
+.levels b{font-weight:500;color:var(--ink)}
+</style>
+</head>
+<body><style id="home-link-style">.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}@media print{.home-link{display:none}}</style>
+<main>
+<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Débruitage des canaris</h1>
+<p>Le bruit de fond des enregistrements, avant et après son retrait. Ce bruit est stable dans un enregistrement, fort sous 1 kHz, et son niveau change d'un enregistrement à l'autre.</p>
+<p class="note"><b>Méthode.</b> Le bruit d'un enregistrement est estimé, pour chaque fréquence, par la puissance médiane en dehors des phrases annotées : la médiane ignore les sons forts isolés, comme les cris. Chaque case du spectrogramme est ensuite multipliée par 1 − 2 × bruit / puissance, avec un plancher à −26 dB (soustraction spectrale, gain de Wiener). Chaque enregistrement a donc son propre profil de bruit.</p>
+<p class="note"><b>Exemples.</b> Pour chaque canari, l'enregistrement le plus bruité et l'enregistrement médian parmi ceux mesurés, selon le niveau du bruit entre 500 et 8 000 Hz (la bande des MFCC) rapporté à celui du chant. L'extrait dure 6 s et commence 1,5 s avant la première phrase. Les deux spectrogrammes ont la même échelle (80 dB sous le maximum de l'extrait d'origine, 0 à 10 kHz) et les deux sons le même gain. Un clic sur un spectrogramme le joue.</p>
+<div id="examples"></div>
+</main>
+<script>
+const EXAMPLES = /*EXAMPLES*/;
+const fr = v => v.toFixed(1).replace('.', ',').replace('-', '−');
+const player = new Audio();
+let cursor = null;
+(function follow() {  // the white line of the spectrogram being played
+  if (cursor) { const on = !player.paused && player.duration > 0; cursor.style.display = on ? 'block' : 'none'; if (on) cursor.style.left = (100 * player.currentTime / player.duration) + '%'; }
+  requestAnimationFrame(follow);
+})();
+let canary = null;
+document.getElementById('examples').innerHTML = EXAMPLES.map(e => {
+  const title = e.canary !== canary ? `<h2>${e.canary}</h2>` : '';
+  canary = e.canary;
+  return title + `<p class="levels"><b>Enregistrement ${e.title}</b> des ${e.sampled} mesurés : ${e.wave}, à partir de ${String(e.start).replace('.', ',')} s. ` +
+    `Bruit hors des phrases : ${fr(e.noise[0])} → ${fr(e.noise[1])} dB (<b>${fr(e.noise[1] - e.noise[0])} dB</b>). Chant dans les phrases : ${fr(e.song[0])} → ${fr(e.song[1])} dB (<b>${fr(e.song[1] - e.song[0])} dB</b>).</p>` +
+    `<div class="pair">` + [['before', 'Avant'], ['after', 'Après']].map(([name, label]) =>
+      `<b>${label}</b><span class="spec" data-file="${e.file}_${name}"><img src="${e.file}_${name}.webp" alt="spectrogramme ${label.toLowerCase()}" loading="lazy"><i></i></span>`).join('') + `</div>`;
+}).join('');
+document.querySelectorAll('.spec').forEach(s => s.onclick = () => {
+  if (cursor) cursor.style.display = 'none';
+  if (cursor === s.querySelector('i') && !player.paused) { player.pause(); return; }
+  cursor = s.querySelector('i');
+  player.src = s.dataset.file + '.ogg'; player.currentTime = 0; player.play().catch(() => {});
+});
+</script>
+</body>
+</html>
