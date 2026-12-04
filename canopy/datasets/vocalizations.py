@@ -1,6 +1,6 @@
 """
 Annotated vocalizations of several species, for the analyses of their segments (the outliers of the notebook
-"2. Outliers study"): the canary songs of marron1 (canopy.datasets.songs) and, each in its own directory of
+"notebooks/2. Outliers study"): the canary songs of marron1 (canopy.datasets.songs) and, each in its own directory of
 canopy/datasets (not tracked), the recordings (WAV) and their annotations (a CSV for each recording, columns "wave",
 "start", "end", "syll", one row per annotated segment) of:
   - bengalese_gy6or6: songs of the Bengalese finch gy6or6 (32 kHz, 113 songs, 11 syllables);

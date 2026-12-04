@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le readout le long du chant</title>
+<style>
+:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--card:#f4f3ef;--good:#0ca30c;--bad:#d03b3b}
+@media (prefers-color-scheme: dark){:root{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--card:#1f1f1e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+p{margin:6px 0;color:var(--ink2);max-width:980px}
+.note{font-size:13px}
+.controls{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:16px 0 6px;font-size:13px;color:var(--ink2)}
+select,button{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:6px;padding:4px 8px}
+button{cursor:pointer}
+select{max-width:100%}
+#summary{font-size:13px;color:var(--ink2);margin:2px 0 0}
+#summary b{font-weight:500;color:var(--ink)}
+.plot{position:relative;width:100%}
+#plot{width:100%;height:640px}
+#cursor{position:absolute;width:2px;background:#fff;mix-blend-mode:difference;display:none;pointer-events:none}
+</style>
+</head>
+<body><style id="home-link-style">.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}@media print{.home-link{display:none}}</style>
+<main>
+<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Le readout le long du chant</h1>
+<p>Les neurones de sortie du readout de la phrase suivante au cours d'un chant de test de marron1, au-dessus de son spectrogramme. Chaque courbe est la sortie d'une classe, avec la couleur de sa phrase (<code>END</code>, la fin du chant, en trait épais). Le bandeau en haut du spectrogramme donne les phrases annotées.</p>
+<p class="note" id="model"></p>
+<p class="note">À chaque point de prédiction, la fin d'une phrase (pointillés), la phrase prédite est la sortie la plus haute : son étiquette est encadrée en vert si c'est la vraie phrase suivante, en rouge sinon, et la vraie phrase est donnée au survol. La légende masque une classe d'un clic et isole une classe d'un double clic. Un clic dans la figure joue le chant à partir de cet instant ; « Écouter » le joue depuis le début.</p>
+<div class="controls">
+  <label>Chant <select id="song"></select></label>
+  <button id="play" type="button">▶ Écouter</button>
+</div>
+<p id="summary"></p>
+<div class="plot"><div id="plot"></div><div id="cursor"></div></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
+<script>
+const SONGS = [{"wave": "171_marron1_May_27_2016_38615584.wav", "accuracy": 62.5, "phrases": 7, "correct": 5, "predicted": 8}, {"wave": "156_marron1_May_26_2016_56837843.wav", "accuracy": 76.7, "phrases": 29, "correct": 23, "predicted": 30}, {"wave": "462_marron1_May_23_2016_57835058.wav", "accuracy": 79.5, "phrases": 43, "correct": 35, "predicted": 44}, {"wave": "544_marron1_June_14_2016_44806751.wav", "accuracy": 81.2, "phrases": 15, "correct": 13, "predicted": 16}, {"wave": "353_marron1_June_12_2016_23183195.wav", "accuracy": 82.4, "phrases": 50, "correct": 42, "predicted": 51}, {"wave": "310_marron1_June_10_2016_24099427.wav", "accuracy": 84.6, "phrases": 25, "correct": 22, "predicted": 26}, {"wave": "325_marron1_June_11_2016_32652707.wav", "accuracy": 86.4, "phrases": 21, "correct": 19, "predicted": 22}, {"wave": "443_marron1_May_22_2016_69570707.wav", "accuracy": 88.5, "phrases": 25, "correct": 23, "predicted": 26}, {"wave": "321_marron1_June_10_2016_58480492.wav", "accuracy": 89.8, "phrases": 48, "correct": 44, "predicted": 49}, {"wave": "260_marron1_June_06_2016_45487088.wav", "accuracy": 91.7, "phrases": 11, "correct": 11, "predicted": 12}, {"wave": "300_marron1_June_09_2016_45489201.wav", "accuracy": 95.0, "phrases": 39, "correct": 38, "predicted": 40}, {"wave": "518_marron1_June_07_2016_26768578.wav", "accuracy": 100.0, "phrases": 16, "correct": 17, "predicted": 17}], MODEL = {"name": "var_hag+random_ei", "size": 1000, "variant": "next_phrase_calls_leak", "seed": 0, "test_songs": 92, "mean": 85.3, "seeds": [86.0, 10]}, CLASSES = ["A", "B1", "B2", "C", "Ci", "D", "E", "H", "I", "J1", "J2", "K", "K2", "L", "L2", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "X", "Z", "call", "END"], COLORS = {"A": "#1f77b4", "B1": "#aec7e8", "B2": "#ff7f0e", "C": "#ffbb78", "Ci": "#2ca02c", "D": "#98df8a", "E": "#d62728", "H": "#ff9896", "I": "#9467bd", "J1": "#c5b0d5", "J2": "#8c564b", "K": "#c49c94", "K2": "#e377c2", "L": "#f7b6d2", "L2": "#bcbd22", "M": "#dbdb8d", "N": "#17becf", "O": "#9edae5", "P": "#1b9e77", "Q": "#d95f02", "R": "#7570b3", "S": "#e7298a", "T": "#66a61e", "U": "#e6ab02", "V": "#a6761d", "X": "#393b79", "Z": "#637939", "call": "#843c39", "END": "#000000"}, VERSION = 1796395585;
+window.SONG_DATA = {};
+const DIR = 'readout_le_long_du_chant/';
+const fr = (v, d = 1) => v.toFixed(d).replace('.', ',');
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const color = label => label === 'END' ? css('--ink') : COLORS[label];
+document.getElementById('model').innerHTML = `<b>Le modèle.</b> ${MODEL.name}, ${MODEL.size} neurones, études ${MODEL.variant}, graine ${MODEL.seed}, readout entraîné sur les chants d'entraînement. Sur les ${MODEL.test_songs} chants de test, ${fr(MODEL.mean)} % des phrases suivantes prédites en moyenne par chant` +
+  (MODEL.seeds ? ` (${fr(MODEL.seeds[0])} % de toutes les phrases de test, en moyenne sur les ${MODEL.seeds[1]} graines de son évaluation finale).` : '.') +
+  ` Les ${SONGS.length} chants montrés vont de la plus faible à la plus forte exactitude.`;
+const select = document.getElementById('song');
+select.innerHTML = SONGS.map((s, k) => `<option value="${k}">${k + 1}. ${s.wave} : ${fr(s.accuracy, 0)} % (${s.correct} sur ${s.predicted} phrases suivantes)</option>`).join('');
+
+const player = new Audio(), div = document.getElementById('plot'), cursor = document.getElementById('cursor');
+let current = null;
+function load(k) {  // the data of the song k: a script tag (works when the page is opened as a file)
+  return new Promise((resolve, reject) => {
+    if (window.SONG_DATA[k]) return resolve(window.SONG_DATA[k]);
+    const tag = document.createElement('script');
+    tag.src = `${DIR}${k}.js?v=${VERSION}`;
+    tag.onload = () => resolve(window.SONG_DATA[k]);
+    tag.onerror = reject;
+    document.head.append(tag);
+  });
+}
+async function show(k) {
+  player.pause(); cursor.style.display = 'none';
+  const d = await load(k), s = SONGS[k];
+  current = k;
+  player.src = `${DIR}${k}.ogg?v=${VERSION}`;
+  const n = d.outputs[CLASSES[0]].length, times = Array.from({length: n}, (_, i) => +(i * d.frame).toFixed(3));
+  const traces = CLASSES.map(label => ({x: times, y: d.outputs[label], name: label, type: 'scattergl', mode: 'lines',
+    line: {color: color(label), width: label === 'END' ? 2.4 : 1.2}, hovertemplate: `${label} : %{y:.2f} à %{x:.2f} s<extra></extra>`}));
+  const pad = 0.1 * (d.range[1] - d.range[0]);
+  const ink = css('--ink'), grid = css('--grid'), muted = css('--muted');
+  const shapes = [], annotations = [];
+  for (const p of d.points) {  // the prediction points: a dotted line, and the predicted phrase framed green or red
+    const right = p.predicted === p.true;
+    shapes.push({type: 'line', xref: 'x', yref: 'y domain', x0: p.t, x1: p.t, y0: 0, y1: 1, line: {color: muted, width: 1, dash: 'dot'}});
+    annotations.push({x: p.t, xref: 'x', y: 1.0, yref: 'y domain', yanchor: 'bottom', text: p.predicted, showarrow: false,
+      font: {size: 10, color: color(p.predicted)}, bgcolor: css('--bg'), bordercolor: right ? css('--good') : css('--bad'), borderwidth: 1.5, borderpad: 1,
+      hovertext: right ? `prédite ${p.predicted}, juste` : `prédite ${p.predicted}, vraie ${p.true}`});
+  }
+  for (const [start, end, label] of d.phrases) {  // the annotated phrases, at the top of the spectrogram
+    shapes.push({type: 'rect', xref: 'x', yref: 'y2', x0: start, x1: end, y0: 9300, y1: 10000, fillcolor: color(label), line: {width: 0}, opacity: 0.95});
+    if (end - start > 0.012 * d.duration) annotations.push({x: (start + end) / 2, xref: 'x', y: 9650, yref: 'y2', text: label, showarrow: false, font: {size: 10, color: '#fff'}});
+  }
+  const layout = {
+    height: 640, margin: {l: 64, r: 10, t: 34, b: 44},
+    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: ink, size: 12}, hovermode: 'closest', dragmode: false,
+    xaxis: {anchor: 'y', matches: 'x2', showticklabels: false, range: [0, d.duration], gridcolor: grid, zeroline: false},
+    xaxis2: {anchor: 'y2', range: [0, d.duration], title: {text: 'temps dans le chant (s)'}, showgrid: false, zeroline: false},
+    yaxis: {anchor: 'x', domain: [0.5, 1], range: [d.range[0] - pad, d.range[1] + pad], title: {text: 'sortie du readout'}, gridcolor: grid, zeroline: false},
+    yaxis2: {anchor: 'x2', domain: [0, 0.46], range: [0, 10000], title: {text: 'Hz'}, showgrid: false, zeroline: false},
+    images: [{source: `${DIR}${k}.webp?v=${VERSION}`, xref: 'x2', yref: 'y2', x: 0, y: d.image_hz, sizex: d.duration, sizey: d.image_hz, sizing: 'stretch', layer: 'below'}],
+    shapes, annotations, legend: {font: {size: 11}, itemclick: 'toggle', itemdoubleclick: 'toggleothers', tracegroupgap: 0}, showlegend: true};
+  traces.push({x: [0, d.duration], y: [0, 0], xaxis: 'x2', yaxis: 'y2', mode: 'markers', marker: {opacity: 0}, hoverinfo: 'skip', showlegend: false});
+  await Plotly.react(div, traces, layout, {displaylogo: false, responsive: true, modeBarButtonsToRemove: ['select2d', 'lasso2d']});
+  document.getElementById('summary').innerHTML = `<b>${s.wave}</b> : ${s.phrases} phrases, ${s.correct} phrases suivantes justes sur ${s.predicted} (${fr(s.accuracy, 0)} %), ${fr(d.duration)} s.`;
+}
+function playFrom(t) {  // (the time is set once the audio of the song is known: before, the browser ignores it)
+  if (current === null) return;
+  const go = () => { player.currentTime = t; player.play().catch(() => {}); };
+  if (player.readyState >= 1) go(); else player.addEventListener('loadedmetadata', go, {once: true});
+}
+document.getElementById('play').onclick = () => { if (!player.paused) { player.pause(); return; } playFrom(0); };
+div.addEventListener('click', event => {  // a click in the figure: the song from this time
+  const xa = div._fullLayout && div._fullLayout.xaxis2; if (!xa) return;
+  const box = div.getBoundingClientRect(), t = xa.p2l(event.clientX - box.left - xa._offset);
+  if (t >= 0 && t <= xa.range[1]) playFrom(t);
+});
+(function follow() {  // the cursor of the time played, over both plots
+  const xa = div._fullLayout && div._fullLayout.xaxis2, ya = div._fullLayout && div._fullLayout.yaxis, yb = div._fullLayout && div._fullLayout.yaxis2;
+  if (xa && !player.paused) {
+    cursor.style.display = 'block';
+    cursor.style.left = (xa._offset + xa.l2p(player.currentTime)) + 'px';
+    cursor.style.top = ya._offset + 'px';
+    cursor.style.height = (yb._offset + yb._length - ya._offset) + 'px';
+  } else cursor.style.display = 'none';
+  document.getElementById('play').textContent = player.paused ? '▶ Écouter' : '■ Arrêter';
+  requestAnimationFrame(follow);
+})();
+select.onchange = () => show(+select.value);
+show(0);
+</script>
+</body>
+</html>

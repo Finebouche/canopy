@@ -47,7 +47,7 @@ optimized with Optuna on the train songs, and evaluated on the test songs with p
 | `visualisations` | HTML pages that gather the results and explanations of a paper, `papiers.html` (the six papers planned), `cours/` (explanations and state of the art) and `résultats/` (the results: `effet_des_annotations.html`, `readouts_entrainement_decision.html`); listed in `visualisations/index.html` |
 | `slurm` | Jobs on PlaFRIM: HPO, evaluations (`submit_canary.sh`, `submit_next_phrase.sh`, `submit_syllables.sh`, `canary.sbatch`) |
 | `ETAT_DES_TRAVAUX.md` | State of the work (in French): what was tested, the conclusions, what to rerun with the final annotations |
-| `1. Exploration.ipynb` | Exploration of the songs: statistics, split, next-phrase prediction along a song, space of the phrases (UMAP, t-SNE), outliers and corrections of the annotations |
+| `notebooks` | The notebooks, each with the module of its figures: `1. Exploration.ipynb` (`exploration_plots.py`: statistics of the songs, split, next-phrase prediction along a song, space of the phrases), `2. Outliers study.ipynb` (`outliers_plots.py`: the mislabeled segments of several species), `3. Génération de syllabes.ipynb` (`syllable_generation_plots.py`: the syllables of the GAN); their first cell makes the root of canopy the working directory |
 
 ---
 ## 🚀 Setup
