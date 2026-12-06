@@ -52,3 +52,6 @@ CLAUDE.md
 # Cache of visualisations/outils/make_clusters_canaris.py
 /visualisations/résultats/clusters_des_canaris/embeddings.pkl
 /visualisations/résultats/clusters_des_canaris/denoised/
+
+# Thumbnails of visualisations/outils/make_phrases_classes.py (about 100 000 phrases, regenerated locally)
+/visualisations/résultats/phrases_des_classes/

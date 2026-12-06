@@ -22,6 +22,43 @@ select{max-width:100%}
 .plot{position:relative;width:100%}
 #plot{width:100%;height:640px}
 #cursor{position:absolute;width:2px;background:#fff;mix-blend-mode:difference;display:none;pointer-events:none}
+h2{font-size:17px;font-weight:500;margin:40px 0 4px}
+h3{font-size:15px;font-weight:500;margin:28px 0 4px}
+table.t{border-collapse:collapse;font-size:13px;margin:8px 0;font-variant-numeric:tabular-nums}
+table.t th,table.t td{text-align:right;padding:3px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
+table.t th.l,table.t td.l{text-align:left}
+table.t th{font-weight:500;color:var(--ink2)}
+.chip{display:inline-block;min-width:26px;text-align:center;padding:0 5px;border-radius:3px;color:#fff;font-size:12px}
+.share{display:flex;height:22px;max-width:760px;gap:2px;margin:8px 0 4px}
+.share div{border-radius:3px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--ink2)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.tables{display:flex;flex-wrap:wrap;gap:8px 40px;align-items:flex-start}
+details{font-size:13px;color:var(--ink2);margin:6px 0}
+.bars{display:flex;gap:2px}
+.bars>div{display:flex;min-width:0;height:22px;border-radius:3px;overflow:hidden}
+.bars>div span{flex:1;min-width:0;text-align:center;font-size:11px;line-height:22px;white-space:nowrap;overflow:hidden}
+.bars.counts>div{height:auto;display:block;text-align:center;font-size:11px;color:var(--muted);border-radius:0}
+.bars.hints>div{height:auto;border-radius:0}
+.bars.hints>div span{line-height:14px;font-size:10px;font-style:italic;color:var(--muted);text-overflow:ellipsis}
+.branch{display:grid;grid-template-columns:76px 1fr 300px;gap:0 12px;align-items:start;margin:7px 0;max-width:980px;font-size:13px;color:var(--ink2)}
+.branch .rate{line-height:22px;white-space:nowrap}
+.seq{display:grid;grid-template-columns:76px auto 1fr;gap:0 16px;align-items:center;margin:8px 0;font-size:13px;color:var(--ink2);max-width:760px}
+.seq table{border-collapse:collapse}
+.seq td{padding:1px 4px;text-align:center;vertical-align:top}
+.seq td.l{text-align:right;font-size:12px;color:var(--muted);padding-right:8px;line-height:22px}
+.seq small{display:block;font-size:10px;color:var(--muted);line-height:12px}
+.seq .chip{min-width:30px}
+.seq .chip.wrong{outline:2px solid var(--bad);outline-offset:1px}
+.seqgrid{display:flex;flex-wrap:wrap;gap:4px 28px}
+.seqgrid .seq{width:340px;max-width:100%;grid-template-columns:64px auto 1fr;gap:0 12px}
+.seq-gap{font-size:13px;color:var(--ink2);margin:10px 0}
+.mrows{display:grid;grid-template-columns:230px minmax(0,1fr) 64px;gap:6px 12px;align-items:center;max-width:760px;font-size:13px;color:var(--ink2);margin:8px 0 4px}
+.mrows .track{height:16px;background:var(--grid);border-radius:3px;position:relative}
+.mrows .track div{height:100%;border-radius:3px}
+.mrows .track i{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.mrows .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.bars>div span.wrong{box-shadow:inset 0 0 0 2px var(--bad),inset 0 0 0 3.5px var(--bg);border-radius:3px}
 </style>
 </head>
 <body><style id="home-link-style">.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}@media print{.home-link{display:none}}</style>
@@ -36,10 +73,71 @@ select{max-width:100%}
 </div>
 <p id="summary"></p>
 <div class="plot"><div id="plot"></div><div id="cursor"></div></div>
+
+<h2>Les classes les moins trouvées, sur tous les chants de test</h2>
+<p id="classes-text"></p>
+<p class="note">Après la partie « trouvée », les segments sont les occurrences manquées, avec la phrase prédite à sa place (encadrée en rouge). Les confusions d'une seule occurrence sont réunies dans le segment gris.</p>
+<div id="recall"></div>
+<p class="seq-gap" id="recall-rest"></p>
+<details><summary>Le tableau des classes</summary><table class="t" id="classes-table"></table></details>
+
+<h2>Les erreurs s'enchaînent peu, et le modèle ne suit pas sa propre fausse suite</h2>
+<p class="note">Les suites d'erreurs consécutives dans un chant, selon leur longueur.</p>
+<table class="t" id="runs"></table>
+
+<h2 id="isolated-title">Les erreurs isolées</h2>
+<h3>Elles sont presque toutes des suites déjà entendues</h3>
+<p id="nature-text"></p>
+<div class="share" id="nature"></div>
+<div class="key" id="nature-key"></div>
+
+<h3>Elles se concentrent après quelques phrases</h3>
+<p id="contexts-text"></p>
+<div class="bars" id="contexts" style="max-width:760px;margin-top:8px"></div>
+<div class="bars counts" id="contexts-counts" style="max-width:760px"></div>
+<p class="note">Chaque ligne détaille les erreurs isolées faites juste après une phrase. À droite, le nombre de ces erreurs sur toutes les prédictions faites juste après cette phrase dans les chants de test. Un segment est une confusion : à gauche la phrase que le canari chante, à droite celle que le modèle prédit à tort (encadrée en rouge), et sa largeur est le nombre d'erreurs. Les confusions de moins de 6 erreurs sont réunies dans le segment gris.</p>
+<div id="branches"></div>
+
+<h2 id="sequences-title"></h2>
+<p id="sequences-text"></p>
+<div id="sequences"></div>
+<p id="chained-nature-text"></p>
+<div class="share" id="chained-nature"></div>
+<div class="key" id="chained-key"></div>
+
+<h2 id="chained-title"></h2>
+<p id="chained-text"></p>
+<p id="followed-text"></p>
+<div class="share" id="followed-bar"></div>
+<div class="key" id="followed-key"></div>
+<p id="followed-detail"></p>
+<p class="note">Chaque ligne est une erreur répétée, avec l'erreur qui la précède : la phrase entendue avant elles, les deux phrases que le canari chante, et les deux phrases que le modèle prédit à tort (encadrées en rouge). À droite, la part de la phrase répétée après les deux dernières phrases entendues, dans les chants d'entraînement.</p>
+<div class="seqgrid" id="repeated"></div>
+<p class="note">Chaque ligne est une erreur propagée, avec l'erreur qui la précède : la phrase entendue avant elles, les deux phrases que le canari chante, et les deux phrases que le modèle prédit à tort (encadrées en rouge). La seconde prédiction suit la première phrase prédite à tort dans les chants d'entraînement.</p>
+<div class="seqgrid" id="after-wrong"></div>
+
+<h2>L'état du réservoir ne reste pas figé après une erreur</h2>
+<p id="frozen-text"></p>
+<h3>Test 1 : le modèle ne choisit pas plus tôt après une erreur</h3>
+<p class="note">Pour chaque point de prédiction, la part de la phrase entendue après laquelle la sortie la plus haute du readout est la phrase finalement prédite, jusqu'au point. Un état qui imposerait sa suite ferait ce choix dès le début de la phrase. Médiane par groupe de points, avec leur nombre entre parenthèses.</p>
+<div class="mrows" id="frozen-decided"></div>
+<p id="frozen-decided-text"></p>
+<h3>Test 2 : l'état bouge autant, ou plus, après une erreur</h3>
+<p class="note">La distance entre l'état du réservoir au début et à la fin de la phrase entendue, divisée par sa médiane pour la même phrase dans les chants de test. Un état figé donnerait une valeur sous 1, marqué par le trait vertical. Médiane par groupe de points.</p>
+<div class="mrows" id="frozen-displacement"></div>
+<p id="frozen-displacement-text"></p>
+<h3>Test 3 : greffer une autre histoire ne corrige pas les erreurs répétées</h3>
+<p id="transplant-text"></p>
+<div class="key"><span><i style="background:#257de0"></i>garde la dernière phrase entendue</span><span><i style="background:#f47230"></i>garde les deux dernières phrases</span></div>
+<div class="mrows" id="transplant"></div>
+<p id="transplant-detail"></p>
+<p class="note">Le readout n'est entraîné qu'aux fins de phrase : ses sorties au milieu d'une phrase sont une projection de l'état, pas des prédictions entraînées. Les groupes d'erreurs répétées et propagées comptent peu de points.</p>
+
+
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
 <script>
-const SONGS = [{"wave": "171_marron1_May_27_2016_38615584.wav", "accuracy": 62.5, "phrases": 7, "correct": 5, "predicted": 8}, {"wave": "156_marron1_May_26_2016_56837843.wav", "accuracy": 76.7, "phrases": 29, "correct": 23, "predicted": 30}, {"wave": "462_marron1_May_23_2016_57835058.wav", "accuracy": 79.5, "phrases": 43, "correct": 35, "predicted": 44}, {"wave": "544_marron1_June_14_2016_44806751.wav", "accuracy": 81.2, "phrases": 15, "correct": 13, "predicted": 16}, {"wave": "353_marron1_June_12_2016_23183195.wav", "accuracy": 82.4, "phrases": 50, "correct": 42, "predicted": 51}, {"wave": "310_marron1_June_10_2016_24099427.wav", "accuracy": 84.6, "phrases": 25, "correct": 22, "predicted": 26}, {"wave": "325_marron1_June_11_2016_32652707.wav", "accuracy": 86.4, "phrases": 21, "correct": 19, "predicted": 22}, {"wave": "443_marron1_May_22_2016_69570707.wav", "accuracy": 88.5, "phrases": 25, "correct": 23, "predicted": 26}, {"wave": "321_marron1_June_10_2016_58480492.wav", "accuracy": 89.8, "phrases": 48, "correct": 44, "predicted": 49}, {"wave": "260_marron1_June_06_2016_45487088.wav", "accuracy": 91.7, "phrases": 11, "correct": 11, "predicted": 12}, {"wave": "300_marron1_June_09_2016_45489201.wav", "accuracy": 95.0, "phrases": 39, "correct": 38, "predicted": 40}, {"wave": "518_marron1_June_07_2016_26768578.wav", "accuracy": 100.0, "phrases": 16, "correct": 17, "predicted": 17}], MODEL = {"name": "var_hag+random_ei", "size": 1000, "variant": "next_phrase_calls_leak", "seed": 0, "test_songs": 92, "mean": 85.3, "seeds": [86.0, 10]}, CLASSES = ["A", "B1", "B2", "C", "Ci", "D", "E", "H", "I", "J1", "J2", "K", "K2", "L", "L2", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "X", "Z", "call", "END"], COLORS = {"A": "#1f77b4", "B1": "#aec7e8", "B2": "#ff7f0e", "C": "#ffbb78", "Ci": "#2ca02c", "D": "#98df8a", "E": "#d62728", "H": "#ff9896", "I": "#9467bd", "J1": "#c5b0d5", "J2": "#8c564b", "K": "#c49c94", "K2": "#e377c2", "L": "#f7b6d2", "L2": "#bcbd22", "M": "#dbdb8d", "N": "#17becf", "O": "#9edae5", "P": "#1b9e77", "Q": "#d95f02", "R": "#7570b3", "S": "#e7298a", "T": "#66a61e", "U": "#e6ab02", "V": "#a6761d", "X": "#393b79", "Z": "#637939", "call": "#843c39", "END": "#000000"}, VERSION = 1796395585;
+const SONGS = [{"wave": "171_marron1_May_27_2016_38615584.wav", "accuracy": 62.5, "phrases": 7, "correct": 5, "predicted": 8}, {"wave": "156_marron1_May_26_2016_56837843.wav", "accuracy": 76.7, "phrases": 29, "correct": 23, "predicted": 30}, {"wave": "462_marron1_May_23_2016_57835058.wav", "accuracy": 79.5, "phrases": 43, "correct": 35, "predicted": 44}, {"wave": "544_marron1_June_14_2016_44806751.wav", "accuracy": 81.2, "phrases": 15, "correct": 13, "predicted": 16}, {"wave": "353_marron1_June_12_2016_23183195.wav", "accuracy": 82.4, "phrases": 50, "correct": 42, "predicted": 51}, {"wave": "310_marron1_June_10_2016_24099427.wav", "accuracy": 84.6, "phrases": 25, "correct": 22, "predicted": 26}, {"wave": "325_marron1_June_11_2016_32652707.wav", "accuracy": 86.4, "phrases": 21, "correct": 19, "predicted": 22}, {"wave": "443_marron1_May_22_2016_69570707.wav", "accuracy": 88.5, "phrases": 25, "correct": 23, "predicted": 26}, {"wave": "321_marron1_June_10_2016_58480492.wav", "accuracy": 89.8, "phrases": 48, "correct": 44, "predicted": 49}, {"wave": "260_marron1_June_06_2016_45487088.wav", "accuracy": 91.7, "phrases": 11, "correct": 11, "predicted": 12}, {"wave": "300_marron1_June_09_2016_45489201.wav", "accuracy": 95.0, "phrases": 39, "correct": 38, "predicted": 40}, {"wave": "518_marron1_June_07_2016_26768578.wav", "accuracy": 100.0, "phrases": 16, "correct": 17, "predicted": 17}], MODEL = {"name": "var_hag+random_ei", "size": 1000, "variant": "next_phrase_calls_leak", "seed": 0, "test_songs": 92, "mean": 85.3, "seeds": [86.0, 10]}, STATISTICS = {"points": 2669, "errors": 371, "classes": [{"label": "L2", "n": 10, "recall": 0.0, "predicted": 0, "precision": null, "expected": 0.0, "confusion": ["J2", 10], "misses": [["J2", 10]]}, {"label": "END", "n": 92, "recall": 13.0, "predicted": 18, "precision": 66.7, "expected": 0.0, "confusion": ["A", 21], "misses": [["A", 21], ["O", 19], ["K", 9], ["J1", 7], ["P", 7], ["B2", 4], ["L", 4], ["N", 2], ["S", 1], ["B1", 1], ["E", 1], ["D", 1], ["J2", 1], ["Ci", 1], ["M", 1]]}, {"label": "T", "n": 18, "recall": 61.1, "predicted": 15, "precision": 73.3, "expected": 0.0, "confusion": ["Ci", 7], "misses": [["Ci", 7]]}, {"label": "Q", "n": 64, "recall": 64.1, "predicted": 91, "precision": 45.1, "expected": 87.5, "confusion": ["N", 14], "misses": [["N", 14], ["B2", 3], ["R", 2], ["O", 2], ["J1", 2]]}, {"label": "L", "n": 56, "recall": 66.1, "predicted": 54, "precision": 68.5, "expected": 37.5, "confusion": ["J2", 13], "misses": [["J2", 13], ["Ci", 3], ["B1", 2], ["N", 1]]}, {"label": "N", "n": 173, "recall": 69.4, "predicted": 149, "precision": 80.5, "expected": 26.0, "confusion": ["Q", 24], "misses": [["Q", 24], ["R", 8], ["B1", 6], ["I", 4], ["B2", 4], ["J2", 2], ["L", 2], ["O", 1], ["V", 1], ["J1", 1]]}, {"label": "R", "n": 125, "recall": 70.4, "predicted": 98, "precision": 89.8, "expected": 72.0, "confusion": ["Q", 26], "misses": [["Q", 26], ["N", 10], ["E", 1]]}, {"label": "X", "n": 14, "recall": 71.4, "predicted": 10, "precision": 100.0, "expected": 0.0, "confusion": ["O", 3], "misses": [["O", 3], ["B2", 1]]}, {"label": "Ci", "n": 82, "recall": 76.8, "predicted": 76, "precision": 82.9, "expected": 73.2, "confusion": ["L", 7], "misses": [["L", 7], ["Z", 6], ["T", 4], ["B1", 1], ["call", 1]]}, {"label": "O", "n": 178, "recall": 80.3, "predicted": 173, "precision": 82.7, "expected": 60.7, "confusion": ["J1", 28], "misses": [["J1", 28], ["H", 5], ["END", 2]]}, {"label": "K2", "n": 29, "recall": 82.8, "predicted": 28, "precision": 85.7, "expected": 0.0, "confusion": ["V", 5], "misses": [["V", 5]]}, {"label": "Z", "n": 79, "recall": 86.1, "predicted": 82, "precision": 82.9, "expected": 57.0, "confusion": ["call", 8], "misses": [["call", 8], ["Ci", 1], ["U", 1], ["C", 1]]}, {"label": "P", "n": 89, "recall": 86.5, "predicted": 99, "precision": 77.8, "expected": 100.0, "confusion": ["J1", 12], "misses": [["J1", 12]]}, {"label": "V", "n": 52, "recall": 90.4, "predicted": 53, "precision": 88.7, "expected": 96.2, "confusion": ["K2", 4], "misses": [["K2", 4], ["J1", 1]]}, {"label": "call", "n": 57, "recall": 91.2, "predicted": 61, "precision": 85.2, "expected": 100.0, "confusion": ["Z", 5], "misses": [["Z", 5]]}, {"label": "J1", "n": 203, "recall": 91.6, "predicted": 237, "precision": 78.5, "expected": 60.6, "confusion": ["P", 13], "misses": [["P", 13], ["O", 2], ["A", 1], ["END", 1]]}, {"label": "B1", "n": 176, "recall": 94.9, "predicted": 180, "precision": 92.8, "expected": 96.0, "confusion": ["J2", 5], "misses": [["J2", 5], ["L", 2], ["END", 1], ["N", 1]]}, {"label": "C", "n": 84, "recall": 96.4, "predicted": 82, "precision": 98.8, "expected": 97.6, "confusion": ["Z", 2], "misses": [["Z", 2], ["Ci", 1]]}, {"label": "D", "n": 61, "recall": 96.7, "predicted": 60, "precision": 98.3, "expected": 98.4, "confusion": ["END", 1], "misses": [["END", 1], ["M", 1]]}, {"label": "A", "n": 144, "recall": 97.2, "predicted": 163, "precision": 85.9, "expected": 97.2, "confusion": ["B1", 2], "misses": [["B1", 2], ["Z", 1], ["END", 1]]}, {"label": "J2", "n": 204, "recall": 97.5, "predicted": 230, "precision": 86.5, "expected": 90.7, "confusion": ["L", 2], "misses": [["L", 2], ["B1", 1], ["P", 1], ["N", 1]]}, {"label": "H", "n": 119, "recall": 97.5, "predicted": 121, "precision": 95.9, "expected": 100.0, "confusion": ["O", 3], "misses": [["O", 3]]}, {"label": "S", "n": 63, "recall": 98.4, "predicted": 64, "precision": 96.9, "expected": 0.0, "confusion": ["A", 1], "misses": [["A", 1]]}, {"label": "M", "n": 62, "recall": 98.4, "predicted": 63, "precision": 96.8, "expected": 98.4, "confusion": ["S", 1], "misses": [["S", 1]]}, {"label": "K", "n": 80, "recall": 98.8, "predicted": 88, "precision": 89.8, "expected": 98.8, "confusion": ["P", 1], "misses": [["P", 1]]}, {"label": "B2", "n": 165, "recall": 100.0, "predicted": 177, "precision": 93.2, "expected": 100.0, "confusion": null, "misses": []}, {"label": "E", "n": 117, "recall": 100.0, "predicted": 119, "precision": 98.3, "expected": 100.0, "confusion": null, "misses": []}, {"label": "I", "n": 56, "recall": 100.0, "predicted": 60, "precision": 93.3, "expected": 100.0, "confusion": null, "misses": []}, {"label": "U", "n": 17, "recall": 100.0, "predicted": 18, "precision": 94.4, "expected": 100.0, "confusion": null, "misses": []}], "isolated": 272, "usual": 198, "seen": 67, "unseen": 7, "found_by_usual": 74.7, "contexts": [{"current": "B2", "n": 165, "errors": 62, "pairs": [["N", "Q", 23], ["R", "Q", 17], ["Q", "N", 12], ["N", "R", 4], ["R", "N", 4], ["END", "N", 1], ["Q", "R", 1]]}, {"current": "A", "n": 144, "errors": 25, "pairs": [["END", "O", 19], ["O", "END", 2], ["X", "O", 2], ["B1", "END", 1], ["N", "O", 1]]}, {"current": "O", "n": 178, "errors": 21, "pairs": [["J1", "P", 9], ["END", "P", 7], ["P", "J1", 3], ["END", "J1", 2]]}, {"current": "J1", "n": 203, "errors": 20, "pairs": [["L", "J2", 8], ["L2", "J2", 7], ["B1", "J2", 1], ["END", "J2", 1], ["J2", "B1", 1], ["J2", "L", 1], ["J2", "P", 1]]}, {"current": "N", "n": 173, "errors": 20, "pairs": [["END", "A", 16], ["A", "END", 1], ["END", "S", 1], ["M", "S", 1], ["S", "A", 1]]}, {"current": "J2", "n": 204, "errors": 13, "pairs": [["N", "B1", 3], ["B1", "L", 2], ["N", "L", 2], ["B1", "J2", 1], ["B1", "N", 1], ["END", "B1", 1], ["L", "J2", 1], ["L", "N", 1], ["N", "J2", 1]]}, {"current": "K2", "n": 29, "errors": 12, "pairs": [["Ci", "L", 6], ["END", "L", 3], ["L", "Ci", 2], ["END", "Ci", 1]]}, {"current": "R", "n": 125, "errors": 12, "pairs": [["O", "J1", 7], ["J1", "O", 2], ["Q", "J1", 2], ["END", "J1", 1]]}, {"current": "B1", "n": 176, "errors": 10, "pairs": [["N", "B2", 4], ["END", "B2", 3], ["Q", "B2", 3]]}, {"current": "START", "n": 91, "errors": 10, "pairs": [["Z", "call", 5], ["call", "Z", 4], ["Ci", "Z", 1]]}, {"current": "Z", "n": 79, "errors": 9, "pairs": [["T", "Ci", 4], ["Ci", "T", 3], ["C", "Ci", 1], ["Ci", "Z", 1]]}, {"current": "P", "n": 89, "errors": 8, "pairs": [["END", "K", 8]]}, {"current": "V", "n": 52, "errors": 8, "pairs": [["O", "J1", 4], ["END", "J1", 3], ["N", "J1", 1]]}, {"current": "E", "n": 117, "errors": 7, "pairs": [["N", "R", 3], ["R", "N", 3], ["END", "N", 1]]}, {"current": "U", "n": 17, "errors": 7, "pairs": [["B1", "J2", 2], ["A", "B1", 1], ["Ci", "B1", 1], ["L", "B1", 1], ["L2", "J2", 1], ["N", "B1", 1]]}, {"current": "call", "n": 58, "errors": 7, "pairs": [["Ci", "Z", 3], ["A", "Z", 1], ["C", "Z", 1], ["Z", "Ci", 1], ["Z", "call", 1]]}, {"current": "Q", "n": 64, "errors": 5, "pairs": [["O", "H", 4], ["H", "O", 1]]}, {"current": "K", "n": 80, "errors": 4, "pairs": [["V", "K2", 2], ["K2", "V", 1], ["N", "V", 1]]}, {"current": "D", "n": 61, "errors": 3, "pairs": [["N", "I", 3]]}, {"current": "H", "n": 119, "errors": 2, "pairs": [["END", "E", 1], ["R", "E", 1]]}, {"current": "I", "n": 56, "errors": 2, "pairs": [["END", "A", 1], ["J1", "A", 1]]}, {"current": "S", "n": 63, "errors": 2, "pairs": [["D", "M", 1], ["END", "M", 1]]}, {"current": "L", "n": 56, "errors": 1, "pairs": [["END", "L", 1]]}, {"current": "M", "n": 62, "errors": 1, "pairs": [["END", "D", 1]]}, {"current": "X", "n": 14, "errors": 1, "pairs": [["Q", "O", 1]]}], "runs": {"1": 272, "2": 45, "3": 3}, "chained": {"errors": 99, "usual": 64, "seen": 27, "unseen": 8, "sequences": [["B2", ["R", "O"], ["Q", "J1"], [17, 17], 8], ["R", ["O", "P"], ["J1", "J1"], [17, 55], 7], ["K", ["K2", "V"], ["V", "K2"], [45, 4], 2], ["START", ["Z", "T"], ["call", "Ci"], [30, 22], 2], ["E", ["N", "END"], ["R", "A"], [24, 11], 1], ["Q", ["O", "J1"], ["H", "P"], [39, 41], 1], ["B2", ["N", "END"], ["Q", "A"], [37, 11], 1], ["U", ["A", "X"], ["B1", "B2"], [7, 7], 1], ["B2", ["R", "Q"], ["Q", "O"], [17, 1], 1], ["J1", ["L2", "L"], ["J2", "B1"], [4, 84], 1], ["K", ["K2", "L"], ["V", "Ci"], [45, 46], 1], ["O", ["J1", "N"], ["P", "B1"], [41, 0], 1], ["J1", ["L", "N"], ["J2", "J2"], [8, 59], 1], ["O", ["J1", "L2"], ["P", "J2"], [41, 4], 1], ["U", ["L", "J2"], ["J2", "L"], [3, 34], 1], ["T", ["Z", "Ci"], ["U", "T"], [1, 77], 1], ["O", ["P", "END"], ["J1", "K"], [55, 12], 1], ["A", ["X", "Q"], ["O", "N"], [7, 12], 1], ["B2", ["Q", "H"], ["N", "O"], [44, 56], 1], ["O", ["K", "V"], ["P", "J1"], [0, 54], 1], ["E", ["R", "O", "P"], ["N", "J1", "J1"], [74, 17, 55], 1], ["O", ["J1", "L"], ["END", "J2"], [41, 8], 1], ["B2", ["R", "END"], ["N", "J1"], [17, 2], 1], ["J1", ["L", "J2"], ["J2", "N"], [8, 34], 1], ["B2", ["R", "O", "J1"], ["N", "J1", "P"], [17, 17, 41], 1], ["call", ["Ci", "C"], ["call", "Z"], [10, 100], 1], ["START", ["call", "Ci"], ["Z", "Z"], [69, 10], 1], ["M", ["D", "N", "END"], ["END", "I", "A"], [96, 3, 11], 1], ["B2", ["Q", "H"], ["R", "O"], [44, 56], 1], ["K", ["K2", "Ci"], ["V", "L"], [45, 25], 1], ["J2", ["N", "END"], ["B1", "A"], [8, 11], 1], ["J2", ["B1", "END"], ["J2", "B2"], [78, 1], 1], ["START", ["Z", "T"], ["C", "Ci"], [30, 22], 1]], "followed": {"neither": 3, "repeated": 10, "heard": 28, "both": 7, "wrong": 3}, "after_wrong": [["START", "Z", "call", "T", "Ci", true, 2], ["U", "A", "B1", "X", "B2", false, 1], ["B2", "R", "Q", "Q", "O", true, 1], ["J1", "L2", "J2", "L", "B1", true, 1], ["U", "L", "J2", "J2", "L", false, 1], ["J1", "L", "J2", "J2", "N", true, 1], ["call", "Ci", "call", "C", "Z", false, 1], ["D", "N", "I", "END", "A", true, 1], ["B2", "Q", "R", "H", "O", true, 1]], "repeated": [["R", "O", "J1", "P", "J1", 78, true, 8], ["J1", "L", "J2", "N", "J2", 26, false, 1], ["START", "call", "Z", "Ci", "Z", 85, true, 1]]}, "frozen": {"groups": [{"kind": "juste après juste", "n": 1981, "decided": 60.0, "displacement": 1.0, "first_is_final": 2}, {"kind": "erreur après juste", "n": 306, "decided": 80.7, "displacement": 1.0, "first_is_final": 4}, {"kind": "juste après erreur", "n": 240, "decided": 78.8, "displacement": 1.01, "first_is_final": 12}, {"kind": "erreur répétée", "n": 10, "decided": 76.5, "displacement": 1.36, "first_is_final": 100}, {"kind": "erreur propagée", "n": 10, "decided": 85.7, "displacement": 1.0, "first_is_final": 10}, {"kind": "autre erreur après erreur", "n": 31, "decided": 78.2, "displacement": 0.93, "first_is_final": 3}], "after_error": {"n": 51, "decided": 78.2, "displacement": 0.96}, "decided_p": 0.8857958799797836, "displacement_p": 0.4632454497757066, "repeated_p": 0.064453125}, "transplant": {"donors": 3, "accuracy": 86.3, "accuracies": {"transplant1": 83.0, "transplant2": 84.5, "zero1": 16.9, "zero2": 46.4}, "groups": [{"kind": "autre erreur après erreur", "n": 30, "transplant1_corrected": 8.9, "transplant1_unchanged": 86.7, "transplant2_corrected": 7.8, "transplant2_unchanged": 88.9}, {"kind": "erreur après juste", "n": 293, "transplant1_corrected": 8.2, "transplant1_unchanged": 85.3, "transplant2_corrected": 5.5, "transplant2_unchanged": 91.2}, {"kind": "erreur propagée", "n": 8, "transplant1_corrected": 25.0, "transplant1_unchanged": 50.0, "transplant2_corrected": 16.7, "transplant2_unchanged": 83.3}, {"kind": "erreur répétée", "n": 9, "transplant1_corrected": 14.8, "transplant1_unchanged": 85.2, "transplant2_corrected": 0.0, "transplant2_unchanged": 100.0}, {"kind": "juste après erreur", "n": 230, "transplant1_broken": 5.4, "transplant1_unchanged": 94.6, "transplant2_broken": 1.0, "transplant2_unchanged": 99.0}, {"kind": "juste après juste", "n": 1916, "transplant1_broken": 5.3, "transplant1_unchanged": 94.7, "transplant2_broken": 3.3, "transplant2_unchanged": 96.7}]}}, CLASSES = ["A", "B1", "B2", "C", "Ci", "D", "E", "H", "I", "J1", "J2", "K", "K2", "L", "L2", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "X", "Z", "call", "END"], COLORS = {"A": "#1f77b4", "B1": "#aec7e8", "B2": "#ff7f0e", "C": "#ffbb78", "Ci": "#2ca02c", "D": "#98df8a", "E": "#d62728", "H": "#ff9896", "I": "#9467bd", "J1": "#c5b0d5", "J2": "#8c564b", "K": "#c49c94", "K2": "#e377c2", "L": "#f7b6d2", "L2": "#bcbd22", "M": "#dbdb8d", "N": "#17becf", "O": "#9edae5", "P": "#1b9e77", "Q": "#d95f02", "R": "#7570b3", "S": "#e7298a", "T": "#66a61e", "U": "#e6ab02", "V": "#a6761d", "X": "#393b79", "Z": "#637939", "call": "#843c39", "END": "#000000"}, VERSION = 1796552370;
 window.SONG_DATA = {};
 const DIR = 'readout_le_long_du_chant/';
 const fr = (v, d = 1) => v.toFixed(d).replace('.', ',');
@@ -92,7 +190,7 @@ async function show(k) {
     xaxis2: {anchor: 'y2', range: [0, d.duration], title: {text: 'temps dans le chant (s)'}, showgrid: false, zeroline: false},
     yaxis: {anchor: 'x', domain: [0.5, 1], range: [d.range[0] - pad, d.range[1] + pad], title: {text: 'sortie du readout'}, gridcolor: grid, zeroline: false},
     yaxis2: {anchor: 'x2', domain: [0, 0.46], range: [0, 10000], title: {text: 'Hz'}, showgrid: false, zeroline: false},
-    images: [{source: `${DIR}${k}.webp?v=${VERSION}`, xref: 'x2', yref: 'y2', x: 0, y: d.image_hz, sizex: d.duration, sizey: d.image_hz, sizing: 'stretch', layer: 'below'}],
+    images: [{source: d.spectrogram, xref: 'x2', yref: 'y2', x: 0, y: d.image_hz, sizex: d.duration, sizey: d.image_hz, sizing: 'stretch', layer: 'below'}],
     shapes, annotations, legend: {font: {size: 11}, itemclick: 'toggle', itemdoubleclick: 'toggleothers', tracegroupgap: 0}, showlegend: true};
   traces.push({x: [0, d.duration], y: [0, 0], xaxis: 'x2', yaxis: 'y2', mode: 'markers', marker: {opacity: 0}, hoverinfo: 'skip', showlegend: false});
   await Plotly.react(div, traces, layout, {displaylogo: false, responsive: true, modeBarButtonsToRemove: ['select2d', 'lasso2d']});
@@ -122,6 +220,124 @@ div.addEventListener('click', event => {  // a click in the figure: the song fro
 })();
 select.onchange = () => show(+select.value);
 show(0);
+
+// ---- the errors over all the test songs
+const S = STATISTICS, shade = label => label === 'END' || label === 'START' ? css('--muted') : COLORS[label];
+// (dark text on the light colors: relative luminance of the color of the class)
+const light = hex => [1, 3, 5].reduce((sum, i, k) => sum + [0.2126, 0.7152, 0.0722][k] * (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2, 0) > 0.45;
+const chip = label => `<span class="chip" style="background:${shade(label)};color:${light(shade(label)) ? '#0b0b0b' : '#fff'}">${label === 'START' ? 'début' : label}</span>`;
+const percent = (a, b, d = 0) => fr(100 * a / b, d) + ' %';
+{
+  document.getElementById('classes-text').innerHTML = `Sur les ${S.points} points de prédiction des ${MODEL.test_songs} chants de test, le modèle se trompe ${S.errors} fois (${percent(S.errors, S.points, 1)}).`;
+  // the classes found less than 9 times out of 10: found part, then the phrases predicted in their place
+  const weak = S.classes.filter(c => c.recall < 90), labelInk = label => light(shade(label)) ? '#0b0b0b' : '#fff';
+  // (a header over the column of the classes)
+  document.getElementById('recall').innerHTML = `<div class="branch" style="margin-bottom:2px"><div style="white-space:nowrap;font-size:12px;color:var(--muted)">classe à prédire</div><div></div><div></div></div>` + weak.map(c => {
+    const found = Math.round(c.recall * c.n / 100), shown = c.misses.filter(([, n]) => n >= 2), others = c.n - found - shown.reduce((sum, [, n]) => sum + n, 0);
+    return `<div class="branch"><div class="rate">${chip(c.label)}</div><div><div class="bars">` +
+      (found ? `<div style="flex:${found}" title="${c.label} trouvée ${found} fois"><span style="background:${shade(c.label)};color:${labelInk(c.label)}">trouvée</span></div>` : '') +
+      shown.map(([guess, n]) => `<div style="flex:${n}" title="${guess} prédite à la place de ${c.label} : ${n} fois"><span class="wrong" style="background:${shade(guess)};color:${labelInk(guess)}">→ ${guess}</span></div>`).join('') +
+      (others ? `<div style="flex:${others}" title="autres phrases prédites à sa place : ${others} fois"><span style="background:var(--grid)"></span></div>` : '') +
+      `</div><div class="bars counts">` + [...(found ? [found] : []), ...shown.map(([, n]) => n), ...(others ? [others] : [])].map(n => `<div style="flex:${n}">${n}</div>`).join('') +
+      `</div></div><div class="rate">${found} trouvées sur ${c.n} (${fr(c.recall, 0)} %)</div></div>`;
+  }).join('');
+  document.getElementById('recall-rest').textContent = `Les ${S.classes.length - weak.length} autres classes sont trouvées dans 90 % des cas ou plus.`;
+  document.getElementById('classes-table').innerHTML = '<tr><th class="l">classe</th><th>occurrences</th><th>rappel (%)</th><th>prédictions</th><th>précision (%)</th><th class="l">prédite à sa place</th></tr>' +
+    S.classes.map(c => `<tr><td class="l">${chip(c.label)}</td><td>${c.n}</td><td>${fr(c.recall, 1)}</td><td>${c.predicted}</td><td>${c.precision === null ? '' : fr(c.precision, 1)}</td><td class="l">${c.confusion ? `${chip(c.confusion[0])} ${c.confusion[1]} fois` : ''}</td></tr>`).join('');
+
+  const parts = [['usual', 'le successeur le plus fréquent de la dernière phrase', css('--ink2')], ['seen', 'un autre successeur entendu à l\'entraînement', css('--muted')], ['unseen', 'une suite jamais entendue', css('--bad')]];
+  document.getElementById('nature-text').innerHTML = `Sur les ${S.isolated} erreurs isolées, ${S.usual} (${percent(S.usual, S.isolated)}) prédisent le successeur le plus fréquent de la phrase entendue en dernier, et ${S.seen} (${percent(S.seen, S.isolated)}) un autre successeur entendu dans les chants d'entraînement. ` +
+    `Seules ${S.unseen} (${percent(S.unseen, S.isolated)}) sont des suites jamais entendues. Le modèle se trompe donc surtout quand le canari ne chante pas sa suite habituelle. Le successeur le plus fréquent est la vraie phrase suivante à ${fr(S.found_by_usual, 1)} % des points, contre ${percent(S.points - S.errors, S.points, 1)} pour le modèle.`;
+  document.getElementById('nature').innerHTML = parts.map(([key, name, shade]) => `<div style="flex:${S[key]};background:${shade}" title="${name} : ${S[key]} erreurs"></div>`).join('');
+  document.getElementById('nature-key').innerHTML = parts.map(([key, name, shade]) => `<span><i style="background:${shade}"></i>${name} : ${S[key]} (${percent(S[key], S.isolated)})</span>`).join('');
+  // the errors after each phrase heard last: one bar of all the errors, then one bar per phrase, a segment per confusion
+  const inkOf = label => light(shade(label)) ? '#0b0b0b' : '#fff', name = label => label === 'START' ? 'début' : label, shown = S.contexts.slice(0, 8), rest = S.isolated - shown.reduce((sum, c) => sum + c.errors, 0);
+  const first = S.contexts[0], most = first.errors;
+  document.getElementById('contexts-text').innerHTML = `${shown.length} phrases sur ${S.contexts.length} précèdent ${percent(S.isolated - rest, S.isolated)} des erreurs isolées. La première est ${chip(first.current)} : ${first.errors} erreurs isolées sur les ${first.n} points qui la suivent (${percent(first.errors, first.n)}), soit ${percent(first.errors, S.isolated)} des erreurs isolées. La barre répartit les ${S.isolated} erreurs isolées selon la phrase entendue en dernier.`;
+  document.getElementById('contexts').innerHTML = shown.map(c => `<div style="flex:${c.errors}" title="après ${name(c.current)} : ${c.errors} erreurs"><span style="background:${shade(c.current)};color:${inkOf(c.current)}">${name(c.current)}</span></div>`).join('') +
+    `<div style="flex:${rest}" title="après les ${S.contexts.length - shown.length} autres phrases : ${rest} erreurs"><span style="background:var(--grid);color:var(--ink2)">${S.contexts.length - shown.length} autres phrases</span></div>`;
+  document.getElementById('contexts-counts').innerHTML = [...shown.map(c => c.errors), rest].map(n => `<div style="flex:${n}">${n}</div>`).join('');
+  document.getElementById('branches').innerHTML = shown.map(c => {
+    const pairs = c.pairs.filter(([, , n]) => n >= 6), others = c.errors - pairs.reduce((sum, [, , n]) => sum + n, 0), width = `width:${100 * c.errors / most}%`;
+    return `<div class="branch"><div class="rate">après ${chip(c.current)}</div><div><div class="bars" style="${width}">` +
+      pairs.map(([truth, predicted, n]) => `<div style="flex:${n}" title="après ${name(c.current)}, ${truth} chantée et ${predicted} prédite : ${n} erreurs"><span style="background:${shade(truth)};color:${inkOf(truth)}">${truth}</span><span class="wrong" style="background:${shade(predicted)};color:${inkOf(predicted)}">→ ${predicted}</span></div>`).join('') +
+      (others ? `<div style="flex:${others}" title="autres confusions après ${name(c.current)} : ${others} erreurs"><span style="background:var(--grid)"></span></div>` : '') +
+      // (under the predicted half of each confusion: a hint that the model predicted it wrongly)
+      `</div><div class="bars hints" style="${width}">` + pairs.map(([, , n]) => `<div style="flex:${n}"><span></span><span>prédite</span></div>`).join('') + (others ? `<div style="flex:${others}"></div>` : '') +
+      `</div><div class="bars counts" style="${width}">` + [...pairs.map(([, , n]) => n), ...(others ? [others] : [])].map(n => `<div style="flex:${n}">${n}</div>`).join('') +
+      `</div></div><div class="rate" title="${c.n} prédictions faites juste après ${name(c.current)}, dont ${c.errors} erreurs isolées">${c.errors} erreurs isolées sur ${c.n} prédictions (${percent(c.errors, c.n)})</div></div>`;
+  }).join('');
+
+  // the runs of two or three errors: their most frequent sequences, their errors by kind, and the error after an error
+  const C = S.chained, runs = C.sequences.reduce((sum, q) => sum + q[4], 0), repeated = C.sequences.filter(q => q[4] >= 2), triples = C.sequences.filter(q => q[4] < 2 && q[1].length >= 3), top = C.sequences.slice(0, 2), topRuns = top.reduce((sum, q) => sum + q[4], 0);
+  const F = {repeated: 0, wrong: 0, both: 0, heard: 0, neither: 0, ...C.followed}, seconds = F.repeated + F.wrong + F.both + F.heard + F.neither, onWrong = F.wrong + F.both;
+  document.getElementById('chained-title').textContent = `Après une erreur, ${F.repeated + onWrong} erreurs sur ${seconds} sont répétées ou propagées`;
+  document.getElementById('sequences-title').textContent = `${top.length === 2 ? 'Deux enchaînements' : 'Un enchaînement'} font ${percent(topRuns, runs)} des suites de deux ou trois erreurs`;
+  document.getElementById('sequences-text').innerHTML = `Les ${runs} suites de deux ou trois erreurs comptent ${C.errors} erreurs. Les lignes montrent les ${repeated.length} enchaînements vus au moins deux fois, puis les ${triples.length} suites de trois erreurs, vues une fois chacune. Chaque ligne donne la phrase entendue avant la suite d'erreurs, puis les phrases que le canari chante, avec sous chacune la part des fois où elle suit la phrase précédente dans les chants d'entraînement, et en dessous les phrases que le modèle prédit à tort (encadrées en rouge).`;
+  document.getElementById('chained-text').innerHTML = `Sur les ${C.errors} erreurs des suites de deux ou trois erreurs, ${seconds} suivent une autre erreur. ` +
+    `Avant chacune de ces ${seconds} erreurs, le modèle a entendu la vraie phrase, mais il venait de prédire une autre phrase. S'il enchaînait sur sa propre prédiction, il prédirait une suite de cette phrase prédite à tort. On appelle <b>erreur répétée</b> une erreur qui prédit à nouveau la phrase prédite à tort juste avant, et <b>erreur propagée</b> une erreur qui prédit une suite de cette phrase.`;
+  const otherTwos = C.sequences.filter(q => q[4] < 2 && q[1].length === 2), otherTwoRuns = otherTwos.reduce((sum, q) => sum + q[4], 0);
+  const sequenceRow = ([first, sung, guessed, shares, count]) =>
+    `<div class="seq"><div>après ${chip(first)}</div><table><tr><td class="l">chantée</td>${sung.map((label, k) => `<td>${chip(label)}<small>${shares[k]} %</small></td>`).join('')}</tr>` +
+    `<tr><td class="l">prédite</td>${guessed.map(label => `<td>${chip(label).replace('class="chip"', 'class="chip wrong"')}</td>`).join('')}</tr></table><div>${count} fois</div></div>`;
+  document.getElementById('sequences').innerHTML = repeated.map(sequenceRow).join('') +
+    `<p class="seq-gap">Les ${otherTwoRuns} autres suites de deux erreurs sont toutes différentes, vues une fois chacune. Viennent ensuite les ${triples.length} suites de trois erreurs.</p>` +
+    `<div class="seqgrid">${triples.map(sequenceRow).join('')}</div>`;  // (the runs of three errors side by side)
+  document.getElementById('chained-nature-text').innerHTML = `Comme les erreurs isolées, les ${C.errors} erreurs de ces suites prédisent surtout la suite la plus fréquente de la phrase entendue : ${C.usual} fois (${percent(C.usual, C.errors)}), contre ${C.seen} fois une autre suite entendue et ${C.unseen} fois une suite jamais entendue.`;
+  // (the widths of the bars of the runs in proportion to that of the isolated errors)
+  document.getElementById('chained-nature').style.width = `calc(min(100%, 760px) * ${C.errors / S.isolated})`;
+  document.getElementById('chained-nature').innerHTML = parts.map(([key, name, shade]) => `<div style="flex:${C[key]};background:${shade}" title="${name} : ${C[key]} erreurs"></div>`).join('');
+  document.getElementById('chained-key').innerHTML = parts.map(([key, name, shade]) => `<span><i style="background:${shade}"></i>${name} : ${C[key]} (${percent(C[key], C.errors)})</span>`).join('');
+  const follow = [['repeated', 'répétée, la même phrase prédite à tort', '#d98a2b'], ['wrong', 'propagée, suit seulement la phrase prédite à tort', css('--bad')], ['both', 'propagée, suit aussi la phrase entendue', css('--bad') + '73'],
+    ['heard', 'non propagée, suit seulement la phrase entendue', css('--ink2')], ['neither', 'non propagée, ne suit aucune des deux', css('--muted')]];
+  document.getElementById('followed-bar').style.width = `calc(min(100%, 760px) * ${seconds / S.isolated})`;
+  document.getElementById('followed-bar').innerHTML = follow.map(([key, name, shade]) => `<div style="flex:${F[key]};background:${shade}" title="${name} : ${F[key]}"></div>`).join('');
+  document.getElementById('followed-key').innerHTML = follow.map(([key, name, shade]) => `<span><i style="background:${shade}"></i>${name} : ${F[key]} (${percent(F[key], seconds)})</span>`).join('');
+  document.getElementById('followed-text').innerHTML = `<b>${F.repeated} erreurs sur ${seconds} (${percent(F.repeated, seconds)}) sont répétées et ${onWrong} (${percent(onWrong, seconds)}) sont propagées.</b>`;
+  const order2 = C.repeated.filter(r => r[6]).reduce((sum, r) => sum + r[7], 0), top2 = C.repeated[0];
+  document.getElementById('followed-detail').innerHTML = `Dans ${order2} des ${F.repeated} erreurs répétées, la phrase répétée est la suite la plus fréquente des deux dernières phrases entendues` +
+    (top2 ? ` : par exemple, après ${chip(top2[0])} puis ${chip(top2[1])}, le canari chante ${chip(top2[4])} dans ${top2[5]} % des cas à l'entraînement. ` : '. ') +
+    `Ces erreurs suivent donc le contexte des deux dernières phrases, et pas seulement la phrase prédite à tort. ` +
+    `Dans ${F.both} de ces ${onWrong} erreurs propagées, la phrase prédite suit aussi la phrase réellement entendue : seules ${F.wrong} (${percent(F.wrong, seconds)}) ne s'expliquent que par la phrase prédite à tort. ` +
+    `Dans ${F.heard} cas, la phrase prédite suit seulement la phrase entendue : le modèle repart en général de ce qu'il entend.`;
+  const wrongChip = label => chip(label).replace('class="chip"', 'class="chip wrong"');
+  document.getElementById('repeated').innerHTML = C.repeated.map(([before, t1, p1, t2, p2, share, mostFrequent, count]) =>
+    `<div class="seq"><div>après ${chip(before)}</div><table><tr><td class="l">chantée</td><td>${chip(t1)}</td><td>${chip(t2)}</td></tr>` +
+    `<tr><td class="l">prédite</td><td>${wrongChip(p1)}</td><td>${wrongChip(p2)}</td></tr></table>` +
+    `<div>${count} fois<small>${p2} après ${before === 'START' ? 'le début' : before} puis ${t1} : ${share} %${mostFrequent ? ', la suite la plus fréquente' : ''}</small></div></div>`).join('');
+  document.getElementById('after-wrong').innerHTML = [...C.after_wrong].sort((a, b) => a[5] - b[5] || b[6] - a[6]).map(([before, t1, p1, t2, p2, alsoHeard, count]) =>
+    `<div class="seq"><div>après ${chip(before)}</div><table><tr><td class="l">chantée</td><td>${chip(t1)}</td><td>${chip(t2)}</td></tr>` +
+    `<tr><td class="l">prédite</td><td>${wrongChip(p1)}</td><td>${wrongChip(p2)}</td></tr></table>` +
+    `<div>${count} fois<small>${p2} suit ${p1}${alsoHeard ? ` et ${t1}` : ` mais pas ${t1}`}</small></div></div>`).join('');
+  // the tests of a frozen state after an error: one bar per group of points
+  const Z = S.frozen, isAfterError = kind => ['erreur répétée', 'erreur propagée', 'autre erreur après erreur'].includes(kind), pv = v => v < 0.001 ? 'p < 0,001' : 'p = ' + fr(v, v < 0.01 ? 3 : 2);
+  const frozenRows = (key, max, value, mark) => Z.groups.map(g => `<span>${g.kind} (${g.n})</span><div class="track"><div style="width:${100 * Math.min(g[key], max) / max}%;background:${isAfterError(g.kind) ? 'var(--bad)' : 'var(--muted)'}"></div>` +
+    (mark === undefined ? '' : `<i style="left:${100 * mark / max}%"></i>`) + `</div><span class="v">${value(g[key])}</span>`).join('');
+  document.getElementById('frozen-text').innerHTML = `Une hypothèse explique les erreurs répétées et propagées : après une erreur, le réservoir resterait dans un état qui impose sa sortie au readout, et il n'en sortirait pas en entendant la phrase suivante. ` +
+    `Trois tests portent sur les phrases entendues avant les points de prédiction des chants de test. Dans les deux premiers, les barres rouges sont les erreurs qui suivent une erreur.`;
+  document.getElementById('frozen-decided').innerHTML = frozenRows('decided', 100, v => fr(v, 0) + ' %');
+  const repeatedGroup = Z.groups.find(g => g.kind === 'erreur répétée'), rightGroup = Z.groups.find(g => g.kind === 'juste après juste'), errorGroup = Z.groups.find(g => g.kind === 'erreur après juste');
+  document.getElementById('frozen-decided-text').innerHTML = `Les ${Z.after_error.n} erreurs qui suivent une erreur se décident à ${fr(Z.after_error.decided, 0)} % de la phrase, comme les erreurs qui suivent une prédiction juste (${fr(errorGroup.decided, 0)} %, test de Mann-Whitney, ${pv(Z.decided_p)}). ` +
+    `Les prédictions justes se décident plus tôt (${fr(rightGroup.decided, 0)} %). Les erreurs répétées partent bien de la phrase prédite juste avant : c'est la sortie la plus haute à la première trame dans ${repeatedGroup.first_is_final} % des cas. Mais elles la quittent pendant la phrase et n'y reviennent qu'à ${fr(repeatedGroup.decided, 0)} % de la phrase.`;
+  document.getElementById('frozen-displacement').innerHTML = frozenRows('displacement', 1.6, v => fr(v, 2), 1);
+  document.getElementById('frozen-displacement-text').innerHTML = `Les erreurs qui suivent une erreur déplacent l'état comme les autres (${fr(Z.after_error.displacement, 2)} contre ${fr(errorGroup.displacement, 2)}, ${pv(Z.displacement_p)}). ` +
+    `Les erreurs répétées le déplacent même plus que d'habitude (${fr(repeatedGroup.displacement, 2)}, test de Wilcoxon contre 1, ${pv(Z.repeated_p)}) : l'état n'est pas figé, le modèle suit le contexte des deux dernières phrases.`;
+  // test 3: the errors corrected when the history of the song is replaced by that of a train song
+  const T = S.transplant, errorKinds = ['erreur après juste', 'autre erreur après erreur', 'erreur répétée', 'erreur propagée'];
+  const tg = kind => T.groups.find(g => g.kind === kind) || {n: 0};
+  document.getElementById('transplant-text').innerHTML = `Le troisième test change l'histoire que le réservoir a entendue. Pour chaque point, il remplace le début du chant par celui d'un chant d'entraînement, jusqu'à une occurrence de la même phrase, puis il garde la fin du chant de test. ` +
+    `${T.donors} chants donneurs sont tirés au hasard par point. Si l'état hérité de l'histoire causait les erreurs après une erreur, cette greffe les corrigerait plus que les autres erreurs. ` +
+    `La greffe garde l'exactitude proche de l'originale (${fr(T.accuracies.transplant1, 1)} % et ${fr(T.accuracies.transplant2, 1)} %, contre ${fr(T.accuracy, 1)} %). Une remise à zéro de l'état ne sert pas : l'exactitude tombe alors à ${fr(T.accuracies.zero1, 0)} % et ${fr(T.accuracies.zero2, 0)} %, car le readout n'a jamais vu d'état sans histoire. Les barres donnent la part des erreurs corrigées par la greffe.`;
+  document.getElementById('transplant').innerHTML = errorKinds.flatMap(kind => [['transplant1', '#257de0'], ['transplant2', '#f47230']].map(([key, shade], i) => {
+    const v = tg(kind)[key + '_corrected'] ?? 0;
+    return `<span>${i ? '' : `${kind} (${tg(kind).n})`}</span><div class="track"><div style="width:${100 * v / 30}%;background:${shade}"></div></div><span class="v">${fr(v, 1)} %</span>`;
+  })).join('');
+  const rep = tg('erreur répétée'), prop = tg('erreur propagée'), iso = tg('erreur après juste');
+  document.getElementById('transplant-detail').innerHTML = `Quand la greffe garde les deux dernières phrases, les erreurs répétées restent les mêmes dans ${fr(rep.transplant2_unchanged ?? 0, 0)} % des cas : elles viennent de ces deux phrases, pas d'un état hérité de plus loin. ` +
+    `Les erreurs propagées sont un peu plus corrigées (${fr(prop.transplant1_corrected ?? 0, 0)} % et ${fr(prop.transplant2_corrected ?? 0, 0)} %, contre ${fr(iso.transplant1_corrected ?? 0, 0)} % et ${fr(iso.transplant2_corrected ?? 0, 0)} % pour les erreurs isolées), mais sur ${prop.n} points seulement. ` +
+    `Côté prédictions justes, la greffe en casse ${fr(tg('juste après juste').transplant1_broken ?? 0, 0)} % et ${fr(tg('juste après juste').transplant2_broken ?? 0, 0)} %.`;
+  document.getElementById('runs').innerHTML = '<tr><th>erreurs de suite</th><th>fois</th></tr>' + Object.entries(S.runs).map(([length, n]) => `<tr><td>${length}</td><td>${n}</td></tr>`).join('');
+}
 </script>
 </body>
 </html>

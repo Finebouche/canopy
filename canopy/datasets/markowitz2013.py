@@ -15,6 +15,8 @@ TRASH for -1, ignored as the noises of marron1). The phrases are kept as annotat
     those of this audio (4 recordings of bird 1, up to 10 s beyond, some phrases starting after the end);
   - an end beyond the recording by less is cut at its end (about 1 ms: the last phrase of most recordings);
   - a phrase without duration is removed (2 of bird 2).
+The corrections of the journal canopy/datasets/corrections/markowitz<n>.csv are then written into these annotations
+(canopy.datasets.annotation_corrections).
 
 Usage: python -m canopy.datasets.markowitz2013
 """
@@ -25,6 +27,7 @@ import pandas as pd
 import scipy.io
 import soundfile as sf
 
+from canopy.datasets.annotation_corrections import apply_corrections
 from canopy.datasets.songs import DATASETS_DIR
 
 SOURCE = DATASETS_DIR / "markowitz2013"
@@ -72,5 +75,7 @@ def convert(bird):
 if __name__ == "__main__":
     for bird in BIRDS:
         recordings, left_out, written, removed = convert(bird)
+        applied, _, missing = apply_corrections(dataset_name(bird))
         print(f"{dataset_name(bird)}: {recordings} recordings ({len(left_out)} left out: {', '.join(left_out) or '-'}), "
-              f"{written} phrases ({removed} without duration removed) in {DATASETS_DIR / dataset_name(bird)}")
+              f"{written} phrases ({removed} without duration removed) in {DATASETS_DIR / dataset_name(bird)}, "
+              f"{applied} corrections applied" + (f", {len(missing)} not found: {missing}" if missing else ""))

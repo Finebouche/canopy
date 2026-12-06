@@ -121,16 +121,17 @@ def longest_phrase(songs, train_songs, frame):
     return max(int(end / frame) + 1 - int(start / frame) for w in train_songs for start, end, _ in songs[w]["phrases"])
 
 
-def _worker(study, name, make_objective, model, size, worker_index):
-    optuna_study = optuna.load_study(study_name=name, storage=storage(studies_database(study)),
-                                     sampler=TPESampler(constant_liar=True, seed=worker_index))
+def _worker(study, name, make_objective, make_sampler, model, size, worker_index):
+    sampler = make_sampler(worker_index) if make_sampler else TPESampler(constant_liar=True, seed=worker_index)
+    optuna_study = optuna.load_study(study_name=name, storage=storage(studies_database(study)), sampler=sampler)
     optuna_study.optimize(make_objective(model, size), gc_after_trial=True, catch=(Exception,),
                           callbacks=[MaxTrialsCallback(N_TRIALS, states=(TrialState.COMPLETE,)), stop_after_failures()])
 
 
-def run_study(study, model, size, make_objective):
+def run_study(study, model, size, make_objective, make_sampler=None):
     """Optimizes the Optuna study of the model and size of the study (N_TRIALS complete trials, WORKERS processes),
-    resumed where it stopped; make_objective(model, size): the objective of a worker (its data loaded in the worker).
+    resumed where it stopped; make_objective(model, size): the objective of a worker (its data loaded in the worker);
+    make_sampler(worker_index): the Optuna sampler of a worker (default: TPE with the constant liar, seed worker_index).
     In a job (CANOPY_JOB_STUDIES_DIR), it starts from the Optuna study of the database of the dataset if it is there and
     not in the database of the job."""
     if DATASET_NAME != "marron1" and study not in DATASET_STUDIES:
@@ -148,7 +149,8 @@ def run_study(study, model, size, make_objective):
     done = completed(optuna_study)
     print(f"{name}: {done} / {N_TRIALS} trials done, {WORKERS} workers, {studies}", flush=True)
     if done < N_TRIALS:
-        Parallel(n_jobs=WORKERS)(delayed(_worker)(study, name, make_objective, model, size, i) for i in range(WORKERS))
+        Parallel(n_jobs=WORKERS)(delayed(_worker)(study, name, make_objective, make_sampler, model, size, i)
+                                 for i in range(WORKERS))
     best = optuna.load_study(study_name=name, storage=storage(studies)).best_trial
     print(f"best trial {best.number}: {best.value:.4f}, {best.user_attrs}, {best.params}")
     return best

@@ -11,19 +11,49 @@ test songs spread from the lowest to the highest accuracy at their prediction po
 each one, the output of each class at every frame of the song (the reservoir run on the whole song), the phrase
 predicted at each prediction point (the highest output) against the true next phrase, and the annotated phrases.
 
+Below the songs, the errors of the model at the prediction points of all the test songs: for each class of next
+phrase, the share found (recall), the share of right predictions among its predictions (precision), the class
+predicted most often in its place, and the share of its occurrences where it is the most frequent successor of the
+phrase heard last in the train songs (what the phrase heard last gives alone, START before the first phrase); the wrong
+isolated predictions (a right prediction before and after them) that are this most frequent successor, another successor
+seen in the train songs, or a successor never seen; the isolated errors after each phrase heard last, by true and
+predicted next phrase; the lengths of the runs of errors in a row in a song; and the runs of two errors or more: their
+errors by kind (as the isolated ones), their sequences (the phrase heard before the run, the phrases sung and predicted,
+with the share of each phrase sung after the one before it in the train songs), and, for each error after another one,
+whether it predicts a successor (seen in the train songs) of the phrase predicted wrongly before, of the phrase really
+heard, of both or of neither, with the pairs of errors where it follows the phrase predicted wrongly (the propagated
+errors); the errors that predict again the phrase predicted wrongly just before (the repeated errors) are counted apart,
+with the share of this phrase after the last two phrases heard in the train songs (order 2). Last, two tests of the
+hypothesis that after an error the reservoir stays in a state that imposes its readout, at each prediction point after
+the first one, on the frames of the phrase heard (from its first frame to the point): the share of the phrase after which
+the highest output is the final prediction until the point (decided early: an imposed choice), and the distance between
+the states at the first and the last frame of the phrase, divided by its median for the same phrase heard (a frozen
+state: below 1); by group of points (the previous and the current prediction right or wrong, an error after an error
+repeated, propagated or other), with Mann-Whitney tests between the errors after an error and those after a right
+prediction, and a Wilcoxon test of the repeated errors against 1. A third test replaces the history of the song: the
+reservoir runs on a train song up to the start of an occurrence of the same phrase, then on the test song from this phrase
+to the point, keeping the last phrase heard (transplant 1) or the last two (transplant 2), with DONORS train songs drawn
+at random per point; by group, the share of the errors that it corrects and of the right predictions that it breaks (a
+reset to a zero state instead, whose accuracy is given, leaves the readout states it has never seen). The transplants
+run the reservoir again on whole songs, several minutes.
+
 Written in visualisations/résultats/readout_le_long_du_chant/: <k>.js (the outputs of the song k, read by the page
-with a script tag: the page works opened as a file), <k>.webp (its spectrogram, 0 to MAX_HZ Hz, dB relative to its
-maximum, DB_RANGE dB shown) and <k>.ogg (its audio, RATE Hz). The studies (outputs/next_phrase/hpo/marron1_db.sqlite3,
+with a script tag: the page works opened as a file), with its spectrogram (0 to MAX_HZ Hz, dB relative to its maximum,
+DB_RANGE dB shown, a WebP image as a data URI: some browsers do not load the images of a page opened as a file), and
+<k>.ogg (its audio, RATE Hz). The studies (outputs/next_phrase/hpo/marron1_db.sqlite3,
 not tracked) and the recordings of marron1 must be on this machine.
 
 Run from the root of canopy (about a minute, the reservoir and the readout are trained):
     PYTHONPATH=$PWD python visualisations/outils/make_readout_chant.py
 """
+import base64
 import contextlib
 import io
 import json
 import os
+import re
 import time
+from collections import Counter
 from pathlib import Path
 
 VARIANT = "next_phrase_calls_leak"  # (the 13 MFCC, the calls are phrases too, leak rate of each reservoir in the search)
@@ -37,15 +67,17 @@ import numpy as np
 import pandas as pd
 import soundfile as sf
 from scipy.signal import resample_poly
+from scipy.stats import mannwhitneyu, wilcoxon
 
 from canopy.common import phrase_colors, pretrain_phrases
 from canopy.datasets.songs import download_canary_if_needed
-from canopy.models.reservoirs import build, state_chunks
+from canopy.models.reservoirs import build, state_chunks, states
 from canopy.settings import PREFIXES, outputs_dir
 from canopy.studies.common import conditions
 from canopy.studies.next_phrase.study import choose_ridge
 from canopy.studies.next_phrase.task import END, fit_readout, load_task_dataset, point_states
 
+DONORS = 3  # (train songs whose history replaces that of the test song, per prediction point: test 3)
 MODEL, SIZE, SEED, NB_SONGS = "var_hag+random_ei", 1000, 0, 12
 N_FFT, HOP, MAX_HZ, DB_RANGE, RATE = 1024, 256, 10000, 80, 22050
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,12 +105,174 @@ reservoirs = build(MODEL, params, SIZE, pretrain_phrases(songs, train_songs, fra
 readout = fit_readout(point_states(reservoirs, songs, train_songs), songs, train_songs, classes, ridge)
 Wout = np.vstack([readout.Wout, readout.bias[None]])
 test_states = point_states(reservoirs, songs, test_songs)
-accuracy = {}
+accuracy, rows = {}, []
 for wave in test_songs:
     predicted, kept = classes[(test_states[wave] @ Wout[:-1] + Wout[-1]).argmax(axis=1)], songs[wave]["points"] >= 0
     accuracy[wave] = float(np.mean(predicted[kept] == songs[wave]["next"][kept]))
+    # (the phrase heard last at a point: the true next phrase of the point before, START at the first point)
+    rows += [dict(song=wave, current=str(current), true=str(true), predicted=str(guess))
+             for current, true, guess, keep in zip(["START", *songs[wave]["next"]], songs[wave]["next"], predicted, kept) if keep]
 ranked = sorted(accuracy, key=accuracy.get)
 shown = [ranked[i] for i in np.linspace(0, len(ranked) - 1, NB_SONGS).round().astype(int)]
+
+# ---- the errors at the prediction points of all the test songs
+successors = {}  # {phrase heard last: Counter of the next phrases} in the train songs
+for wave in train_songs:
+    labels = ["START", *map(str, songs[wave]["next"])]
+    for current, following in zip(labels[:-1], labels[1:]):
+        successors.setdefault(current, Counter())[following] += 1
+usual = {current: counts.most_common(1)[0][0] for current, counts in successors.items()}  # (the most frequent successor)
+successors2 = {}  # {last two phrases heard: Counter of the next phrases} in the train songs (order 2)
+for wave in train_songs:
+    labels = ["START", "START", *map(str, songs[wave]["next"])]
+    for first, second, following in zip(labels[:-2], labels[1:-1], labels[2:]):
+        successors2.setdefault((first, second), Counter())[following] += 1
+points = pd.DataFrame(rows)
+points["correct"] = points.predicted == points.true
+points["usual"] = points.current.map(usual)
+errors = points[~points.correct]
+per_class = []
+for label in map(str, classes):
+    truly, guessed = points[points.true == label], points[points.predicted == label]
+    if len(truly):
+        missed = truly[~truly.correct].predicted.value_counts()
+        per_class.append(dict(label=label, n=len(truly), recall=round(100 * truly.correct.mean(), 1), predicted=len(guessed),
+                              precision=round(100 * guessed.correct.mean(), 1) if len(guessed) else None,
+                              expected=round(100 * (truly.usual == label).mean(), 1),
+                              confusion=[missed.index[0], int(missed.iloc[0])] if len(missed) else None,
+                              misses=[[guess, int(count)] for guess, count in missed.items()]))  # (the phrases predicted in its place)
+# the isolated errors (a right prediction or the edge of the song before and after them): the errors analysed by kind and
+# by phrase heard last
+before, after = (points.groupby("song").correct.shift(shift) != False for shift in (1, -1))
+isolated = errors[(before & after)[~points.correct]]
+seen = np.array([guess in successors.get(current, ()) for current, guess in zip(isolated.current, isolated.predicted)])
+runs = Counter()  # (lengths of the runs of errors in a song)
+for _, correct in points.groupby("song").correct:
+    runs.update(len(run) for run in "".join(" x"[not c] for c in correct).split())
+# the runs of two errors or more: their errors, their sequences, and the error after each error
+chained = errors[~(before & after)[~points.correct]]
+chained_seen = np.array([guess in successors.get(current, ()) for current, guess in zip(chained.current, chained.predicted)])
+sequences, followed, after_wrong, repeated = Counter(), Counter(), Counter(), Counter()
+for _, song in points.groupby("song"):
+    for start, end in ((m.start(), m.end()) for m in re.finditer("x{2,}", "".join(" x"[not c] for c in song.correct))):
+        run = song.iloc[start:end]
+        sequences[(run.current.iloc[0], tuple(run.true), tuple(run.predicted))] += 1
+        # each error after an error: does it predict again the phrase predicted wrongly just before (repeated), or a successor of
+        # this phrase (propagated), of the phrase really heard (the true phrase of the error before), of both, of neither
+        for k in range(1, len(run)):
+            heard, wrong, guess = run.true.iloc[k - 1], run.predicted.iloc[k - 1], run.predicted.iloc[k]
+            follows_wrong, follows_heard = guess in successors.get(wrong, ()), guess in successors.get(heard, ())
+            if guess == wrong:  # ([phrase heard before, the true and predicted phrases of the two errors, share of the repeated phrase after
+                # the last two phrases heard in the train songs (%), and whether it is their most frequent successor])
+                after_two = successors2.get((run.current.iloc[k - 1], heard), Counter())
+                repeated[(run.current.iloc[k - 1], heard, wrong, run.true.iloc[k], guess, round(100 * after_two[guess] / max(sum(after_two.values()), 1)),
+                          bool(after_two) and after_two.most_common(1)[0][0] == guess)] += 1
+                followed["repeated"] += 1
+                continue
+            followed[("both" if follows_heard else "wrong") if follows_wrong else ("heard" if follows_heard else "neither")] += 1
+            if follows_wrong:  # ([phrase heard before the first error, its true and predicted phrases, the same for the second, follows the heard phrase too])
+                after_wrong[(run.current.iloc[k - 1], heard, wrong, run.true.iloc[k], guess, follows_heard)] += 1
+statistics = dict(
+    points=len(points), errors=len(errors), classes=sorted(per_class, key=lambda row: (row["recall"], -row["n"])),
+    isolated=len(isolated),
+    usual=int((isolated.predicted == isolated.usual).sum()), seen=int((seen & (isolated.predicted != isolated.usual)).sum()), unseen=int((~seen).sum()),
+    found_by_usual=round(100 * float((points.true == points.usual).mean()), 1),
+    # (the isolated errors after each phrase heard last, the most frequent first: its points, its isolated errors, and these errors by true and
+    # predicted next phrase)
+    contexts=[dict(current=current, n=int((points.current == current).sum()), errors=len(after),
+                   pairs=[[*key, int(count)] for key, count in after.groupby(["true", "predicted"]).size().sort_values(ascending=False).items()])
+              for current, after in sorted(isolated.groupby("current"), key=lambda group: -len(group[1]))],
+    runs=dict(sorted(runs.items())),
+    chained=dict(errors=len(chained), usual=int((chained.predicted == chained.usual).sum()),
+                 seen=int((chained_seen & (chained.predicted != chained.usual)).sum()), unseen=int((~chained_seen).sum()),
+                 # ([phrase heard before, phrases sung, phrases predicted, share of each phrase sung after the one before it (%), runs])
+                 sequences=[[first, list(sung), list(guessed), [round(100 * successors.get(a, Counter())[b] / max(sum(successors.get(a, Counter()).values()), 1))
+                                                                   for a, b in zip((first, *sung[:-1]), sung)], count]
+                            for (first, sung, guessed), count in sequences.most_common()],
+                 followed=dict(followed), after_wrong=[[*case, count] for case, count in after_wrong.most_common()],
+                 repeated=[[*case, count] for case, count in repeated.most_common()]))
+
+# ---- after an error, does the reservoir stay in a state that imposes its readout? On the frames of the phrase heard before
+# each prediction point (song by song: the states of all the frames of all the songs do not fit in memory together)
+frozen, kinds = [], {}
+for part, part_states in state_chunks(reservoirs, songs, test_songs):
+    for x, wave in zip(part_states, part):
+        x = np.asarray(x, dtype=np.float64)
+        frame_outputs, s = x @ Wout[:-1] + Wout[-1], songs[wave]
+        guessed = classes[frame_outputs[s["points"].clip(0)].argmax(axis=1)]
+        for k in range(1, len(s["points"])):
+            start, point = s["starts"][k], s["points"][k]
+            if start < 0 or point <= start:
+                continue
+            winners = classes[frame_outputs[start:point + 1].argmax(axis=1)]
+            changes = np.nonzero(winners != winners[-1])[0]  # (the frames where the highest output is not the final prediction)
+            right, before_right = guessed[k] == s["next"][k], guessed[k - 1] == s["next"][k - 1]
+            kind = ("juste" if right else "erreur") + " après " + ("juste" if before_right else "erreur")
+            if not right and not before_right:
+                kind = "erreur répétée" if guessed[k] == guessed[k - 1] else (
+                    "erreur propagée" if str(guessed[k]) in successors.get(str(guessed[k - 1]), ()) else "autre erreur après erreur")
+            kinds[(wave, k)] = kind
+            frozen.append(dict(kind=kind, heard=str(s["next"][k - 1]), first_is_final=bool(winners[0] == winners[-1]),
+                               decided=(changes[-1] + 1) / len(winners) if len(changes) else 0.0, displacement=float(np.linalg.norm(x[point] - x[start]))))
+frozen = pd.DataFrame(frozen)
+frozen["displacement"] /= frozen.groupby("heard").displacement.transform("median")
+after_error = frozen[frozen.kind.isin(["erreur répétée", "erreur propagée", "autre erreur après erreur"])]
+after_right = frozen[frozen.kind == "erreur après juste"]
+statistics["frozen"] = dict(
+    groups=[dict(kind=kind, n=int((frozen.kind == kind).sum()), decided=round(100 * float(frozen[frozen.kind == kind].decided.median()), 1),
+                 displacement=round(float(frozen[frozen.kind == kind].displacement.median()), 2),
+                 first_is_final=round(100 * float(frozen[frozen.kind == kind].first_is_final.mean())))
+            for kind in ["juste après juste", "erreur après juste", "juste après erreur", "erreur répétée", "erreur propagée", "autre erreur après erreur"]],
+    after_error=dict(n=len(after_error), decided=round(100 * float(after_error.decided.median()), 1), displacement=round(float(after_error.displacement.median()), 2)),
+    decided_p=float(mannwhitneyu(after_error.decided, after_right.decided).pvalue),
+    displacement_p=float(mannwhitneyu(after_error.displacement, after_right.displacement).pvalue),
+    repeated_p=float(wilcoxon(frozen[frozen.kind == "erreur répétée"].displacement - 1).pvalue))
+
+# test 3: the history of the song replaced by that of a train song (transplant 1: the last phrase heard kept, 2: the last
+# two), or by a zero state (the same phrases heard from a zero state)
+donors = {}  # {label: [(train song, first frame of an occurrence of the phrase)]}
+for wave in train_songs:
+    for j in range(1, len(songs[wave]["points"])):
+        if songs[wave]["starts"][j] > 0:
+            donors.setdefault(str(songs[wave]["next"][j - 1]), []).append((wave, int(songs[wave]["starts"][j])))
+rng = np.random.default_rng(SEED)
+transplants, inputs = [], {key: [] for key in ("transplant1", "transplant2", "zero1", "zero2")}
+for wave in test_songs:
+    s, guessed = songs[wave], classes[(test_states[wave] @ Wout[:-1] + Wout[-1]).argmax(axis=1)]
+    for k in range(2, len(s["points"])):
+        start, previous_start, point = s["starts"][k], s["starts"][k - 1], s["points"][k]
+        last, before_last = str(s["next"][k - 1]), str(s["next"][k - 2])  # (the labels of the phrases k and k - 1)
+        if (wave, k) not in kinds or previous_start < 0 or last not in donors or before_last not in donors:
+            continue
+        inputs["zero1"].append(s["mfcc"][start:point + 1])
+        inputs["zero2"].append(s["mfcc"][previous_start:point + 1])
+        for d in range(DONORS):
+            transplants.append(dict(kind=kinds[(wave, k)], true=str(s["next"][k]), predicted=str(guessed[k]), donor=d))
+            for key, label, keep_from in (("transplant1", last, start), ("transplant2", before_last, previous_start)):
+                donor, donor_start = donors[label][rng.integers(len(donors[label]))]
+                inputs[key].append(np.vstack([songs[donor]["mfcc"][:donor_start], s["mfcc"][keep_from:point + 1]]))
+predicted_by = {}
+for key, series in inputs.items():  # (the prediction from the last state of each run, the runs of similar lengths together)
+    order, last_states = np.argsort([len(x) for x in series]), np.zeros((len(series), Wout.shape[0] - 1))
+    for i in range(0, len(order), 64):
+        for j, run in zip(order[i:i + 64], states(reservoirs, [series[j] for j in order[i:i + 64]])):
+            last_states[j] = np.asarray(run[-1], dtype=np.float64)
+    predicted_by[key] = classes[(last_states @ Wout[:-1] + Wout[-1]).argmax(axis=1)].astype(str)
+transplants = pd.DataFrame(transplants).assign(transplant1=predicted_by["transplant1"], transplant2=predicted_by["transplant2"])
+transplants["right"] = transplants.true == transplants.predicted
+kept = transplants[transplants.donor == 0]  # (one row per point: the zero states do not depend on the donor)
+statistics["transplant"] = dict(
+    donors=DONORS, accuracy=round(100 * float(transplants.right.mean()), 1),
+    accuracies={key: round(100 * float((transplants[key] == transplants.true).mean()), 1) for key in ("transplant1", "transplant2")} |
+               {key: round(100 * float((predicted_by[key] == kept.true.to_numpy()).mean()), 1) for key in ("zero1", "zero2")},
+    groups=[dict(kind=kind, n=int((kept.kind == kind).sum()),
+                 **{f"{key}_{name}": round(100 * float(value), 1)
+                    for key in ("transplant1", "transplant2")
+                    for name, value in (("corrected", (group[key] == group.true)[~group.right].mean() if (~group.right).any() else np.nan),
+                                        ("broken", (group[key] != group.true)[group.right].mean() if group.right.any() else np.nan),
+                                        ("unchanged", (group[key] == group.predicted).mean()))
+                    if not np.isnan(value)})
+            for kind, group in transplants.groupby("kind")])
 
 # each song shown: its outputs at every frame, its prediction points, its phrases, its spectrogram and its audio
 colors = phrase_colors()
@@ -97,11 +291,13 @@ for k, wave in enumerate(shown):
     audio = audio.mean(axis=1)
     power = np.abs(librosa.stft(audio, n_fft=N_FFT, hop_length=HOP)) ** 2
     bins = int(MAX_HZ / (rate / N_FFT)) + 1
-    plt.imsave(ASSETS / f"{k}.webp", np.flipud(10 * np.log10(power[:bins] / power[:bins].max() + 1e-12)), cmap="magma",
+    image = io.BytesIO()
+    plt.imsave(image, np.flipud(10 * np.log10(power[:bins] / power[:bins].max() + 1e-12)), cmap="magma",
                vmin=-DB_RANGE, vmax=0, format="webp", pil_kwargs={"quality": 80})
     clip = resample_poly(audio, RATE, rate).astype(np.float32)
     sf.write(ASSETS / f"{k}.ogg", 0.9 * clip / max(np.abs(clip).max(), 1e-9), RATE, format="OGG", subtype="VORBIS")
     data = dict(frame=frame, duration=round(len(audio) / rate, 3), image_hz=round(bins * rate / N_FFT, 1),
+                spectrogram="data:image/webp;base64," + base64.b64encode(image.getvalue()).decode(),
                 range=[round(float(low), 3), round(float(high), 3)], points=points,
                 phrases=[[round(float(s), 3), round(float(e), 3), str(label)] for s, e, label in songs[wave]["next_phrases"]],
                 outputs={str(label): np.round(outputs[:, c], 2).tolist() for c, label in enumerate(classes)})
@@ -114,7 +310,7 @@ model = dict(name=MODEL, size=SIZE, variant=VARIANT, seed=SEED, test_songs=len(t
              mean=round(100 * float(np.mean(list(accuracy.values()))), 1),
              seeds=[round(100 * float(evaluated.accuracy.mean()), 1), int(evaluated.seed.nunique())] if len(evaluated) else None)
 page = (Path(__file__).with_name("readout_chant_template.html").read_text()
-        .replace("/*SONGS*/", json.dumps(index, ensure_ascii=False)).replace("/*MODEL*/", json.dumps(model))
+        .replace("/*SONGS*/", json.dumps(index, ensure_ascii=False)).replace("/*MODEL*/", json.dumps(model)).replace("/*STATISTICS*/", json.dumps(statistics, ensure_ascii=False))
         .replace("/*CLASSES*/", json.dumps([str(c) for c in classes])).replace("/*COLORS*/", json.dumps({str(c): colors.get(str(c), "#888888") for c in classes}))
         .replace("/*VERSION*/", str(int(time.time()))))  # (in the addresses of the files: read again after each run)
 PAGE.write_text(page)

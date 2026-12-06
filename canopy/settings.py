@@ -10,6 +10,9 @@ their names, their storage, the cross-validation.
   CANOPY_SEARCH_INPUT_GAINS=1: the gain of each group of input features in the search (syllables; "syllables_gains_");
   CANOPY_LABELS_WITH_DURATIONS=1: the reservoirs reading the labels also read the duration of each phrase and the
     silence before it (next phrase from the labels; studies "next_phrase_labels_..._durations_");
+  CANOPY_SAMPLER: the Optuna sampler of the comparison of the samplers on the next phrase, "tpe" (default), "random"
+    or "cmaes", and CANOPY_SAMPLER_REPEAT: its repetition, 0 (default), 1... (canopy.studies.next_phrase.samplers;
+    studies "next_phrase_..._<sampler>_r<repetition>_"); the other studies always use TPE;
   CANOPY_N_TRIALS: trials of a study (400); CANOPY_WORKERS: processes optimizing a study (1);
   CANOPY_JOB_STUDIES_DIR: folder of the Optuna database of a job (set by slurm/canary.sbatch, in /dev/shm during the
       job);
@@ -28,15 +31,17 @@ their names, their storage, the cross-validation.
 studies do not read it.)
 
 The studies of canopy.studies ("phrase_boundaries", "next_phrase", "next_phrase_labels", "next_syllable",
-"syllables_classification")
+"next_phrase_samplers", "syllables_classification")
 write in one folder each,
-outputs/<study> (outputs_dir; the controls next_phrase_labels and next_syllable, code in canopy.studies.next_phrase.labels
-and .syllables, in outputs/next_phrase/labels and outputs/next_phrase/syllables): hpo/ (one Optuna database per dataset with all the Optuna studies of the reservoirs,
+outputs/<study> (outputs_dir; the controls next_phrase_labels and next_syllable and the comparison of the samplers
+next_phrase_samplers, code in canopy.studies.next_phrase.labels, .syllables and .samplers, in outputs/next_phrase/labels,
+outputs/next_phrase/syllables and outputs/next_phrase/samplers): hpo/ (one Optuna database per dataset with all the Optuna studies of the reservoirs,
 database), performances/ (the results of the final evaluations), analysis/, figures/; the generations, in
 outputs/syllable_generation and outputs/song_generation.
 Optuna studies: PREFIXES[study] + "<model>_<size>" (study_name): the phrase boundaries without prefix,
 "next_phrase_[calls_][reset_][leak_]", "next_phrase_labels_[calls_][durations_][leak_]",
-"next_syllable_calls_[phrases_][change_][leak_]" and "syllables_[gains_][leak_]".
+"next_syllable_calls_[phrases_][change_][leak_]", "next_phrase_[calls_][reset_][leak_]<sampler>_r<repetition>_" and
+"syllables_[gains_][leak_]".
 """
 import os
 from pathlib import Path
@@ -56,6 +61,11 @@ SYLLABLE_SCORE = os.environ.get("CANOPY_SYLLABLE_SCORE", "raw")
 if SYLLABLE_READOUT not in ("syllables", "phrases") or SYLLABLE_SCORE not in ("raw", "change_known"):
     raise ValueError(f"CANOPY_SYLLABLE_READOUT={SYLLABLE_READOUT} (syllables or phrases), "
                      f"CANOPY_SYLLABLE_SCORE={SYLLABLE_SCORE} (raw or change_known)")
+SAMPLER = os.environ.get("CANOPY_SAMPLER", "tpe")
+SAMPLERS = ("tpe", "random", "cmaes")
+SAMPLER_REPEAT = int(os.environ.get("CANOPY_SAMPLER_REPEAT", 0))
+if SAMPLER not in SAMPLERS:
+    raise ValueError(f"CANOPY_SAMPLER={SAMPLER}: one of {SAMPLERS}")
 N_TRIALS = int(os.environ.get("CANOPY_N_TRIALS", 400))
 WORKERS = int(os.environ.get("CANOPY_WORKERS", 1))
 JOB_STUDIES = os.environ.get("CANOPY_JOB_STUDIES_DIR")
@@ -82,6 +92,8 @@ PREFIXES = {"phrase_boundaries": "",  # (the boundary studies have no variant: n
                                    + "leak_" * LEAK),
             "next_syllable": ("next_syllable_" + "calls_" * CALLS + "phrases_" * (SYLLABLE_READOUT == "phrases")
                               + "change_" * (SYLLABLE_SCORE == "change_known") + "leak_" * LEAK),
+            "next_phrase_samplers": ("next_phrase_" + "calls_" * CALLS + "reset_" * RESET + "leak_" * LEAK
+                                     + f"{SAMPLER}_r{SAMPLER_REPEAT}_"),
             "syllables_classification": "syllables_" + "gains_" * INPUT_GAINS + "leak_" * LEAK}
 
 
@@ -93,8 +105,10 @@ def study_name(study, model, size):
     return f"{PREFIXES[study]}{model}_{size}"
 
 
-# (the folders of the studies inside another one: the controls of the next phrase, in canopy.studies.next_phrase)
-STUDY_FOLDERS = {"next_phrase_labels": "next_phrase/labels", "next_syllable": "next_phrase/syllables"}
+# (the folders of the studies inside another one: the controls of the next phrase and the comparison of its samplers,
+# in canopy.studies.next_phrase)
+STUDY_FOLDERS = {"next_phrase_labels": "next_phrase/labels", "next_syllable": "next_phrase/syllables",
+                 "next_phrase_samplers": "next_phrase/samplers"}
 
 
 def outputs_dir(study, kind=None):

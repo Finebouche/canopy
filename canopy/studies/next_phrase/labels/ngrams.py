@@ -15,8 +15,10 @@ order from MAX_ADAPTIVE_ORDER down to 0).
 Results: outputs/next_phrase/labels/performances/next_phrase_ngrams.csv (next_phrase_calls_ngrams.csv with
 CANOPY_WITH_CALLS=1). With the argument "all", the n-grams are counted on all the songs and scored on these same songs
 (no train and test songs): their accuracy when they know every song, the share of the next phrases that the n previous
-labels determine in this dataset (results: ..._ngrams_all_songs.csv).
-Usage: python -m canopy.studies.next_phrase.labels.ngrams [all]
+labels determine in this dataset (results: ..._ngrams_all_songs.csv). With "all_test", they are counted on all the
+songs and scored on the test songs only (results: ..._ngrams_all_songs_test.csv). These two also score the long orders
+LONG_ORDERS.
+Usage: python -m canopy.studies.next_phrase.labels.ngrams [all|all_test]
 """
 import sys
 from collections import Counter
@@ -28,6 +30,7 @@ from canopy.settings import CALLS, DATASET_PREFIX, outputs_dir
 from canopy.studies.next_phrase.task import START, load_task_dataset, metrics
 
 ORDERS = range(0, 11)  # (the fixed orders scored)
+LONG_ORDERS = (15, 20, 30, 50)  # (also scored when the n-grams are counted on all the songs)
 MAX_ADAPTIVE_ORDER = 5  # (the longest context that the adaptive n-gram tries: the one chosen on the labels of the phrases by the HPO of canopy.studies.next_phrase.syllables.ngrams)
 
 
@@ -73,12 +76,15 @@ def phrase_sequence(song):
 
 if __name__ == "__main__":
     songs, train_songs, test_songs, frame, classes = load_task_dataset()
-    all_songs = sys.argv[1:] == ["all"]  # (counted and scored on all the songs)
-    if all_songs:
-        train_songs = test_songs = train_songs + test_songs
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""  # ("all": counted and scored on all the songs; "all_test": counted on
+    # all the songs, scored on the test songs)
+    if mode not in ("", "all", "all_test"):
+        raise ValueError(f"Unknown argument {mode!r}: all or all_test")
+    train_songs, test_songs = (train_songs + test_songs, train_songs + test_songs) if mode == "all" else (
+        (train_songs + test_songs, test_songs) if mode == "all_test" else (train_songs, test_songs))
     true = np.concatenate([songs[w]["next"] for w in test_songs])
     rows = []
-    for order in [*ORDERS, None]:
+    for order in [*ORDERS, *(LONG_ORDERS if mode else ()), None]:
         counts = fit([phrase_sequence(songs[w]) for w in train_songs], order)  # (training)
         scores, orders = zip(*(predict(counts, *phrase_sequence(songs[w])[:2], classes) for w in test_songs))
         scores, orders = np.vstack(scores), np.concatenate(orders)  # (prediction)
@@ -89,6 +95,6 @@ if __name__ == "__main__":
     pd.set_option("display.width", 200)
     print(results.round(4).to_string(index=False))
     outputs_dir("next_phrase_labels", "performances").mkdir(parents=True, exist_ok=True)
-    file_name = outputs_dir("next_phrase_labels", "performances") / f"{DATASET_PREFIX}next_phrase_{'calls_' * CALLS}ngrams{'_all_songs' * all_songs}.csv"
+    file_name = outputs_dir("next_phrase_labels", "performances") / f"{DATASET_PREFIX}next_phrase_{'calls_' * CALLS}ngrams{dict(all='_all_songs', all_test='_all_songs_test').get(mode, '')}.csv"
     results.to_csv(file_name, index=False)
     print("Saved to", file_name)

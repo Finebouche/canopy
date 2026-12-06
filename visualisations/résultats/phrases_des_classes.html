@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phrases d'une classe</title>
+<style>
+:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--accent:#2f6fd0;--play:#4fc3f7;--bad:#d03b3b}
+@media (prefers-color-scheme: dark){:root{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--accent:#6aa2f0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:1500px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+p{margin:6px 0;color:var(--ink2);max-width:980px}
+.note{font-size:13px}
+.controls{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:14px 0 8px;font-size:13px;color:var(--ink2)}
+select{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:6px;padding:4px 8px;max-width:100%}
+#summary{font-size:13px;color:var(--ink2);margin:4px 0 8px}
+#summary b{font-weight:500;color:var(--ink)}
+#mean{display:block;image-rendering:pixelated;border-radius:3px;margin:4px 0 14px;background:var(--grid)}
+#grid{display:flex;flex-wrap:wrap;gap:3px}
+.tile{cursor:pointer;border-radius:2px;background-repeat:no-repeat;background-color:var(--grid);image-rendering:pixelated;outline:2px solid transparent;outline-offset:1px}
+.tile:hover{outline-color:var(--muted)}
+.tile.playing{outline-color:var(--play)}
+.tile{position:relative}
+.tile.selected{outline-color:var(--bad)}
+.tile .badge{position:absolute;right:2px;top:2px;font-size:10px;line-height:14px;padding:0 4px;border-radius:3px;background:var(--bad);color:#fff;pointer-events:none}
+#fix{display:none;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0 10px;padding:8px 12px;border:1px solid var(--grid);border-radius:6px;font-size:13px;color:var(--ink2)}
+#fix.on{display:flex}
+#fix button,.controls button{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:6px;padding:3px 10px;cursor:pointer}
+#fix input{font:inherit;font-size:13px;width:240px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:6px;padding:3px 8px}
+#pending{font-size:13px;color:var(--ink2);margin:4px 0 8px}
+#pending li{margin:2px 0}
+#pending button{font-size:11px;padding:0 6px;margin-left:6px}
+#missing{display:none;font-size:13px;color:var(--ink2);background:var(--grid);padding:10px 14px;border-radius:6px}
+code{font-size:12px}
+</style>
+</head>
+<body><style id="home-link-style">.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}@media print{.home-link{display:none}}</style>
+<main>
+<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Phrases d'une classe</h1>
+<p>Toutes les phrases d'une classe d'un canari, une vignette de spectrogramme par phrase, à la même échelle de temps et de fréquence. Les vignettes viennent du son débruité, et sont rangées des phrases typiques de la classe aux plus atypiques. Un clic sur une vignette joue la phrase, débruitée ou telle qu'enregistrée.</p>
+<p class="note" id="scales"></p>
+<div class="controls">
+  <label>Canari <select id="bird"></select></label>
+  <label>Classe <select id="class"></select></label>
+  <label>Ordre <select id="order">
+    <option value="typical">typiques d'abord</option>
+    <option value="atypical">atypiques d'abord</option>
+    <option value="duration">par durée</option>
+    <option value="recording">par enregistrement</option>
+  </select></label>
+  <label>Taille <select id="zoom"><option value="1">×1</option><option value="1.5" selected>×1,5</option><option value="2">×2</option></select></label>
+  <label>Son <select id="sound"><option value="denoised">débruité</option><option value="original">d'origine</option></select></label>
+  <label><input type="checkbox" id="correct"> Mode correction</label>
+</div>
+<div id="fix">
+  <span id="selected-count">0 phrase sélectionnée</span>
+  <label>Nouvelle classe <select id="new-label"></select></label>
+  <label>Note <input id="note" placeholder="pourquoi (facultatif)"></label>
+  <button type="button" id="apply">Corriger la sélection</button>
+  <button type="button" id="unselect">Tout désélectionner</button>
+  <button type="button" id="download">Télécharger les corrections</button>
+  <span>En mode correction, un clic sélectionne une phrase au lieu de la jouer (Alt + clic la joue).</span>
+</div>
+<ul id="pending"></ul>
+<div id="missing"></div>
+<p id="summary"></p>
+<img id="mean" alt="Vignette moyenne de la classe">
+<div id="grid"></div>
+</main>
+<script>
+const S = {"birds": ["marron1", "llb3", "llb11", "llb16", "markowitz1", "markowitz2", "markowitz3", "markowitz4", "markowitz5", "markowitz6"], "written": ["llb3", "llb11", "llb16", "markowitz1", "markowitz2", "markowitz3", "markowitz4", "markowitz5", "markowitz6"], "width": 120, "height": 32, "columns": 16, "px_per_second": 40, "max_seconds": 3.0, "max_hz": 10000, "db_range": 70, "version": 1796565338};
+window.PHRASES = {};
+const DIR = 'phrases_des_classes/';
+const fr = (v, d = 1) => v.toFixed(d).replace('.', ',');
+const $ = id => document.getElementById(id);
+$('scales').textContent = `Échelles : ${S.px_per_second} pixels par seconde, phrases coupées à ${fr(S.max_seconds, 0)} s ; 0 à ${S.max_hz / 1000} kHz en ${S.height} bandes ; ${S.db_range} dB sous le maximum de chaque phrase. Au-dessus de la grille, la vignette moyenne de la classe, phrases alignées sur leur début.`;
+$('bird').innerHTML = S.birds.map(b => `<option value="${b}"${S.written.includes(b) ? '' : ' disabled'}>${b}${S.written.includes(b) ? '' : ' (non généré)'}</option>`).join('');
+$('bird').value = S.written[0] || S.birds[0];
+
+const player = new Audio();
+let stopAt = null, playing = null;
+player.addEventListener('timeupdate', () => { if (stopAt !== null && player.currentTime >= stopAt) { player.pause(); stopAt = null; } });
+player.addEventListener('pause', () => { if (playing) playing.classList.remove('playing'); playing = null; });
+function play(tile, src, start, end) {  // (the phrase from the recording, from its start to its end)
+  if (playing) playing.classList.remove('playing');
+  const go = () => { player.currentTime = start; stopAt = end; player.play().catch(() => {}); tile.classList.add('playing'); playing = tile; };
+  if (player.dataset.src !== src) { player.src = src; player.dataset.src = src; player.addEventListener('loadedmetadata', go, {once: true}); player.load(); }
+  else go();
+}
+
+function load(bird) {  // the phrases of a canary: a script tag (works when the page is opened as a file)
+  return new Promise((resolve, reject) => {
+    if (window.PHRASES[bird]) return resolve(window.PHRASES[bird]);
+    const tag = document.createElement('script');
+    tag.src = `${DIR}${bird}.js?v=${S.version}`;
+    tag.onload = () => resolve(window.PHRASES[bird]);
+    tag.onerror = reject;
+    document.head.append(tag);
+  });
+}
+
+let data = null;
+async function chooseBird() {
+  const bird = $('bird').value;
+  try { data = await load(bird); } catch (e) {
+    $('missing').style.display = 'block';
+    $('missing').innerHTML = `Les vignettes de ${bird} ne sont pas sur cette machine. Elles se génèrent avec <code>PYTHONPATH=$PWD python visualisations/outils/make_phrases_classes.py ${bird}</code>.`;
+    $('grid').innerHTML = ''; $('summary').textContent = ''; $('mean').removeAttribute('src');
+    return;
+  }
+  $('missing').style.display = 'none';
+  const labels = Object.keys(data.classes);
+  $('class').innerHTML = labels.map(l => { const c = data.classes[l]; return `<option value="${l}">${l} · ${c.phrases.length} phrases${c.family ? ' · ' + c.family : ''}</option>`; }).join('');
+  $('new-label').innerHTML = [...labels, 'TRASH'].map(l => `<option value="${l}">${l === 'TRASH' ? 'TRASH (non identifiée)' : l}</option>`).join('');
+  show();
+}
+
+function show() {
+  const label = $('class').value, c = data.classes[label], zoom = +$('zoom').value, bird = $('bird').value;
+  const atlas = `${DIR}${bird}/${c.file}.webp?v=${S.version}`, rows = Math.ceil(c.phrases.length / S.columns);
+  const durations = c.phrases.map(([, start, end]) => end - start).sort((a, b) => a - b);
+  $('summary').innerHTML = `<b>${bird}, classe ${label}</b>${c.family ? ' (' + c.family + ')' : ''} : ${c.phrases.length} phrases, durée médiane ${fr(durations[durations.length >> 1], 2)} s.`;
+  $('mean').src = `${DIR}${bird}/${c.file}_mean.webp?v=${S.version}`;
+  $('mean').style.width = `${3 * S.width}px`; $('mean').style.height = `${3 * S.height}px`;
+  // (each phrase keeps its place in the image of the class, the order of the distance; the grid sorts them)
+  let items = c.phrases.map((p, k) => ({p, k}));
+  const order = $('order').value;
+  if (order === 'atypical') items.reverse();
+  if (order === 'duration') items.sort((a, b) => (a.p[2] - a.p[1]) - (b.p[2] - b.p[1]));
+  if (order === 'recording') items.sort((a, b) => a.p[0] - b.p[0] || a.p[1] - b.p[1]);
+  const w = S.width * zoom, h = S.height * zoom;
+  $('grid').innerHTML = items.map(({p: [wave, start, end, distance], k}) => {
+    const x = (k % S.columns) * w, y = Math.floor(k / S.columns) * h;
+    return `<div class="tile" data-k="${k}" style="width:${w}px;height:${h}px;background-image:url('${atlas}');background-size:${S.columns * w}px ${rows * h}px;background-position:-${x}px -${y}px" ` +
+      `title="${data.waves[wave].split('/').pop()}, ${fr(start, 2)} à ${fr(end, 2)} s (${fr(end - start, 2)} s), distance au type ${fr(distance, 2)}"></div>`;
+  }).join('');
+  selected.clear();
+  refreshFix();
+}
+
+// ---- corrections: chosen in the page, kept in the browser for each canary, downloaded as the journal of
+// canopy.datasets.annotation_corrections (wave, start, end, label, new_label, note)
+const selected = new Set();  // (the keys "class:index" of the selected phrases of the shown class)
+const storeKey = bird => `canopy-corrections-${bird}`;
+const corrections = bird => { try { return JSON.parse(localStorage.getItem(storeKey(bird)) || '[]'); } catch (e) { return []; } };
+const saveCorrections = (bird, list) => { try { localStorage.setItem(storeKey(bird), JSON.stringify(list)); } catch (e) {} };
+const waveName = w => data.waves[w].split('/').pop();
+function correctionOf(label, k) {
+  const [w, start] = data.classes[label].phrases[k];
+  return corrections($('bird').value).find(c => c.wave === waveName(w) && Math.abs(c.start - start) < 1e-6 && c.label === label);
+}
+function refreshFix() {
+  const bird = $('bird').value, list = corrections(bird);
+  $('selected-count').textContent = `${selected.size} phrase${selected.size > 1 ? 's' : ''} sélectionnée${selected.size > 1 ? 's' : ''}`;
+  $('pending').innerHTML = list.map((c, i) => `<li>${c.wave}, ${fr(c.start, 2)} à ${fr(c.end, 2)} s : ${c.label} → <b>${c.new_label}</b>${c.note ? ' (' + c.note + ')' : ''}<button type="button" data-remove="${i}">retirer</button></li>`).join('');
+  if (list.length) $('pending').insertAdjacentHTML('afterbegin', `<li><b>${list.length} correction${list.length > 1 ? 's' : ''} de ${bird} en attente</b> : à télécharger et à me donner.</li>`);
+  for (const tile of document.querySelectorAll('.tile')) {
+    const c = correctionOf($('class').value, +tile.dataset.k);
+    tile.classList.toggle('selected', selected.has(+tile.dataset.k));
+    tile.querySelector('.badge')?.remove();
+    if (c) tile.insertAdjacentHTML('beforeend', `<span class="badge">→ ${c.new_label}</span>`);
+  }
+}
+$('correct').onchange = () => { $('fix').classList.toggle('on', $('correct').checked); selected.clear(); refreshFix(); };
+$('unselect').onclick = () => { selected.clear(); refreshFix(); };
+$('apply').onclick = () => {
+  const bird = $('bird').value, label = $('class').value, newLabel = $('new-label').value, note = $('note').value.trim();
+  if (!selected.size || newLabel === label) return;
+  let list = corrections(bird);
+  for (const k of selected) {
+    const [w, start, end] = data.classes[label].phrases[k];
+    list = list.filter(c => !(c.wave === waveName(w) && Math.abs(c.start - start) < 1e-6 && c.label === label));
+    list.push({wave: waveName(w), start, end, label, new_label: newLabel, note});
+  }
+  saveCorrections(bird, list); selected.clear(); refreshFix();
+};
+$('pending').addEventListener('click', e => {
+  const i = e.target.dataset.remove; if (i === undefined) return;
+  const bird = $('bird').value, list = corrections(bird); list.splice(+i, 1); saveCorrections(bird, list); refreshFix();
+});
+$('download').onclick = () => {
+  const bird = $('bird').value, list = corrections(bird); if (!list.length) return;
+  const quote = v => `"${String(v).replace(/"/g, '""')}"`;
+  const csv = 'wave,start,end,label,new_label,note\n' + list.map(c => [c.wave, c.start, c.end, c.label, c.new_label, quote(c.note)].join(',')).join('\n') + '\n';
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'}));
+  link.download = `corrections_${bird}.csv`;
+  link.click();
+};
+
+$('grid').addEventListener('click', e => {
+  const tile = e.target.closest('.tile'); if (!tile) return;
+  const k = +tile.dataset.k;
+  if ($('correct').checked && !e.altKey) { selected.has(k) ? selected.delete(k) : selected.add(k); refreshFix(); return; }
+  const [wave, start, end, , offset, length] = data.classes[$('class').value].phrases[k];
+  if ($('sound').value === 'denoised' && offset !== undefined)  // (the denoised audio of the class, its phrases one after the other)
+    play(tile, `${DIR}${$('bird').value}/${data.classes[$('class').value].file}.ogg?v=${S.version}`, offset, offset + length);
+  else play(tile, encodeURI(data.waves[wave]), start, end);
+});
+$('bird').onchange = chooseBird;
+for (const id of ['class', 'order', 'zoom']) $(id).onchange = show;
+chooseBird();
+</script>
+</body>
+</html>

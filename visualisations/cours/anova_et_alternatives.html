@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'ANOVA et ce qui la remplace</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<style>
+/* same tokens as the courses of bachue (visualisations/cours); two series colors: the true effects and the tests under
+   the null hypothesis (section 9), the bars of the simulation (section 4) in the first one */
+:root{--text-primary:#0b0b0b;--text-secondary:#52514e;--text-muted:#898781;--bg:#fcfcfb;--bg-neutral:#eceae3;--border:#e1e0d9;--border-strong:#c3c2b7;--font-mono:ui-monospace,Menlo,Consolas,monospace;--series-1:#257de0;--series-2:#f47230}
+@media (prefers-color-scheme: dark){:root{--text-primary:#f0efec;--text-secondary:#c3c2b7;--text-muted:#898781;--bg:#151515;--bg-neutral:#232321;--border:#2c2c2a;--border-strong:#444441;--series-1:#338ced;--series-2:#e76624}}
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text-primary);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:24px 16px 56px}
+main{max-width:min(1120px,80%);margin:0 auto}
+h1{font-size:22px;font-weight:600;margin:0 0 6px}
+h2{font-size:17px;font-weight:600;margin:38px 0 6px}
+h3{font-size:15px;font-weight:600;margin:22px 0 4px}
+p{margin:0 0 10px;max-width:860px}
+p.note,.why{font-size:13px;color:var(--text-secondary);line-height:1.5}
+code{font-family:var(--font-mono);font-size:.92em}
+a{color:inherit}
+.eq{overflow-x:auto;overflow-y:hidden;padding:3px 0}
+.eq .katex{font-size:1.04em}
+.eq .katex-display{margin:0;text-align:left}.eq .katex-display>.katex{text-align:left}
+/* a derivation: one equation per line, its reason on the right */
+.steps{border-left:3px solid var(--border-strong);padding:4px 0 4px 14px;margin:8px 0 12px}
+/* (the reason goes under the equation when the equation takes the width) */
+.steps .line{display:flex;flex-wrap:wrap;gap:2px 22px;align-items:center;padding:4px 0}
+.steps .line .eq{flex:0 1 auto;max-width:100%;padding-right:6px}
+.steps .line .why{flex:1 1 230px;max-width:340px;margin:0}
+.nota{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:6px 22px;background:var(--bg-neutral);border-radius:10px;padding:12px 16px;margin:10px 0 0}
+.nota div{display:flex;gap:10px;align-items:baseline;font-size:13px;color:var(--text-secondary)}
+.nota .katex{font-size:1.02em;color:var(--text-primary)}
+.nota .eq{flex:none;overflow:visible;white-space:nowrap;padding:0}
+.key{background:var(--bg-neutral);border-radius:10px;padding:12px 16px;margin:10px 0}
+.key p:last-child{margin-bottom:0}
+table{border-collapse:collapse;font-size:14px;margin:8px 0 10px;max-width:100%}
+th,td{text-align:left;padding:7px 14px 7px 0;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-weight:600;color:var(--text-secondary);font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+ul,ol{margin:0 0 10px;padding-left:22px;max-width:860px}li{margin-bottom:5px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 22px;margin:6px 0 4px;max-width:960px}
+.pair div{font-size:13.5px;color:var(--text-secondary);border-top:2px solid var(--border-strong);padding-top:6px}
+.pair b{color:var(--text-primary);font-weight:600}
+/* the simulations */
+.sim{background:var(--bg-neutral);border-radius:10px;padding:14px 16px;margin:10px 0}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:13px;color:var(--text-secondary)}
+.ctl label{display:flex;align-items:center;gap:7px}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--text-primary);min-width:34px}
+.ctl select,.ctl button{font:inherit;font-size:13px;padding:3px 9px;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text-primary)}
+.ctl button{cursor:pointer}
+.bars{margin-top:14px;max-width:820px}
+.bar{display:grid;grid-template-columns:250px minmax(0,1fr) 108px;gap:2px 12px;align-items:center;font-size:13px;margin-bottom:8px}
+.bar .name{color:var(--text-primary)}
+.bar .track{position:relative;height:16px;border-radius:4px;background:var(--bg)}
+.bar .fill{display:block;height:100%;min-width:2px;border-radius:0 4px 4px 0;background:var(--series-1)}
+.bar .mark{position:absolute;top:-3px;bottom:-3px;border-left:1.5px dashed var(--text-primary)}
+.bar .value{font-variant-numeric:tabular-nums;text-align:right}
+.bar .value small{color:var(--text-muted)}
+.axis{display:grid;grid-template-columns:250px minmax(0,1fr) 108px;gap:0 12px;font-size:12px;color:var(--text-muted)}
+.axis span{position:relative;height:16px}.axis i{position:absolute;font-style:normal;transform:translateX(-50%);white-space:nowrap}
+#bh-plot{width:100%;max-width:820px;height:auto;display:block;margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--text-secondary);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:820px){main{max-width:none}.pair{grid-template-columns:minmax(0,1fr)}.bar,.axis{grid-template-columns:150px minmax(0,1fr) 92px}}
+</style>
+</head>
+<body><style id="home-link-style">.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}@media print{.home-link{display:none}}</style>
+<main>
+<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>L'ANOVA à un facteur, ses hypothèses et ce qui la remplace</h1>
+<p>Cohen et al. (2020) testent avec une ANOVA à un facteur si l'activité d'un neurone de HVC pendant une phrase dépend des phrases chantées avant ou après. Le fichier <code>canopy/studies/next_phrase/analysis/hidden_states.py</code> refait ce test sur les unités des réservoirs. Ce cours dérive le test, montre où ses hypothèses cèdent dans ces deux cas, puis donne les tests qui le remplacent.</p>
+<div class="key"><p><b>La conclusion tient en trois points.</b> L'ANOVA n'est valide que pour des occurrences indépendantes. Elle rejette trop souvent quand plusieurs occurrences viennent du même chant avec le même contexte. Un test par neurone sans correction rend la proportion de neurones « significatifs » difficile à interpréter. Pour nos réservoirs, un test de permutation par chant, une taille d'effet avec son intervalle et un décodage du contexte validé par chant remplacent la proportion de <span data-tex="p \lt 0{,}05"></span>.</p></div>
+
+<h2>1. Les notations gardent un seul sens dans toute la page</h2>
+<div class="nota">
+<div><span class="eq" data-tex="y_{ij}"></span> le signal de l'occurrence <span data-tex="j"></span> de la phrase cible dans le contexte <span data-tex="i"></span></div>
+<div><span class="eq" data-tex="k,\ n_i,\ N=\sum_{i=1}^{k} n_i"></span> le nombre de contextes, les occurrences du contexte <span data-tex="i"></span>, leur total</div>
+<div><span class="eq" data-tex="\bar y_{i\cdot}=\tfrac{1}{n_i}\sum_{j} y_{ij}"></span> la moyenne du contexte <span data-tex="i"></span></div>
+<div><span class="eq" data-tex="\bar y_{\cdot\cdot}=\tfrac{1}{N}\sum_{i}\sum_{j} y_{ij}"></span> la moyenne de toutes les occurrences</div>
+<div><span class="eq" data-tex="\mu,\ \alpha_i,\ \varepsilon_{ij}"></span> la moyenne générale, l'effet du contexte <span data-tex="i"></span>, le bruit de l'occurrence</div>
+<div><span class="eq" data-tex="\sigma^2,\ \tau^2"></span> la variance du bruit, la variance de l'effet d'un chant</div>
+<div><span class="eq" data-tex="\rho=\tau^2/(\tau^2+\sigma^2)"></span> la corrélation entre deux occurrences d'un même chant</div>
+<div><span class="eq" data-tex="C,\ m"></span> le nombre de chants, les occurrences de la cible dans un chant</div>
+<div><span class="eq" data-tex="s"></span> le seuil d'un test : 0,05 dans notre code (<code>ALPHA</code>) ; Cohen et al. tracent 0,05 et 0,1 dans leur figure étendue 6h, sans écrire leur seuil dans le texte</div>
+<div><span class="eq" data-tex="M,\ T"></span> le nombre total de tests, le nombre de tests sur un même neurone</div>
+<div><span class="eq" data-tex="q"></span> le taux de fausses découvertes visé</div>
+<div><span class="eq" data-tex="B,\ U"></span> le nombre de permutations ou de tirages, le nombre d'unités d'un réservoir</div>
+</div>
+
+<h2>2. L'ANOVA compare la variance entre les contextes à la variance dans les contextes</h2>
+<p>Le modèle donne à chaque contexte sa propre moyenne, et le même bruit gaussien à toutes les occurrences.</p>
+<div class="steps">
+<div class="line"><div class="eq" data-d="1" data-tex="y_{ij}=\mu+\alpha_i+\varepsilon_{ij},\qquad \varepsilon_{ij}\sim\mathcal N(0,\sigma^2)\ \text{indépendants},\qquad \sum_{i=1}^{k} n_i\,\alpha_i=0"></div><div class="why">La contrainte fixe <span data-tex="\mu"></span> à la moyenne pondérée des contextes.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="H_0:\ \alpha_1=\alpha_2=\dots=\alpha_k=0"></div><div class="why">L'hypothèse nulle : le signal ne dépend pas du contexte.</div></div>
+</div>
+<h3>La somme des carrés totale se sépare en deux parts</h3>
+<div class="steps">
+<div class="line"><div class="eq" data-d="1" data-tex="y_{ij}-\bar y_{\cdot\cdot}=(y_{ij}-\bar y_{i\cdot})+(\bar y_{i\cdot}-\bar y_{\cdot\cdot})"></div><div class="why">L'écart d'une occurrence passe par la moyenne de son contexte.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\sum_{i}\sum_{j}(y_{ij}-\bar y_{\cdot\cdot})^2=\sum_{i}\sum_{j}(y_{ij}-\bar y_{i\cdot})^2+\sum_{i} n_i(\bar y_{i\cdot}-\bar y_{\cdot\cdot})^2+2\sum_{i}(\bar y_{i\cdot}-\bar y_{\cdot\cdot})\sum_{j}(y_{ij}-\bar y_{i\cdot})"></div><div class="why">Le carré est développé puis sommé sur toutes les occurrences.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\sum_{j}(y_{ij}-\bar y_{i\cdot})=n_i\,\bar y_{i\cdot}-n_i\,\bar y_{i\cdot}=0"></div><div class="why">Le terme croisé est nul dans chaque contexte.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\underbrace{\sum_{i}\sum_{j}(y_{ij}-\bar y_{\cdot\cdot})^2}_{\mathrm{SS}_{\text{total}}}=\underbrace{\sum_{i} n_i(\bar y_{i\cdot}-\bar y_{\cdot\cdot})^2}_{\mathrm{SS}_{\text{inter}}}+\underbrace{\sum_{i}\sum_{j}(y_{ij}-\bar y_{i\cdot})^2}_{\mathrm{SS}_{\text{intra}}}"></div><div class="why">La décomposition est exacte, sans hypothèse sur les données.</div></div>
+</div>
+<h3>Les deux parts estiment la même variance quand le contexte ne joue pas</h3>
+<div class="steps">
+<div class="line"><div class="eq" data-d="1" data-tex="\mathbb E\big[\mathrm{SS}_{\text{intra}}\big]=\sum_{i}(n_i-1)\,\sigma^2=(N-k)\,\sigma^2"></div><div class="why">Chaque contexte perd un degré de liberté pour sa moyenne.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\mathbb E\big[\mathrm{SS}_{\text{inter}}\big]=(k-1)\,\sigma^2+\sum_{i} n_i\,\alpha_i^2"></div><div class="why">Les effets des contextes s'ajoutent au bruit des moyennes.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\mathrm{MS}_{\text{inter}}=\frac{\mathrm{SS}_{\text{inter}}}{k-1},\qquad \mathrm{MS}_{\text{intra}}=\frac{\mathrm{SS}_{\text{intra}}}{N-k},\qquad F=\frac{\mathrm{MS}_{\text{inter}}}{\mathrm{MS}_{\text{intra}}}"></div><div class="why">Sous <span data-tex="H_0"></span>, les deux carrés moyens valent <span data-tex="\sigma^2"></span> en espérance, et <span data-tex="F"></span> est proche de 1.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\frac{\mathrm{SS}_{\text{inter}}}{\sigma^2}\sim\chi^2_{k-1},\qquad \frac{\mathrm{SS}_{\text{intra}}}{\sigma^2}\sim\chi^2_{N-k},\qquad \text{indépendants sous } H_0"></div><div class="why">Ce résultat demande le bruit gaussien, indépendant et de même variance.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="F\sim F(k-1,\ N-k)\ \text{sous } H_0,\qquad p=\mathbb P\big(F(k-1,N-k)\ge F_{\text{obs}}\big)"></div><div class="why">Le test rejette <span data-tex="H_0"></span> quand <span data-tex="p \lt s"></span>.</div></div>
+</div>
+<h3>La taille d'effet dit quelle part de la variance le contexte explique</h3>
+<div class="steps">
+<div class="line"><div class="eq" data-d="1" data-tex="\eta^2=\frac{\mathrm{SS}_{\text{inter}}}{\mathrm{SS}_{\text{total}}},\qquad F=\frac{\eta^2/(k-1)}{(1-\eta^2)/(N-k)}"></div><div class="why"><span data-tex="\eta^2"></span> et <span data-tex="F"></span> portent la même information pour <span data-tex="k"></span> et <span data-tex="N"></span> donnés.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\mathbb E\big[\eta^2\big]=\frac{k-1}{N-1}\ \text{sous } H_0"></div><div class="why"><span data-tex="\eta^2"></span> est biaisé vers le haut : il vaut 0,043 en moyenne sans aucun effet, avec 4 contextes et 70 occurrences.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\omega^2=\frac{\mathrm{SS}_{\text{inter}}-(k-1)\,\mathrm{MS}_{\text{intra}}}{\mathrm{SS}_{\text{total}}+\mathrm{MS}_{\text{intra}}}"></div><div class="why"><span data-tex="\omega^2"></span> retire la part attendue par hasard : son numérateur vaut 0 en moyenne sous <span data-tex="H_0"></span>.</div></div>
+</div>
+<p class="note">La fonction <code>anova</code> de <code>hidden_states.py</code> calcule ces quantités pour toutes les unités à la fois : <code>between</code> est <span data-tex="\mathrm{SS}_{\text{inter}}"></span>, <code>within = total - between</code> est <span data-tex="\mathrm{SS}_{\text{intra}}"></span>, la valeur <span data-tex="p"></span> vient de <code>scipy.stats.f.sf</code>, et <code>eta2 = between / total</code>.</p>
+
+<h2>3. Le test repose sur trois hypothèses, et l'indépendance est celle qui compte le plus</h2>
+<table>
+<tr><th>Hypothèse</th><th>Ce qu'elle apporte au test</th><th>Ce qui se passe quand elle tombe</th></tr>
+<tr><td>Les occurrences sont indépendantes.</td><td><span data-tex="\mathrm{MS}_{\text{intra}}"></span> mesure le bruit qui fait aussi bouger les moyennes des contextes.</td><td>Le test rejette trop souvent, sans limite, quand des occurrences corrélées partagent le même contexte. Augmenter <span data-tex="N"></span> ne corrige rien.</td></tr>
+<tr><td>Le bruit est gaussien.</td><td>La loi de <span data-tex="F"></span> est exacte pour tout <span data-tex="N"></span>.</td><td>Le seuil reste presque juste dès que chaque contexte a une dizaine d'occurrences. Le test perd de la puissance avec des valeurs extrêmes.</td></tr>
+<tr><td>Les contextes ont la même variance.</td><td>Une seule variance, <span data-tex="\mathrm{MS}_{\text{intra}}"></span>, sert pour tous les contextes.</td><td>Le test rejette trop quand un contexte rare a la plus grande variance. Il rejette trop peu dans le cas inverse. Des effectifs égaux limitent l'écart.</td></tr>
+</table>
+<h3>Des occurrences corrélées dans un chant gonflent <span data-tex="F"></span> d'un facteur <span data-tex="1+(m-1)\rho"></span></h3>
+<p>Chaque chant ajoute son propre décalage au signal : le canari chante plus vite ce jour-là, ou la fluorescence de base a changé. Le cas le plus défavorable est celui où toutes les occurrences d'un chant ont le même contexte.</p>
+<div class="steps">
+<div class="line"><div class="eq" data-d="1" data-tex="y_{ij}=\mu+\alpha_i+g_{c(i,j)}+\varepsilon_{ij},\qquad g_c\sim\mathcal N(0,\tau^2)"></div><div class="why"><span data-tex="c(i,j)"></span> est le chant de l'occurrence, et <span data-tex="g_c"></span> son décalage.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="n_i\,\mathrm{Var}(\bar y_{i\cdot})=\sigma^2+m\,\tau^2\ \Longrightarrow\ \mathbb E\big[\mathrm{MS}_{\text{inter}}\big]=\sigma^2+m\,\tau^2\ \text{sous } H_0"></div><div class="why">Le décalage d'un chant ne se moyenne que sur les chants, pas sur ses <span data-tex="m"></span> occurrences.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\mathbb E\big[\mathrm{MS}_{\text{intra}}\big]=\sigma^2+\tau^2\,\frac{m\,(C-k)}{m\,C-k}\ \approx\ \sigma^2+\tau^2"></div><div class="why">L'approximation vaut quand il y a bien plus de chants que de contextes.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\frac{\mathbb E[\mathrm{MS}_{\text{inter}}]}{\mathbb E[\mathrm{MS}_{\text{intra}}]}\approx\frac{\sigma^2+m\,\tau^2}{\sigma^2+\tau^2}=1+(m-1)\,\rho"></div><div class="why">Avec <span data-tex="m=3"></span> et <span data-tex="\rho=0{,}5"></span>, <span data-tex="F"></span> double en moyenne sans aucun effet du contexte.</div></div>
+</div>
+<p>Avec une seule occurrence par chant (<span data-tex="m=1"></span>), le facteur vaut 1 et l'ANOVA garde son seuil. L'unité indépendante est donc le chant, pas l'occurrence. Ce défaut porte le nom de pseudo-réplication (Hurlbert, 1984).</p>
+
+<h2>4. Une simulation mesure le taux de faux positifs de chaque test</h2>
+<p>Aucun contexte n'a d'effet dans cette simulation : tout rejet est un faux positif, et un test juste en donne 5 %. Chaque jeu de données a <span data-tex="C"></span> chants de <span data-tex="m"></span> occurrences et 3 contextes. Les permutations par blocs échangent les contextes entre chants entiers quand le contexte est le même dans un chant, et à l'intérieur de chaque chant sinon.</p>
+<div class="sim">
+<div class="ctl">
+<label>corrélation dans un chant <span data-tex="\rho"></span> <input type="range" id="sim-rho" min="0" max="0.9" step="0.1" value="0.5"><output id="out-rho"></output></label>
+<label>occurrences par chant <span data-tex="m"></span> <input type="range" id="sim-m" min="1" max="6" step="1" value="3"><output id="out-m"></output></label>
+<label>chants <span data-tex="C"></span> <input type="range" id="sim-C" min="20" max="80" step="10" value="40"><output id="out-C"></output></label>
+<label>contexte <select id="sim-constant"><option value="1">le même pour tout un chant</option><option value="0">tiré pour chaque occurrence</option></select></label>
+<label>bruit <select id="sim-skew"><option value="0">gaussien</option><option value="1">asymétrique (log-normal)</option></select></label>
+</div>
+<div class="bars" id="sim-bars"></div>
+<div class="axis" id="sim-axis"></div>
+<p class="note" id="sim-note" style="margin:10px 0 0"></p>
+</div>
+<p>Trois lectures ressortent des réglages. Avec le même contexte pour tout un chant, l'ANOVA et la permutation libre dépassent largement 5 % dès que <span data-tex="\rho"></span> et <span data-tex="m"></span> grandissent. La permutation par blocs et l'ANOVA sur une occurrence par chant restent à 5 %. Le bruit asymétrique change peu le résultat : l'indépendance pèse bien plus que la normalité.</p>
+
+<h2>5. Cohen et al. (2020) font une ANOVA par neurone et par phrase cible</h2>
+<p>L'article (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7380505/">Nature 582, 539-544</a>) enregistre par imagerie calcique des neurones de projection de HVC chez trois canaris. Ses Méthodes décrivent le test ainsi.</p>
+<ul>
+<li><b>Le signal testé</b> est l'intégrale du signal débruité d'un neurone (une ROI), sommée sur la durée de la phrase cible.</li>
+<li><b>Le test d'ordre 1</b> est une ANOVA à un facteur entre cette intégrale et l'identité de la phrase qui précède ou qui suit.</li>
+<li><b>Le test d'ordre 2</b> porte sur la deuxième phrase en amont ou en aval, pour chaque phrase intermédiaire présente dans au moins 10 % des répétitions.</li>
+<li><b>Un test demande au moins 10 répétitions</b>, et une relation est écartée si le contexte qui la porte ne vient que d'un seul chant.</li>
+<li><b>Le contrôle des durées</b> refait l'ANOVA sur les résidus d'une régression linéaire du signal. Les variables de la régression sont la durée de la cible, les instants des bords des phrases intermédiaires et le temps dans le chant.</li>
+<li><b>La normalité n'est pas testée.</b> Les auteurs citent un manuel selon lequel l'ANOVA tolère cet écart, puis refont l'analyse avec le test de Kruskal-Wallis.</li>
+</ul>
+<table>
+<tr><th>Résultat rapporté</th><th class="n">Valeur</th></tr>
+<tr><td>ROI annotées chaque jour qui montrent une corrélation de séquence</td><td class="n">21,2 %</td></tr>
+<tr><td>dont ordre 1, et ordre 2 ou plus</td><td class="n">18,1 % et 5,6 %</td></tr>
+<tr><td>ROI significatives parmi les ROI effectivement testées</td><td class="n">environ 30 %</td></tr>
+<tr><td>Relations significatives, tous ordres</td><td class="n">398</td></tr>
+<tr><td>Relations d'ordre 1 encore significatives après le contrôle des durées</td><td class="n">147 sur 279, soit 52,7 %</td></tr>
+<tr><td>Relations d'ordre 2 ou plus encore significatives après ce contrôle</td><td class="n">39 sur 119, soit 32,8 %</td></tr>
+<tr><td>Neurones en moins avec Kruskal-Wallis</td><td class="n">environ 15 %</td></tr>
+</table>
+<h3>Quatre points de cette analyse sont fragiles</h3>
+<ul>
+<li><b>Aucune correction pour tests multiples n'apparaît</b> dans le texte principal, les Méthodes ni les légendes, et le nombre total de tests n'est pas donné. Un neurone testé <span data-tex="T"></span> fois sans effet réel passe au moins un test avec la probabilité <span data-tex="1-(1-s)^T"></span>, soit 23 % pour 5 tests et 40 % pour 10. La proportion de 30 % de ROI significatives ne peut donc pas être comparée à 5 %.</li>
+<li><b>Les intégrales de signaux calciques sont asymétriques</b> : beaucoup de valeurs proches de zéro et quelques événements forts, avec une variance qui croît avec la moyenne. Les contextes rares ont peu de répétitions. C'est la combinaison qui fausse le seuil quand les variances diffèrent.</li>
+<li><b>L'indépendance des répétitions n'est pas vérifiée.</b> Le test de la figure 2d compte 41 séquences, et le texte ne dit pas combien viennent d'un même chant. Une phrase répétée dans un chant, ou une dérive lente de la fluorescence dans la journée, lie les occurrences entre elles.</li>
+<li><b>Le contrôle des durées ne retire que les liens linéaires</b>, en deux étapes. Une analyse de covariance ajuste le contexte et les covariables ensemble, et compte les degrés de liberté des covariables.</li>
+</ul>
+<p>Les exemples montrés ont des effets nets (<span data-tex="F(5,35)=18{,}3"></span>, <span data-tex="p \lt 10^{-8}"></span>), et l'article ajoute une analyse de population : l'information mutuelle entre l'état de 4 ROI et le contexte, comparée à 1 000 jeux permutés. L'existence de neurones sensibles au contexte n'est donc pas en cause. Les chiffres fragiles sont les proportions de neurones et de relations « significatives ».</p>
+
+<h2>6. <code>hidden_states.py</code> refait ce test sur les unités d'un réservoir</h2>
+<p>Le script construit le réservoir du meilleur essai de l'étude (ici <code>random_ei</code>, 1 000 neurones, <code>next_phrase_calls_leak</code>, graine 0) et le fait tourner sur les 92 chants de test, soit 2 578 phrases.</p>
+<ul>
+<li><b>Le signal d'une unité</b> est la moyenne de son état sur les trames de la phrase cible, là où Cohen et al. somment la fluorescence.</li>
+<li><b>Le contexte</b> est la phrase située 1 à 4 positions avant la cible (passé) ou après (futur) : c'est l'ordre du test. Le début et la fin du chant comptent comme des contextes.</li>
+<li><b>Les phrases intermédiaires sont fixées</b> : un test par suite d'intermédiaires présente dans au moins 10 % des occurrences de la cible.</li>
+<li><b>Un test demande 10 occurrences</b>, au moins 2 contextes, et 2 occurrences par contexte.</li>
+<li><b>Le test « contrôlé »</b> est l'ANOVA des résidus d'une régression linéaire du signal. Ses variables sont la durée de la cible, son instant de début dans le chant et les durées des intermédiaires.</li>
+<li><b>Le résultat</b> est la part des couples (unité, test) avec <span data-tex="p \lt 0{,}05"></span>, sur 186 tests et 186 186 couples.</li>
+<li><b>Trois références</b> l'accompagnent : les contextes permutés une fois entre les occurrences, le réservoir relancé sur la seule phrase cible depuis un état nul, et les 13 MFCC moyens de la cible.</li>
+</ul>
+<table>
+<tr><th>Direction et ordre</th><th class="n">Chant entier</th><th class="n">Phrase cible seule</th><th class="n">MFCC</th><th class="n">Contextes permutés</th></tr>
+<tr><td>passé, ordre 1</td><td class="n">63,9 %</td><td class="n">31,4 %</td><td class="n">43,2 %</td><td class="n">7,0 %</td></tr>
+<tr><td>passé, ordre 2</td><td class="n">27,2 %</td><td class="n">16,4 %</td><td class="n">18,5 %</td><td class="n">5,4 %</td></tr>
+<tr><td>passé, ordre 3</td><td class="n">17,9 %</td><td class="n">16,5 %</td><td class="n">17,0 %</td><td class="n">3,1 %</td></tr>
+<tr><td>passé, ordre 4</td><td class="n">13,4 %</td><td class="n">11,9 %</td><td class="n">14,2 %</td><td class="n">2,9 %</td></tr>
+<tr><td>futur, ordre 1</td><td class="n">30,3 %</td><td class="n">37,6 %</td><td class="n">28,2 %</td><td class="n">3,1 %</td></tr>
+<tr><td>futur, ordre 2</td><td class="n">17,3 %</td><td class="n">12,1 %</td><td class="n">16,2 %</td><td class="n">4,7 %</td></tr>
+<tr><td>futur, ordre 3</td><td class="n">12,6 %</td><td class="n">9,6 %</td><td class="n">9,9 %</td><td class="n">3,9 %</td></tr>
+<tr><td>futur, ordre 4</td><td class="n">7,8 %</td><td class="n">5,1 %</td><td class="n">9,9 %</td><td class="n">4,0 %</td></tr>
+</table>
+<p class="note">Part des couples (unité, test) avec <span data-tex="p \lt 0{,}05"></span> au test contrôlé, pondérée par les unités testées (<code>outputs/next_phrase/analysis/next_phrase_calls_leak_random_ei_1000_hidden_states_summary.csv</code>).</p>
+<h3>Les mêmes fragilités s'y retrouvent, plus fortes pour l'indépendance</h3>
+<ul>
+<li><b>Les occurrences d'un chant ne sont pas indépendantes.</b> Dans les chants de test de marron1, un type de phrase présent dans un chant y revient 1,63 fois en moyenne. 63 % des occurrences partagent leur chant avec une autre occurrence du même type.</li>
+<li><b>Les unités d'un réservoir sont très corrélées entre elles.</b> La part des couples significatifs varie donc beaucoup d'un tirage à l'autre. La référence permutée, tirée une seule fois, va de 2,9 % à 7,0 % au lieu de 5 %.</li>
+<li><b>Le nombre de tests est très grand</b>, et chaque unité est testée dans chaque type de phrase. La part des unités avec au moins un test significatif n'apprend rien, comme la docstring le dit déjà.</li>
+<li><b>L'ANOVA des résidus garde <span data-tex="N-k"></span> degrés de liberté</b>, sans retirer ceux des covariables de la régression. Le test contrôlé est donc un peu trop favorable.</li>
+</ul>
+
+<h2>7. Le test de Welch et celui de Kruskal-Wallis corrigent les variances et l'asymétrie</h2>
+<h3>L'ANOVA de Welch pondère chaque contexte par sa propre variance</h3>
+<div class="steps">
+<div class="line"><div class="eq" data-d="1" data-tex="v_i=\frac{1}{n_i-1}\sum_{j}(y_{ij}-\bar y_{i\cdot})^2,\qquad w_i=\frac{n_i}{v_i},\qquad W=\sum_{i} w_i,\qquad \bar y_{w}=\frac{1}{W}\sum_{i} w_i\,\bar y_{i\cdot}"></div><div class="why">Un contexte précis (grand <span data-tex="n_i"></span>, petite variance <span data-tex="v_i"></span>) pèse plus.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\kappa=\sum_{i}\frac{(1-w_i/W)^2}{n_i-1},\qquad F_W=\frac{\dfrac{1}{k-1}\sum_{i} w_i(\bar y_{i\cdot}-\bar y_{w})^2}{1+\dfrac{2\,(k-2)}{k^2-1}\,\kappa}"></div><div class="why">Le dénominateur corrige le fait que les variances sont estimées.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="F_W\ \overset{\text{approx.}}{\sim}\ F\!\left(k-1,\ \frac{k^2-1}{3\,\kappa}\right)\ \text{sous } H_0"></div><div class="why">Les degrés de liberté du dénominateur diminuent quand les variances diffèrent.</div></div>
+</div>
+<div class="pair"><div><b>Ce test corrige</b> les variances inégales, y compris avec des effectifs inégaux. Il perd très peu de puissance quand les variances sont égales.</div><div><b>Il ne corrige pas</b> la dépendance dans un chant, ni les tests multiples. Il reste sensible à une forte asymétrie quand un contexte a peu d'occurrences.</div></div>
+<h3>Le test de Kruskal-Wallis refait l'ANOVA sur les rangs</h3>
+<div class="steps">
+<div class="line"><div class="eq" data-d="1" data-tex="r_{ij}=\text{rang de } y_{ij} \text{ parmi les } N \text{ occurrences},\qquad \bar r_{i\cdot}=\frac{1}{n_i}\sum_{j} r_{ij}"></div><div class="why">Les valeurs sont remplacées par leurs rangs, de 1 à <span data-tex="N"></span>.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\mathrm{KW}=\frac{12}{N\,(N+1)}\sum_{i} n_i\left(\bar r_{i\cdot}-\frac{N+1}{2}\right)^2"></div><div class="why"><span data-tex="\mathrm{KW}"></span> est <span data-tex="\mathrm{SS}_{\text{inter}}"></span> des rangs, divisé par leur variance, qui est connue.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\mathrm{KW}\ \overset{\text{approx.}}{\sim}\ \chi^2_{k-1}\ \text{sous } H_0"></div><div class="why">Sous <span data-tex="H_0"></span>, tous les contextes ont la même loi.</div></div>
+</div>
+<div class="pair"><div><b>Ce test corrige</b> l'asymétrie et les valeurs extrêmes, puisque seuls les rangs comptent. C'est le contrôle que Cohen et al. ont fait.</div><div><b>Il ne corrige pas</b> la dépendance dans un chant, ni les tests multiples. Il peut rejeter pour une différence de variance ou de forme, sans différence de moyenne.</div></div>
+
+<h2>8. Le test de permutation et le modèle mixte traitent la dépendance dans un chant</h2>
+<h3>Le test de permutation construit la loi de <span data-tex="F"></span> avec les données elles-mêmes</h3>
+<div class="steps">
+<div class="line"><div class="eq" data-d="1" data-tex="F_{\text{obs}}=F(y,\ \text{contextes}),\qquad F_b=F\big(y,\ \pi_b(\text{contextes})\big),\quad b=1,\dots,B"></div><div class="why"><span data-tex="\pi_b"></span> réattribue les contextes aux occurrences, <span data-tex="B"></span> fois.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="p=\frac{1+\#\{\,b:\ F_b\ge F_{\text{obs}}\,\}}{B+1}"></div><div class="why">Le « + 1 » compte l'attribution observée, et garde le test exact.</div></div>
+</div>
+<p>Le test est exact si les permutations utilisées laissent la loi des données inchangée sous <span data-tex="H_0"></span>. L'hypothèse d'indépendance se trouve donc tout entière dans le choix des permutations.</p>
+<table>
+<tr><th>Permutations</th><th>Quand elles sont valides</th></tr>
+<tr><td>Libres, entre toutes les occurrences</td><td>Les occurrences sont indépendantes. Le test équivaut alors à l'ANOVA, sans l'hypothèse de normalité.</td></tr>
+<tr><td>À l'intérieur de chaque chant</td><td>Le contexte varie dans un chant. Le décalage <span data-tex="g_c"></span> du chant reste attaché à ses occurrences, et s'élimine.</td></tr>
+<tr><td>De chants entiers</td><td>Le contexte est le même dans tout un chant. Les chants sont échangés avec toutes leurs occurrences.</td></tr>
+</table>
+<div class="pair"><div><b>Ce test corrige</b> la normalité, et la dépendance dans un chant quand les permutations respectent les chants. La même permutation appliquée à toutes les unités garde leurs corrélations.</div><div><b>Il ne corrige pas</b> les tests multiples. Sa plus petite valeur possible est <span data-tex="1/(B+1)"></span> : corriger <span data-tex="M"></span> tests demande <span data-tex="B \ge M/q"></span> permutations, ce qui exclut un test par couple (unité, test).</div></div>
+<h3>Le modèle mixte estime le décalage de chaque chant</h3>
+<div class="steps">
+<div class="line"><div class="eq" data-d="1" data-tex="y_{ij}=\mu+\alpha_i+g_{c(i,j)}+\varepsilon_{ij},\qquad g_c\sim\mathcal N(0,\tau^2),\qquad \varepsilon_{ij}\sim\mathcal N(0,\sigma^2)"></div><div class="why">Le chant est un effet aléatoire, le contexte un effet fixe.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\mathrm{Cov}(y_{ij},\,y_{i'j'})=\tau^2\ \text{si } c(i,j)=c(i',j'),\qquad 0\ \text{sinon}"></div><div class="why">Deux occurrences d'un même chant sont corrélées, avec la corrélation <span data-tex="\rho"></span>.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\Lambda=2\,\big[\ell(\hat\mu,\hat\alpha,\hat\tau^2,\hat\sigma^2)-\ell(\hat\mu_0,\hat\tau_0^2,\hat\sigma_0^2)\big]\ \overset{\text{approx.}}{\sim}\ \chi^2_{k-1}\ \text{sous } H_0"></div><div class="why"><span data-tex="\ell"></span> est la log-vraisemblance maximisée, avec puis sans les effets des contextes.</div></div>
+</div>
+<p class="note">En Python : <code>statsmodels.formula.api.mixedlm("signal ~ C(contexte) + duree", data, groups=data["chant"]).fit(reml=False)</code>, ajusté avec et sans <code>C(contexte)</code>.</p>
+<div class="pair"><div><b>Ce modèle corrige</b> la dépendance dans un chant, avec des chants de tailles inégales. Il ajuste les covariables (durée, position) en même temps que le contexte.</div><div><b>Il ne corrige pas</b> les tests multiples, et suppose encore un bruit gaussien de même variance. La loi de <span data-tex="\Lambda"></span> est approchée, et <span data-tex="\tau^2"></span> est mal estimé avec peu de chants.</div></div>
+
+<h2>9. La procédure de Benjamini-Hochberg corrige les tests multiples</h2>
+<p>Sur <span data-tex="M"></span> tests, <span data-tex="M_0"></span> n'ont aucun effet réel. La procédure rejette <span data-tex="R"></span> tests, dont <span data-tex="V"></span> à tort. Elle borne le taux de fausses découvertes, c'est-à-dire la part attendue de rejets faux.</p>
+<div class="steps">
+<div class="line"><div class="eq" data-d="1" data-tex="p_{(1)}\le p_{(2)}\le\dots\le p_{(M)}"></div><div class="why">Les valeurs <span data-tex="p"></span> sont triées, et <span data-tex="h"></span> est leur rang.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="R=\max\Big\{\,h:\ p_{(h)}\le \frac{h}{M}\,q\,\Big\}"></div><div class="why">Les <span data-tex="R"></span> plus petites valeurs sont rejetées, même celles au-dessus de la droite.</div></div>
+</div>
+<h3>Le taux de fausses découvertes vaut <span data-tex="q\,M_0/M"></span> pour des tests indépendants</h3>
+<div class="steps">
+<div class="line"><div class="eq" data-d="1" data-tex="\mathrm{FDR}=\mathbb E\!\left[\frac{V}{\max(R,1)}\right]=\sum_{t\in\mathcal H_0}\ \sum_{h=1}^{M}\frac{1}{h}\ \mathbb P\Big(p_t\le\frac{h\,q}{M},\ R=h\Big)"></div><div class="why"><span data-tex="\mathcal H_0"></span> est l'ensemble des <span data-tex="M_0"></span> tests sans effet. Un test est rejeté avec <span data-tex="R=h"></span> quand sa valeur <span data-tex="p_t"></span> passe sous <span data-tex="hq/M"></span>.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\Big\{p_t\le\frac{h\,q}{M},\ R=h\Big\}=\Big\{p_t\le\frac{h\,q}{M},\ R^{(t)}=h\Big\}"></div><div class="why"><span data-tex="R^{(t)}"></span> est le nombre de rejets quand <span data-tex="p_t"></span> est remplacé par 0. Il ne dépend que des autres tests.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\mathbb P\Big(p_t\le\frac{h\,q}{M},\ R^{(t)}=h\Big)=\frac{h\,q}{M}\ \mathbb P\big(R^{(t)}=h\big)"></div><div class="why"><span data-tex="p_t"></span> est uniforme sous <span data-tex="H_0"></span> et indépendant des autres tests.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\mathrm{FDR}=\sum_{t\in\mathcal H_0}\frac{q}{M}\sum_{h=1}^{M}\mathbb P\big(R^{(t)}=h\big)=\frac{M_0}{M}\,q\ \le\ q"></div><div class="why">Les <span data-tex="1/h"></span> et <span data-tex="h"></span> se simplifient, et les probabilités somment à 1.</div></div>
+</div>
+<p>La borne <span data-tex="q"></span> reste valide quand les tests sont corrélés positivement (Benjamini et Yekutieli, 2001). C'est le cas attendu pour des unités d'un même réservoir, mais cette condition n'est pas vérifiée ici. Pour une dépendance quelconque, <span data-tex="q"></span> est remplacé par <span data-tex="q/\sum_{h=1}^{M} 1/h"></span>. La correction de Bonferroni, <span data-tex="p\le s/M"></span>, borne la probabilité d'un seul faux rejet, et perd beaucoup plus d'effets réels.</p>
+<div class="sim">
+<div class="ctl">
+<label>part des tests avec un effet réel <input type="range" id="bh-share" min="0" max="0.5" step="0.05" value="0.2"><output id="out-share"></output></label>
+<label>force de l'effet (écarts-types) <input type="range" id="bh-effect" min="1" max="5" step="0.5" value="3"><output id="out-effect"></output></label>
+<button id="bh-draw" type="button">Nouveau tirage</button>
+</div>
+<svg id="bh-plot" viewBox="0 0 820 340" role="img" aria-label="Valeurs p triées de 200 tests et seuils des trois corrections"></svg>
+<div class="legend"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--series-1)"/></svg>test avec un effet réel</span><span><svg width="12" height="12"><path d="M6 1 11 6 6 11 1 6z" fill="var(--series-2)"/></svg>test sans effet</span></div>
+<table id="bh-table" style="margin-top:10px"></table>
+<p class="note" style="margin:6px 0 0">200 tests, <span data-tex="s=q=0{,}05"></span>. Les valeurs sous <span data-tex="10^{-6}"></span> sont tracées à <span data-tex="10^{-6}"></span>.</p>
+</div>
+
+<h2>10. Une taille d'effet et un décodage conviennent mieux à la question que la part de <span data-tex="p \lt 0{,}05"></span></h2>
+<h3>La taille d'effet se rapporte avec un intervalle de confiance tiré par chant</h3>
+<p>La part de tests significatifs dépend du nombre d'occurrences : avec assez de données, un effet minuscule passe le seuil. La question « combien de variance le contexte explique-t-il ? » appelle <span data-tex="\omega^2"></span>, avec un intervalle.</p>
+<div class="steps">
+<div class="line"><div class="eq" data-d="1" data-tex="\text{pour } b=1,\dots,B:\quad \text{tirer } C \text{ chants avec remise},\quad \omega^2_b=\omega^2(\text{occurrences de ces chants})"></div><div class="why">Le tirage par chant respecte la dépendance entre ses occurrences.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="\mathrm{IC}_{95\,\%}(\omega^2)=\big[\,\text{quantile}_{2{,}5\,\%}(\omega^2_b),\ \text{quantile}_{97{,}5\,\%}(\omega^2_b)\,\big]"></div><div class="why">L'intervalle se lit sans seuil, et se compare entre réservoirs.</div></div>
+</div>
+<div class="pair"><div><b>Cette mesure corrige</b> la lecture binaire d'un seuil, le biais de <span data-tex="\eta^2"></span> et la dépendance dans un chant.</div><div><b>Elle ne corrige pas</b> les facteurs confondus : un <span data-tex="\omega^2"></span> élevé peut venir de la durée ou de l'acoustique de la cible.</div></div>
+<h3>Le décodage du contexte teste la population entière en une fois</h3>
+<p>Pour chaque phrase cible, un classifieur linéaire prédit le contexte à partir du vecteur <span data-tex="z\in\mathbb R^{U}"></span> des signaux de toutes les unités. Les plis de la validation croisée séparent les chants : toutes les occurrences d'un chant sont dans le même pli.</p>
+<div class="steps">
+<div class="line"><div class="eq" data-d="1" data-tex="A=\frac{1}{k}\sum_{i=1}^{k}\ \frac{\#\{\text{occurrences du contexte } i \text{ bien classées hors pli}\}}{n_i}"></div><div class="why">L'exactitude équilibrée vaut <span data-tex="1/k"></span> par hasard, quels que soient les effectifs.</div></div>
+<div class="line"><div class="eq" data-d="1" data-tex="p=\frac{1+\#\{\,b:\ A_b\ge A\,\}}{B+1},\qquad A_b=A\ \text{avec les contextes permutés par chant}"></div><div class="why">Le niveau du hasard est mesuré, classifieur et plis compris.</div></div>
+</div>
+<div class="pair"><div><b>Ce test corrige</b> les tests multiples (un test par cible au lieu de <span data-tex="U"></span>), la dépendance dans un chant et les corrélations entre unités. Il traite directement la question posée : peut-on prédire le contexte à partir de la population ?</div><div><b>Il ne corrige pas</b> seul les facteurs confondus. Le même décodage sur la phrase cible seule et sur les MFCC donne ce que l'acoustique de la cible explique.</div></div>
+
+<h2>11. Chaque remplaçant corrige une partie des défauts</h2>
+<table>
+<tr><th>Test</th><th>Variances inégales</th><th>Asymétrie</th><th>Dépendance dans un chant</th><th>Tests multiples</th><th>Facteurs confondus</th></tr>
+<tr><td>ANOVA à un facteur</td><td>non</td><td>en partie</td><td>non</td><td>non</td><td>non</td></tr>
+<tr><td>ANOVA de Welch</td><td>oui</td><td>en partie</td><td>non</td><td>non</td><td>non</td></tr>
+<tr><td>Kruskal-Wallis</td><td>en partie</td><td>oui</td><td>non</td><td>non</td><td>non</td></tr>
+<tr><td>Permutation de <span data-tex="F"></span> par chant</td><td>en partie</td><td>oui</td><td>oui</td><td>non</td><td>non</td></tr>
+<tr><td>Modèle mixte, chant aléatoire</td><td>non</td><td>en partie</td><td>oui</td><td>non</td><td>oui, en covariables</td></tr>
+<tr><td>Benjamini-Hochberg, en plus d'un test</td><td colspan="3">celles du test corrigé</td><td>oui</td><td>non</td></tr>
+<tr><td><span data-tex="\omega^2"></span> avec intervalle par chant</td><td>en partie</td><td>oui</td><td>oui</td><td>sans seuil</td><td>non</td></tr>
+<tr><td>Décodage validé par chant</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>par les références</td></tr>
+</table>
+
+<h2>12. Pour nos réservoirs, trois changements suffisent</h2>
+<ol>
+<li><b>Garder la statistique actuelle mais lui donner une vraie loi nulle.</b> La part des couples (unité, test) avec <span data-tex="p \lt 0{,}05"></span> se compare à sa valeur sur <span data-tex="B=1\,000"></span> permutations des contextes par chant, la même permutation pour toutes les unités. La référence « contextes permutés » devient alors une distribution, avec une valeur <span data-tex="p"></span> pour la part elle-même.</li>
+<li><b>Rapporter <span data-tex="\omega^2"></span> à la place de <span data-tex="\eta^2"></span></b>, avec un intervalle à 95 % tiré par chant, pour chaque ordre et chaque signal. Le <span data-tex="\eta^2"></span> des contextes permutés, de 0,03 à 0,05 aujourd'hui, montre le biais que <span data-tex="\omega^2"></span> retire.</li>
+<li><b>Ajouter un décodage du contexte par cible</b>, en validation croisée par chant, sur les trois signaux : chant entier, phrase cible seule, MFCC. L'écart entre « chant entier » et « phrase cible seule » mesure la mémoire du réservoir, au-delà de l'acoustique de la cible.</li>
+</ol>
+<p>Le contrôle des durées gagne à passer dans le test lui-même : les covariables sont ajustées avec le contexte, et les permutations se font sur le modèle complet. Pour relire Cohen et al., le même jugement s'applique : leurs exemples et leur analyse de population tiennent, et leurs proportions de neurones demanderaient une correction de Benjamini-Hochberg et un test par permutation.</p>
+
+<h2>Sources</h2>
+<ul class="note">
+<li>Cohen, Shen, Semu, Leman, Liberti, Perkins, Liberti, Kotton, Gardner (2020). Hidden neural states underlie canary song syntax. <i>Nature</i> 582, 539-544. Les chiffres de la section 5 viennent du texte et des Méthodes de la <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7380505/">version PMC7380505</a>.</li>
+<li>Welch (1951), <i>Biometrika</i> ; Kruskal et Wallis (1952), <i>Journal of the American Statistical Association</i> ; Box (1954), <i>Annals of Mathematical Statistics</i>, pour l'effet des variances inégales.</li>
+<li>Hurlbert (1984), <i>Ecological Monographs</i>, pour la pseudo-réplication ; Aarts et al. (2014), <i>Nature Neuroscience</i>, pour les modèles mixtes sur des données emboîtées en neurosciences.</li>
+<li>Benjamini et Hochberg (1995), <i>Journal of the Royal Statistical Society B</i> ; Benjamini et Yekutieli (2001), <i>Annals of Statistics</i>.</li>
+</ul>
+</main>
+<script>
+document.querySelectorAll('[data-tex]').forEach(el => {
+  el.innerHTML = katex.renderToString(el.dataset.tex, {displayMode: !!el.dataset.d, throwOnError: false});
+});
+const fr = (v, d = 1) => v.toFixed(d).replace('.', ',');
+
+// ---- random numbers with a seed (mulberry32), so that the same settings give the same figures
+function generator(seed) {
+  let a = seed >>> 0;
+  const uniform = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const normal = () => Math.sqrt(-2 * Math.log(1 - uniform())) * Math.cos(2 * Math.PI * uniform());
+  const shuffle = values => { for (let i = values.length - 1; i > 0; i--) { const j = Math.floor(uniform() * (i + 1)); [values[i], values[j]] = [values[j], values[i]]; } return values; };
+  return {uniform, normal, shuffle};
+}
+
+// ---- survival function of the F distribution: the regularized incomplete beta function (continued fraction)
+function logGamma(x) {
+  const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let y = x, t = x + 5.5, sum = 1.000000000190015;
+  t -= (x + 0.5) * Math.log(t);
+  for (const cj of c) sum += cj / ++y;
+  return -t + Math.log(2.5066282746310005 * sum / x);
+}
+function betaFraction(a, b, x) {
+  const tiny = 1e-300;
+  let c = 1, d = 1 - (a + b) * x / (a + 1);
+  if (Math.abs(d) < tiny) d = tiny;
+  d = 1 / d;
+  let h = d;
+  for (let i = 1; i <= 300; i++) {
+    let term = i * (b - i) * x / ((a - 1 + 2 * i) * (a + 2 * i));
+    d = 1 + term * d; if (Math.abs(d) < tiny) d = tiny; c = 1 + term / c; if (Math.abs(c) < tiny) c = tiny; d = 1 / d; h *= d * c;
+    term = -(a + i) * (a + b + i) * x / ((a + 2 * i) * (a + 1 + 2 * i));
+    d = 1 + term * d; if (Math.abs(d) < tiny) d = tiny; c = 1 + term / c; if (Math.abs(c) < tiny) c = tiny; d = 1 / d;
+    h *= d * c;
+    if (Math.abs(d * c - 1) < 3e-12) break;
+  }
+  return h;
+}
+function incompleteBeta(a, b, x) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const front = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? front * betaFraction(a, b, x) / a : 1 - front * betaFraction(b, a, 1 - x) / b;
+}
+const fSurvival = (f, d1, d2) => incompleteBeta(d2 / 2, d1 / 2, d2 / (d2 + d1 * f));
+
+// ---- section 4: false positive rate of four tests when no context has an effect. A dataset: C songs of m occurrences,
+// K contexts; y = offset of the song (variance rho) + noise (variance 1 - rho).
+const K = 3, SIMULATIONS = 1500, PERMUTATIONS = 199, LEVEL = 0.05;
+const TESTS = ['ANOVA, loi de F', 'Permutation libre', 'Permutation par blocs (chants)', 'ANOVA, une occurrence par chant'];
+// SS_inter of the values for the contexts (the F statistic grows with it: the total sum of squares is fixed)
+function between(values, contexts) {
+  const sums = new Float64Array(K), counts = new Float64Array(K);
+  let total = 0;
+  for (let i = 0; i < values.length; i++) { sums[contexts[i]] += values[i]; counts[contexts[i]]++; total += values[i]; }
+  let ss = -total * total / values.length;
+  for (let g = 0; g < K; g++) if (counts[g]) ss += sums[g] * sums[g] / counts[g];
+  return ss;
+}
+function fValue(values, contexts) {
+  const mean = values.reduce((a, b) => a + b, 0) / values.length, total = values.reduce((a, v) => a + (v - mean) ** 2, 0), ss = between(values, contexts);
+  return (ss / (K - 1)) / ((total - ss) / (values.length - K));
+}
+function simulate(settings, random, rejected) {  // one dataset: adds 1 to rejected[t] for each test t that rejects
+  const {C, m, rho, constant, skew} = settings, N = C * m;
+  const values = new Float64Array(N), contexts = new Int32Array(N), ofSong = random.shuffle(Array.from({length: C}, (_, c) => c % K));
+  for (let c = 0; c < C; c++) {
+    const offset = Math.sqrt(rho) * random.normal();
+    for (let j = 0; j < m; j++) {
+      // (the log-normal noise is centered and scaled to the variance 1)
+      const noise = skew ? (Math.exp(random.normal()) - Math.exp(0.5)) / Math.sqrt((Math.E - 1) * Math.E) : random.normal();
+      values[c * m + j] = offset + Math.sqrt(1 - rho) * noise;
+      contexts[c * m + j] = constant ? ofSong[c] : Math.floor(random.uniform() * K);
+    }
+  }
+  if (fSurvival(fValue(values, contexts), K - 1, N - K) < LEVEL) rejected[0]++;
+  const observed = between(values, contexts) * (1 - 1e-12), permuted = new Int32Array(N);
+  let free = 0, blocks = 0;
+  const whole = constant || m === 1;  // (one context per song: the songs are exchanged, with all their occurrences)
+  for (let b = 0; b < PERMUTATIONS; b++) {
+    permuted.set(contexts); random.shuffle(permuted);
+    if (between(values, permuted) >= observed) free++;
+    if (whole) {
+      const songs = random.shuffle(Array.from({length: C}, (_, c) => c));
+      for (let c = 0; c < C; c++) for (let j = 0; j < m; j++) permuted[c * m + j] = contexts[songs[c] * m + j];
+    } else {
+      permuted.set(contexts);
+      for (let c = 0; c < C; c++) for (let i = m - 1; i > 0; i--) { const j = Math.floor(random.uniform() * (i + 1)), a = c * m + i, d = c * m + j, kept = permuted[a]; permuted[a] = permuted[d]; permuted[d] = kept; }
+    }
+    if (between(values, permuted) >= observed) blocks++;
+  }
+  if ((1 + free) / (PERMUTATIONS + 1) <= LEVEL) rejected[1]++;
+  if ((1 + blocks) / (PERMUTATIONS + 1) <= LEVEL) rejected[2]++;
+  const first = Float64Array.from({length: C}, (_, c) => values[c * m]), firstContexts = Int32Array.from({length: C}, (_, c) => contexts[c * m]);
+  if (new Set(firstContexts).size === K && fSurvival(fValue(first, firstContexts), K - 1, C - K) < LEVEL) rejected[3]++;
+}
+let run = 0;
+function startSimulation() {
+  const settings = {rho: +document.getElementById('sim-rho').value, m: +document.getElementById('sim-m').value, C: +document.getElementById('sim-C').value,
+    constant: document.getElementById('sim-constant').value === '1', skew: document.getElementById('sim-skew').value === '1'};
+  document.getElementById('out-rho').textContent = fr(settings.rho); document.getElementById('out-m').textContent = settings.m; document.getElementById('out-C').textContent = settings.C;
+  const mine = ++run, random = generator(777), rejected = [0, 0, 0, 0];
+  let done = 0;
+  (function chunk() {
+    if (mine !== run) return;  // (the settings changed: this run stops)
+    for (let i = 0; i < 40 && done < SIMULATIONS; i++, done++) simulate(settings, random, rejected);
+    const rates = rejected.map(count => 100 * count / done), scale = Math.max(20, 10 * Math.ceil(Math.max(...rates) / 10));
+    document.getElementById('sim-bars').innerHTML = TESTS.map((name, t) => `<div class="bar"><span class="name">${name}</span><span class="track"><span class="fill" style="width:${100 * rates[t] / scale}%"></span><span class="mark" style="left:${100 * 100 * LEVEL / scale}%"></span></span>` +
+      `<span class="value">${fr(rates[t])} % <small>± ${fr(196 * Math.sqrt(rates[t] / 100 * (1 - rates[t] / 100) / done))}</small></span></div>`).join('');
+    document.getElementById('sim-axis').innerHTML = `<span></span><span><i style="left:0">0</i><i style="left:${100 * 100 * LEVEL / scale}%">5 % visés</i><i style="left:100%">${scale} %</i></span><span></span>`;
+    const inflation = settings.constant ? 1 + (settings.m - 1) * settings.rho : 1;
+    document.getElementById('sim-note').textContent = `Taux de faux positifs sur ${done} jeux de données simulés sur ${SIMULATIONS}, avec ${PERMUTATIONS} permutations par test ; ± : intervalle à 95 % de la simulation. ` +
+      (settings.constant ? `Facteur attendu sur F : 1 + (m − 1) ρ = ${fr(inflation, 2)}.` : `Le contexte varie dans un chant : le décalage du chant s'ajoute au bruit sans se lier au contexte, et l'ANOVA garde à peu près son seuil.`);
+    if (done < SIMULATIONS) setTimeout(chunk, 0);
+  })();
+}
+for (const id of ['sim-rho', 'sim-m', 'sim-C', 'sim-constant', 'sim-skew']) document.getElementById(id).addEventListener('input', startSimulation);
+startSimulation();
+
+// ---- section 9: the sorted p-values of 200 tests and the thresholds of the three corrections
+const TESTS_BH = 200;
+let drawSeed = 1;
+const normalSurvival = z => {  // P(N(0, 1) > z), z >= 0 (Abramowitz and Stegun 26.2.17)
+  const t = 1 / (1 + 0.2316419 * z);
+  return Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI) * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+};
+function drawBH() {
+  const share = +document.getElementById('bh-share').value, effect = +document.getElementById('bh-effect').value, random = generator(1000 + drawSeed);
+  document.getElementById('out-share').textContent = fr(100 * share, 0) + ' %'; document.getElementById('out-effect').textContent = fr(effect);
+  const real = Math.round(share * TESTS_BH);
+  const tests = Array.from({length: TESTS_BH}, (_, t) => ({real: t < real, p: Math.min(1, 2 * normalSurvival(Math.abs(random.normal() + (t < real ? effect : 0))))})).sort((a, b) => a.p - b.p);
+  let rejectedBH = 0;
+  tests.forEach((test, i) => { if (test.p <= (i + 1) * LEVEL / TESTS_BH) rejectedBH = i + 1; });
+  const methods = [['Aucune correction', test => test.p <= LEVEL], ['Bonferroni', test => test.p <= LEVEL / TESTS_BH], ['Benjamini-Hochberg', (test, i) => i < rejectedBH]];
+  document.getElementById('bh-table').innerHTML = '<tr><th>Correction</th><th class="n">Tests rejetés</th><th class="n">dont sans effet réel</th><th class="n">Effets réels manqués</th></tr>' + methods.map(([name, rejects]) => {
+    const kept = tests.filter(rejects);
+    return `<tr><td>${name}</td><td class="n">${kept.length}</td><td class="n">${kept.filter(test => !test.real).length}</td><td class="n">${real - kept.filter(test => test.real).length} sur ${real}</td></tr>`;
+  }).join('');
+  // plot: rank on x, p-value on a log scale on y
+  const left = 56, right = 800, top = 12, bottom = 300, low = -6;
+  const x = rank => left + (right - left) * (rank - 1) / (TESTS_BH - 1), y = p => top + (bottom - top) * Math.log10(Math.max(p, 10 ** low)) / low;
+  let svg = '';
+  for (let e = 0; e >= low; e -= 2) svg += `<line x1="${left}" x2="${right}" y1="${y(10 ** e)}" y2="${y(10 ** e)}" stroke="var(--border)"/><text x="${left - 8}" y="${y(10 ** e) + 4}" text-anchor="end" font-size="12" fill="var(--text-muted)">${e === 0 ? '1' : '10' + String(e).replace('-', '⁻').replace('2', '²').replace('4', '⁴').replace('6', '⁶')}</text>`;
+  for (const rank of [1, 50, 100, 150, 200]) svg += `<text x="${x(rank)}" y="${bottom + 18}" text-anchor="middle" font-size="12" fill="var(--text-muted)">${rank}</text>`;
+  svg += `<text x="${(left + right) / 2}" y="${bottom + 36}" text-anchor="middle" font-size="12" fill="var(--text-secondary)">rang de la valeur p</text><text x="14" y="${(top + bottom) / 2}" text-anchor="middle" font-size="12" fill="var(--text-secondary)" transform="rotate(-90 14 ${(top + bottom) / 2})">valeur p</text>`;
+  const line = (points, dash, label, labelRank, dy) => `<polyline points="${points.map(([rank, p]) => x(rank) + ',' + y(p)).join(' ')}" fill="none" stroke="var(--text-primary)" stroke-width="1.5"${dash ? ` stroke-dasharray="${dash}"` : ''}/>` +
+    `<text x="${x(labelRank)}" y="${y(points.find(([rank]) => rank >= labelRank)[1]) + dy}" font-size="12" fill="var(--text-primary)" text-anchor="end">${label}</text>`;
+  const ranks = Array.from({length: TESTS_BH}, (_, i) => i + 1);
+  svg += line(ranks.map(rank => [rank, LEVEL]), '6 4', 'sans correction : p ≤ s', 200, -6) + line(ranks.map(rank => [rank, LEVEL / TESTS_BH]), '2 3', 'Bonferroni : p ≤ s / M', 200, 16) + line(ranks.map(rank => [rank, rank * LEVEL / TESTS_BH]), '', 'Benjamini-Hochberg : p ≤ h q / M', 120, 18);
+  tests.forEach((test, i) => {
+    const cx = x(i + 1), cy = y(test.p), title = `<title>rang ${i + 1}, p = ${test.p.toExponential(1).replace('.', ',')}, ${test.real ? 'effet réel' : 'sans effet'}</title>`;
+    svg += test.real ? `<circle cx="${cx}" cy="${cy}" r="4" fill="var(--series-1)" stroke="var(--bg-neutral)" stroke-width="1">${title}</circle>`
+      : `<path d="M${cx} ${cy - 4.5} ${cx + 4.5} ${cy} ${cx} ${cy + 4.5} ${cx - 4.5} ${cy}z" fill="var(--series-2)" stroke="var(--bg-neutral)" stroke-width="1">${title}</path>`;
+  });
+  document.getElementById('bh-plot').innerHTML = svg;
+}
+document.getElementById('bh-share').addEventListener('input', drawBH);
+document.getElementById('bh-effect').addEventListener('input', drawBH);
+document.getElementById('bh-draw').addEventListener('click', () => { drawSeed++; drawBH(); });
+drawBH();
+</script>
+</body>
+</html>

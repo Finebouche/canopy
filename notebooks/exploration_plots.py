@@ -5,7 +5,8 @@ the readout of the next-phrase prediction along a song and its confusion matrix,
 t-SNE) with the players of the phrases and the trajectory of a song. The notebook keeps the loading of the data,
 the computations, the training and the numbers, and calls one function of this module for each figure; the
 interactive views (ipywidgets, plotly, anywidget) take from the notebook a function that computes the data of the
-chosen song.
+chosen song. The audio of the songs is denoised everywhere (denoised_song: the background noise subtracted, nothing
+below 500 Hz, the short noises over all the frequencies removed, as on the pages of the canaries).
 
 Usage (in the notebook, whose setup cell puts notebooks/ on the path):
     >>> from exploration_plots import song_annotations, transition_matrix
@@ -13,6 +14,7 @@ Usage (in the notebook, whose setup cell puts notebooks/ on the path):
     >>> transition_matrix(transitions)
 """
 import base64
+import functools
 import io
 
 import anywidget
@@ -30,6 +32,9 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
 from matplotlib.ticker import FormatStrFormatter, PercentFormatter
 from plotly.subplots import make_subplots
+from scipy.signal import resample_poly
+
+from canopy.datasets.vocalizations import denoised, noise_profile
 
 WIDTH = 1800  # px of the 3D figures and of the players (a plotly widget does not follow the width of the notebook)
 
@@ -55,68 +60,99 @@ def draw_phrase_band(ax, spans, colors, low=0.9, height=0.1, min_width=0, fontsi
                     fontweight="bold" if k == bold else "normal", color="white" if dark else "black")
 
 
-def song_mfcc(groups, audio, rate, phrases, frame, coefficient, scale, colors, title):
-    """Figure (not pyplot's current one) of a song: its spectrogram with its phrases (band at the top), the heat maps
-    of groups (name -> values (frames, coefficients): MFCC, deltas, delta-deltas; colors from the 1st to the 99th
-    percentile of the song, the chosen coefficient marked in red), and the three values of the coefficient along the
-    song (frame: duration of a frame, s; scale: "scaled" or "raw", in the labels)."""
-    n_frames, n_mfcc = next(iter(groups.values())).shape
-    times = np.arange(n_frames) * frame
-    fig = Figure(figsize=(18, 11))  # (a figure of its own, not pyplot's current one)
-    axes = fig.subplots(5, 1, sharex=True, gridspec_kw=dict(height_ratios=[3, 2.2, 2.2, 2.2, 2]))
-    fig.subplots_adjust(left=0.05, right=0.93, top=0.96, bottom=0.05, hspace=0.1)
+PLAYER_RATE = 22050  # (Hz, the audio of the MFCC explorer's player)
+# denoising of the songs, the settings of the pages of the canaries (visualisations/outils/make_classes_canaris.py)
+DENOISE_WINDOW, DENOISE_OVER, NOISE_QUANTILE = 0.023, 2.0, 0.1  # (s; noise subtracted twice; profile without silence)
+SONG_BAND, LOW_BAND = (500, 8000), (150, 500)  # (Hz: nothing kept below the song; short noises detected below it)
+
+
+@functools.lru_cache(maxsize=16)
+def _denoised_song(path, segments):
+    audio, rate = sf.read(path, dtype="float32", always_2d=True)
+    audio = audio.mean(axis=1)
+    n_fft = int(2 ** round(np.log2(rate * DENOISE_WINDOW)))
+    profile = noise_profile(audio, rate, segments, n_fft, median=True)
+    if profile is None:  # (too few frames outside the phrases: a low quantile of the power of each frequency instead)
+        profile = np.quantile(np.abs(librosa.stft(audio, n_fft=n_fft, hop_length=n_fft // 4)) ** 2, NOISE_QUANTILE, axis=1) / np.log(2)
+    return denoised(audio, profile, n_fft, over=DENOISE_OVER, min_frequency=SONG_BAND[0], rate=rate,
+                    transient_bands=(LOW_BAND, SONG_BAND)).astype(np.float32), rate
+
+
+def denoised_song(path, phrases):
+    """(audio, rate) of the whole recording path (mono), denoised with the noise profile of its frames outside the
+    phrases [(start, end, ...)] (the same as the pages of the canaries); the last songs kept in memory."""
+    return _denoised_song(str(path), tuple((float(start), float(end)) for start, end, *_ in phrases))
+
+
+def song_mfcc(mfcc, audio, rate, phrases, frame, colors, title):
+    """Figure (not pyplot's current one) of a song: its spectrogram with its phrases (band at the top) and the heat map
+    of its MFCC (frames, coefficients; colors from the 1st to the 99th percentile of the song; frame: duration of a
+    frame, s)."""
+    n_frames, n_mfcc = mfcc.shape
+    fig = Figure(figsize=(18, 5.5))  # (a figure of its own, not pyplot's current one)
+    axes = fig.subplots(2, 1, sharex=True, gridspec_kw=dict(height_ratios=[3, 2.2]))
+    fig.subplots_adjust(left=0.05, right=0.93, top=0.92, bottom=0.09, hspace=0.1)
     draw_spectrogram(axes[0], audio, rate)
-    draw_phrase_band(axes[0], phrases, colors, min_width=0.008 * times[-1], fontsize=7)
+    draw_phrase_band(axes[0], phrases, colors, min_width=0.008 * n_frames * frame, fontsize=7)
     axes[0].set_xlabel("")
     axes[0].set_title(title, loc="left", fontsize=11)
 
-    for ax, (name, values) in zip(axes[1:4], groups.items()):  # (colors: 1st to 99th percentile of the song)
-        low, high = np.nanpercentile(values, [1, 99])
-        image = ax.imshow(values.T, aspect="auto", origin="lower", cmap="viridis", vmin=low, vmax=high,
-                          interpolation="nearest", extent=(0, len(values) * frame, -0.5, n_mfcc - 0.5))
-        ax.set_yticks(range(0, n_mfcc, 2))
-        ax.set_ylabel(name)
-        ax.axhspan(coefficient - 0.5, coefficient + 0.5, xmin=-0.006, xmax=0, color="#e53935",
-                   clip_on=False)  # (the chosen coefficient)
-        fig.colorbar(image, cax=ax.inset_axes([1.005, 0, 0.008, 1]), label=f"{scale} value")
-
-    for (name, values), color in zip(groups.items(), ("#1a1a1a", "#1f77b4", "#ff7f0e")):
-        axes[4].plot(times, values[:, coefficient], color=color, linewidth=0.7, label=f"{name} c{coefficient}")
-    axes[4].set_ylabel(f"{scale} value")
-    axes[4].set_xlabel("time in the song (s)")
-    axes[4].legend(loc="upper left", bbox_to_anchor=(1.005, 1.02), fontsize=8, frameon=False)
-    axes[4].set_xlim(0, n_frames * frame)
+    low, high = np.nanpercentile(mfcc, [1, 99])  # (colors: 1st to 99th percentile of the song)
+    image = axes[1].imshow(mfcc.T, aspect="auto", origin="lower", cmap="viridis", vmin=low, vmax=high,
+                           interpolation="nearest", extent=(0, n_frames * frame, -0.5, n_mfcc - 0.5))
+    axes[1].set_yticks(range(0, n_mfcc, 2))
+    axes[1].set_ylabel("MFCC")
+    axes[1].set_xlabel("time in the song (s)")
+    axes[1].set_xlim(0, n_frames * frame)
+    fig.colorbar(image, cax=axes[1].inset_axes([1.005, 0, 0.008, 1]))
     return fig
 
 
-def mfcc_explorer(mfcc_of_song, test_songs, train_songs, n_mfcc, frame, colors):
-    """Lists of the song (test songs first), of the coefficient, of the deltas ("centered" or "backward") and of the
-    features ("scaled" or "raw"), and the figure song_mfcc of the choice, drawn again at each change.
-    mfcc_of_song(wave, scale, deltas): dict of groups, audio, rate and phrases (the arguments of song_mfcc)."""
-    song_choice = widgets.Dropdown(
-        options=[(f"{w} (test)", w) for w in test_songs] + [(f"{w} (train)", w) for w in train_songs],
-        description="song", layout=widgets.Layout(width="560px"))
-    coefficient_choice = widgets.Dropdown(options=[(f"c{k}", k) for k in range(n_mfcc)], value=1,
-                                          description="coefficient", layout=widgets.Layout(width="200px"))
-    delta_choice = widgets.ToggleButtons(options=["centered", "backward"], description="deltas",
-                                         style=widgets.ToggleButtonsStyle(button_width="90px"))
+def mfcc_player(song, frame, colors, title):
+    """The figure song_mfcc of a song (song: its mfcc, audio, rate and phrases) in a SpectrogramPlayer: a click on the
+    figure plays the song from there (its audio at PLAYER_RATE: a lighter page)."""
+    fig = song_mfcc(**song, frame=frame, colors=colors, title=title)
+    return figure_player(fig, fig.axes[0], resample_poly(song["audio"], PLAYER_RATE, song["rate"]), PLAYER_RATE, 0.0)
+
+
+def mfcc_explorer(load, datasets, dataset):
+    """Lists of the dataset, of the song (test songs first) and of the features ("scaled" or "raw"), and the figure
+    song_mfcc of the choice in a player (SpectrogramPlayer: a click on the figure plays the song from there), drawn
+    again at each change. load(dataset): dict(mfcc_of_song, test_songs, train_songs,
+    frame, colors), mfcc_of_song(wave, scale) giving the mfcc, audio, rate and phrases of song_mfcc; dataset: the one
+    shown first."""
+    dataset_choice = widgets.Dropdown(options=list(datasets), value=dataset, description="dataset",
+                                      layout=widgets.Layout(width="230px"))
+    song_choice = widgets.Dropdown(description="song", layout=widgets.Layout(width="560px"))
     scale_choice = widgets.ToggleButtons(options=["scaled", "raw"], description="features",
                                          style=widgets.ToggleButtonsStyle(button_width="80px"))
     view = widgets.Output()
+    current = {}
 
     def show(change=None):
-        wave, scale, deltas = song_choice.value, scale_choice.value, delta_choice.value
-        split = "train" if wave in set(train_songs) else "test"
-        fig = song_mfcc(**mfcc_of_song(wave, scale, deltas), frame=frame, coefficient=coefficient_choice.value,
-                        scale=scale, colors=colors, title=f"{wave} ({split}), {scale} features, {deltas} deltas")
+        if not song_choice.value:
+            return
+        data, wave, scale = current["data"], song_choice.value, scale_choice.value
+        split = "train" if wave in set(data["train_songs"]) else "test"
+        player = mfcc_player(data["mfcc_of_song"](wave, scale), data["frame"], data["colors"],
+                             f"{dataset_choice.value}: {wave} ({split}), {scale} features")
         with view:
             view.clear_output(wait=True)
-            display(fig)
+            display(player)
 
-    for choice in (song_choice, coefficient_choice, delta_choice, scale_choice):
-        choice.observe(show, names="value")
-    show()
-    display(widgets.VBox([widgets.HBox([song_choice, coefficient_choice, delta_choice, scale_choice]), view]))
+    def change_dataset(change=None):  # (its songs in the list, the first one shown)
+        current["data"] = data = load(dataset_choice.value)
+        song_choice.unobserve(show, names="value")
+        song_choice.options = [(f"{w} (test)", w) for w in data["test_songs"]] + [(f"{w} (train)", w) for w in data["train_songs"]]
+        song_choice.value = song_choice.options[0][1]
+        song_choice.observe(show, names="value")
+        show()
+
+    dataset_choice.observe(change_dataset, names="value")
+    scale_choice.observe(show, names="value")
+    song_choice.observe(show, names="value")
+    change_dataset()
+    display(widgets.VBox([widgets.HBox([dataset_choice, song_choice, scale_choice]), view]))
 
 
 def song_annotations(audio, sr, wave, phrases, segments, colors, segment_colors):
@@ -158,14 +194,14 @@ def label_counts(next_counts, segment_counts, durations, colors):
 def transition_matrix(transitions):
     """Heat map of the transition probabilities P(next | current) (DataFrame: current phrases in rows, next phrases
     in columns)."""
-    fig, ax = plt.subplots(figsize=(10.5, 9))
+    fig, ax = plt.subplots(figsize=(6, 5.2))
     im = ax.imshow(transitions, cmap="Blues", vmin=0, vmax=1)
-    ax.set_xticks(range(len(transitions.columns)), transitions.columns, rotation=90)
-    ax.set_yticks(range(len(transitions.index)), transitions.index)
-    ax.set_xlabel("next phrase")
-    ax.set_ylabel("current phrase")
-    ax.set_title("Transition probabilities P(next | current) between phrases (repeated labels merged)")
-    fig.colorbar(im, ax=ax, fraction=0.046)
+    ax.set_xticks(range(len(transitions.columns)), transitions.columns, rotation=90, fontsize=7)
+    ax.set_yticks(range(len(transitions.index)), transitions.index, fontsize=7)
+    ax.set_xlabel("next phrase", fontsize=9)
+    ax.set_ylabel("current phrase", fontsize=9)
+    ax.set_title("P(next | current) between phrases (repeated labels merged)", fontsize=9)
+    fig.colorbar(im, ax=ax, fraction=0.046).ax.tick_params(labelsize=7)
     plt.tight_layout()
     plt.show()
 
@@ -430,6 +466,7 @@ class SpectrogramPlayer(anywidget.AnyWidget):
       };
       model.on("change:clicks", () => { load(); playFrom(...model.get("phrase")); });
       load();
+      if (model.get("autoplay")) playFrom(...model.get("phrase"));  // (a new player of a clicked phrase)
       return () => {  // (the view removed)
         audio.pause();
         document.removeEventListener("pointerdown", press, true);
@@ -449,18 +486,29 @@ class SpectrogramPlayer(anywidget.AnyWidget):
     clicks = traitlets.Int(0).tag(sync=True)
     buttons = traitlets.List(["phrase", "with neighbors"]).tag(sync=True)  # texts of the buttons (one: the first only)
     position = traitlets.Float(-1).tag(sync=True)  # time in the song of the playback (from the browser)
+    autoplay = traitlets.Bool(False).tag(sync=True)  # the phrase played as soon as the player is shown
 
 
-def phrase_space(embeddings, phrase_labels, hover, phrases_info, phrases_of, wav_paths, colors, title, context,
-                 neighbors):
-    """The 3D spaces of the phrases side by side (embeddings: name -> positions (phrases, 3)), a color per label
-    (phrase_labels; hover: the text of each point), a click on the legend hiding a label in all of them. A click on a
-    point (phrases_info: (wave, index in its song) of each point; phrases_of: the phrases (start, end, label) of each
-    song; wav_paths: the audio file of each song) shows below the sequence of the phrases of its song and the
-    spectrogram of the phrase with its neighbors phrases before and after, and plays the phrase with context seconds
-    around it."""
-    fig = go.FigureWidget(make_subplots(rows=1, cols=len(embeddings), specs=[[{"type": "scene"}] * len(embeddings)],
-                                        subplot_titles=list(embeddings), horizontal_spacing=0.01))
+def figure_player(fig, ax, audio, rate, start, phrase=None, buttons=("song",), autoplay=False):
+    """A SpectrogramPlayer of a matplotlib figure (its axes ax with the time in the song on x) and of the audio at
+    rate whose first sample is at start in the song; phrase: the (start, end) played by the first button (default:
+    all), autoplay: played as soon as the player is shown."""
+    image, sound = io.BytesIO(), io.BytesIO()
+    fig.savefig(image, format="png", dpi=100)
+    sf.write(sound, audio, rate, format="WAV", subtype="PCM_16")
+    end = start + len(audio) / rate
+    return SpectrogramPlayer(image="data:image/png;base64," + base64.b64encode(image.getvalue()).decode(),
+                             audio="data:audio/wav;base64," + base64.b64encode(sound.getvalue()).decode(),
+                             t0=start, t1=end, left=ax.get_position().x0, right=ax.get_position().x1,
+                             phrase=list(phrase or (start, end)), buttons=list(buttons), autoplay=autoplay)
+
+
+def phrase_space_figure(embeddings, phrase_labels, hover, colors, title):
+    """The plotly figure of the 3D spaces of the phrases side by side (embeddings: name -> positions (phrases, 3)), a
+    color per label (phrase_labels; hover: the text of each point; customdata: the index of each point), a click on the
+    legend hiding a label in all of them."""
+    fig = go.Figure(make_subplots(rows=1, cols=len(embeddings), specs=[[{"type": "scene"}] * len(embeddings)],
+                                  subplot_titles=list(embeddings), horizontal_spacing=0.01))
     for col, Y in enumerate(embeddings.values(), start=1):
         for label in sorted(set(phrase_labels)):
             mask = phrase_labels == label
@@ -474,81 +522,78 @@ def phrase_space(embeddings, phrase_labels, hover, phrases_info, phrases_of, wav
     fig.update_scenes(xaxis=axis, yaxis=axis, zaxis=axis)
     fig.update_layout(width=WIDTH, height=750, margin=dict(l=0, r=0, t=60, b=0),
                       legend=dict(itemsizing="constant", font_size=10), title=title)
+    return fig
 
-    # click on a point: its phrase is played (with context seconds around it), and shown below the graphs in the
-    # sequence of the phrases of its song and on the spectrogram of its neighbors phrases before and after (with a
-    # cursor following the playback)
-    header = widgets.Output()
-    player = SpectrogramPlayer(layout=widgets.Layout(display="none"))
+
+def clicked_phrase(wave, j, phrases, wav_paths, colors, context, neighbors):
+    """The phrase j of the song wave (phrases: its phrases (start, end, label)): the HTML of the sequence of the phrases
+    of its song (the phrase framed, its neighbors normal, the others faded), and a SpectrogramPlayer of the spectrogram
+    of the phrase with its neighbors phrases before and after, playing the phrase (with context seconds around it) as
+    soon as it is shown."""
+    start, end, label = phrases[j]
+    first, last = max(j - neighbors, 0), min(j + neighbors, len(phrases) - 1)  # phrases of the spectrogram
+    song, rate = denoised_song(wav_paths[wave], phrases)
+    t0 = max(phrases[first][0] - context, 0)
+    audio = song[int(t0 * rate):int((phrases[last][1] + context) * rate)]
+    t1 = t0 + len(audio) / rate
+
+    def pill(text, color, k):  # (the phrases of the song as colored pills)
+        r, g, b, _ = to_rgba(color)
+        text_color = "#1a1a1a" if 0.299 * r + 0.587 * g + 0.114 * b > 0.6 else "white"  # (readable on the color)
+        style = (f"background:{to_hex(color)};color:{text_color};padding:2px 9px;border-radius:11px;font:12px sans-serif;"
+                 + ("font-weight:bold;outline:2px solid #1a1a1a;outline-offset:1px;" if k == j else "")
+                 + ("opacity:0.35;" if k is not None and not first <= k <= last else ""))
+        return f'<span style="{style}">{text}</span>'
+    sequence = " ".join([pill("START", "#d0d0d0", None)]
+                        + [pill(lab, colors.get(lab, "grey"), k) for k, (_, _, lab) in enumerate(phrases)]
+                        + [pill("END", "black", None)])
+    header = (f'<div style="font:13px sans-serif;margin:6px 0">{pill(label, colors.get(label, "grey"), j)}'
+              f' phrase {j + 1} / {len(phrases)} of <b>{wave}</b>, {start:.2f}-{end:.2f} s ({end - start:.2f} s)</div>'
+              f'<div style="line-height:2.1">{sequence}</div>')
+
+    # spectrogram of the phrase and of its neighbors (a figure of its own, not pyplot's current one), the clicked
+    # phrase in full light
+    fig_clip = Figure(figsize=(WIDTH / 100, 2.8))
+    ax = fig_clip.subplots()
+    fig_clip.subplots_adjust(left=0.05, right=0.99, top=0.97, bottom=0.18)
+    draw_spectrogram(ax, audio, rate, start=t0)
+    draw_phrase_band(ax, phrases[first:last + 1], colors, fontsize=9, bold=j - first)
+    ax.axvspan(t0, start, ymax=0.9, color="black", alpha=0.45)
+    ax.axvspan(end, t1, ymax=0.9, color="black", alpha=0.45)
+    ax.add_patch(Rectangle((start, 0), end - start, 9000, fill=False, edgecolor="white", linewidth=1.5))
+    ax.set_xlim(t0, t1)
+    ax.xaxis.set_major_formatter(FormatStrFormatter("%.1f"))
+    ax.set_xlabel("time in the song (s)")
+    player = figure_player(fig_clip, ax, audio, rate, t0, phrase=(max(start - context, t0), min(end + context, t1)),
+                           buttons=("phrase", "with neighbors"), autoplay=True)
+    return header, player
+
+
+def phrase_space(embeddings, phrase_labels, hover, phrases_info, phrases_of, wav_paths, colors, title, context,
+                 neighbors):
+    """The 3D spaces of the phrases side by side (phrase_space_figure). A click on a point (phrases_info: (wave, index
+    in its song) of each point; phrases_of: the phrases (start, end, label) of each song; wav_paths: the audio file of
+    each song) shows below the sequence of the phrases of its song and the spectrogram of the phrase with its
+    neighbors phrases before and after, and plays the phrase with context seconds around it (clicked_phrase)."""
+    fig = go.FigureWidget(phrase_space_figure(embeddings, phrase_labels, hover, colors, title))
+    below = widgets.VBox()
 
     def play(trace, points, selector):
-        if not points.point_inds:
-            return
-        wave, j = phrases_info[int(trace.customdata[points.point_inds[0]])]
-        phrases = phrases_of[wave]
-        start, end, label = phrases[j]
-        first, last = max(j - neighbors, 0), min(j + neighbors, len(phrases) - 1)  # phrases of the spectrogram
-        rate = sf.info(wav_paths[wave]).samplerate
-        t0 = max(phrases[first][0] - context, 0)
-        audio, _ = sf.read(wav_paths[wave], start=int(t0 * rate), stop=int((phrases[last][1] + context) * rate),
-                           dtype="float32", always_2d=True)
-        audio = audio.mean(axis=1)
-        t1 = t0 + len(audio) / rate
-
-        # the phrases of the song as colored pills: the clicked one framed, its neighbors normal, the others faded
-        def pill(text, color, k):
-            r, g, b, _ = to_rgba(color)
-            text_color = "#1a1a1a" if 0.299 * r + 0.587 * g + 0.114 * b > 0.6 else "white"  # (readable on the color)
-            style = (f"background:{to_hex(color)};color:{text_color};"
-                     "padding:2px 9px;border-radius:11px;font:12px sans-serif;"
-                     + ("font-weight:bold;outline:2px solid #1a1a1a;outline-offset:1px;" if k == j else "")
-                     + ("opacity:0.35;" if k is not None and not first <= k <= last else ""))
-            return f'<span style="{style}">{text}</span>'
-        sequence = " ".join([pill("START", "#d0d0d0", None)]
-                            + [pill(lab, colors.get(lab, "grey"), k) for k, (_, _, lab) in enumerate(phrases)]
-                            + [pill("END", "black", None)])
-        with header:
-            header.clear_output(wait=True)
-            display(HTML(f'<div style="font:13px sans-serif;margin:6px 0">{pill(label, colors.get(label, "grey"), j)}'
-                         f' phrase {j + 1} / {len(phrases)} of <b>{wave}</b>, {start:.2f}-{end:.2f} s '
-                         f'({end - start:.2f} s)</div><div style="line-height:2.1">{sequence}</div>'))
-
-        # spectrogram of the phrase and of its neighbors, sent to the player with its audio
-        fig_clip = Figure(figsize=(WIDTH / 100, 2.8))  # (a figure of its own, not pyplot's current one)
-        ax = fig_clip.subplots()
-        fig_clip.subplots_adjust(left=0.05, right=0.99, top=0.97, bottom=0.18)
-        draw_spectrogram(ax, audio, rate, start=t0)
-        draw_phrase_band(ax, phrases[first:last + 1], colors, fontsize=9, bold=j - first)
-        ax.axvspan(t0, start, ymax=0.9, color="black", alpha=0.45)  # (the clicked phrase in full light)
-        ax.axvspan(end, t1, ymax=0.9, color="black", alpha=0.45)
-        ax.add_patch(Rectangle((start, 0), end - start, 9000, fill=False, edgecolor="white", linewidth=1.5))
-        ax.set_xlim(t0, t1)
-        ax.xaxis.set_major_formatter(FormatStrFormatter("%.1f"))
-        ax.set_xlabel("time in the song (s)")
-        image, sound = io.BytesIO(), io.BytesIO()
-        fig_clip.savefig(image, format="png", dpi=100)
-        sf.write(sound, audio, rate, format="WAV", subtype="PCM_16")
-        with player.hold_sync():
-            player.image = "data:image/png;base64," + base64.b64encode(image.getvalue()).decode()
-            player.audio = "data:audio/wav;base64," + base64.b64encode(sound.getvalue()).decode()
-            # (fractions of the width of the image at t0 and t1)
-            player.t0, player.t1, player.left, player.right = t0, t1, ax.get_position().x0, ax.get_position().x1
-            player.phrase = [max(start - context, t0), min(end + context, t1)]
-            player.clicks += 1  # (plays the phrase)
-        player.layout.display = ""
+        if points.point_inds:
+            wave, j = phrases_info[int(trace.customdata[points.point_inds[0]])]
+            header, player = clicked_phrase(wave, j, phrases_of[wave], wav_paths, colors, context, neighbors)
+            below.children = [widgets.HTML(header), player]
 
     for trace in fig.data:
         trace.on_click(play)
-    display(widgets.VBox([fig, header, player]))
+    display(widgets.VBox([fig, below]))
 
 
-def song_trajectory(trajectory, times, phrases, cloud, phrase_labels, audio, rate, start, frame, colors, title):
-    """The trajectory of a song (positions (frames, 3) at times, s) in a 3D space of the phrases (cloud: positions of
-    the phrases, faded, a color per label of phrase_labels), in the color of its current phrase (thin grey in the
-    silences), with the label of each phrase of 0.2 s or more, its start and its end, and the spectrogram of the song
-    (audio at rate, its first sample at start in the song) with its phrases in a SpectrogramPlayer: during the
-    playback, a red sphere follows its position on the trajectory (frame: duration of a frame, s). Returns the plotly
-    FigureWidget and the player."""
+def trajectory_figure(trajectory, times, phrases, cloud, phrase_labels, colors, title):
+    """The plotly figure of the trajectory of a song (positions (frames, 3) at times, s) in a 3D space of the phrases
+    (cloud: positions of the phrases, faded, a color per label of phrase_labels), in the color of its current phrase
+    (thin grey in the silences), with the label of each phrase of 0.2 s or more, its start and its end; and the index
+    of its trace "playback", a red sphere at its first position (moved during a playback)."""
     # phrase of each frame (None in the silences between the phrases), and the runs of frames of the same phrase
     current = [None] * len(times)
     for k, (p_start, p_end, _) in enumerate(phrases):
@@ -561,7 +606,7 @@ def song_trajectory(trajectory, times, phrases, cloud, phrase_labels, audio, rat
         else:
             runs.append((k, f, f + 1))
 
-    fig = go.FigureWidget()
+    fig = go.Figure()
     for label in sorted(set(phrase_labels)):  # the phrases of the space, faded
         mask = phrase_labels == label
         fig.add_trace(go.Scatter3d(x=cloud[mask, 0], y=cloud[mask, 1], z=cloud[mask, 2], mode="markers", name=label,
@@ -591,6 +636,15 @@ def song_trajectory(trajectory, times, phrases, cloud, phrase_labels, audio, rat
                       camera=dict(eye=dict(x=0.95, y=0.95, z=0.7)))  # (closer than plotly's default)
     fig.update_layout(width=WIDTH, height=750, margin=dict(l=0, r=0, t=50, b=0),
                       legend=dict(itemsizing="constant", font_size=10), title=title)
+    return fig, playback
+
+
+def song_trajectory(trajectory, times, phrases, cloud, phrase_labels, audio, rate, start, frame, colors, title):
+    """The trajectory of a song (trajectory_figure) and the spectrogram of the song (audio at rate, its first sample at
+    start in the song) with its phrases in a SpectrogramPlayer: during the playback, the red sphere follows its position
+    on the trajectory (frame: duration of a frame, s). Returns the plotly FigureWidget and the player."""
+    fig, playback = trajectory_figure(trajectory, times, phrases, cloud, phrase_labels, colors, title)
+    fig = go.FigureWidget(fig)
 
     # the song below: its spectrogram with its phrases (a figure of its own, not pyplot's current one) and a player,
     # the position of the playback shown on the trajectory
@@ -603,13 +657,7 @@ def song_trajectory(trajectory, times, phrases, cloud, phrase_labels, audio, rat
     ax.set_xlim(start, end)
     ax.xaxis.set_major_formatter(FormatStrFormatter("%.0f"))
     ax.set_xlabel("time in the song (s)")
-    image, sound = io.BytesIO(), io.BytesIO()
-    fig_spec.savefig(image, format="png", dpi=100)
-    sf.write(sound, audio, rate, format="WAV", subtype="PCM_16")
-    player = SpectrogramPlayer(image="data:image/png;base64," + base64.b64encode(image.getvalue()).decode(),
-                               audio="data:audio/wav;base64," + base64.b64encode(sound.getvalue()).decode(),
-                               t0=start, t1=end, left=ax.get_position().x0, right=ax.get_position().x1,
-                               phrase=[start, end], buttons=["song"])
+    player = figure_player(fig_spec, ax, audio, rate, start)
     first_frame = round(times[0] / frame)
 
     def follow(change):
@@ -640,12 +688,11 @@ def trajectory_explorer(trajectory_of_song, waves, phrases_of, embeddings, phras
         wave, embedding = song_choice.value, embedding_choice.value
         phrases = phrases_of[wave]
         trajectory, times = trajectory_of_song(wave, embedding)
-        rate = sf.info(wav_paths[wave]).samplerate
+        song, rate = denoised_song(wav_paths[wave], phrases)
         start = max(phrases[0][0] - 0.3, 0)
-        audio, _ = sf.read(wav_paths[wave], start=int(start * rate), stop=int((phrases[-1][1] + 0.3) * rate),
-                           dtype="float32", always_2d=True)
+        audio = song[int(start * rate):int((phrases[-1][1] + 0.3) * rate)]
         view.children = song_trajectory(
-            trajectory, times, phrases, embeddings[embedding], phrase_labels, audio.mean(axis=1), rate, start,
+            trajectory, times, phrases, embeddings[embedding], phrase_labels, audio, rate, start,
             frame, colors, title=f"{wave}: trajectory in the {embedding} of the phrases ({len(phrases)} phrases, MFCC "
                                  f"over {window} s, smoothed over {smooth} s)")
 

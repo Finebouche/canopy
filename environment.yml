@@ -13,6 +13,7 @@ dependencies:
   - pysoundfile
   - joblib
   - optuna
+  - cmaes  # (optuna.samplers.CmaEsSampler: canopy.studies.next_phrase.samplers)
   - tqdm
   # imported by the modules of hag that canopy uses (reservoirs, HAG, metrics)
   - aeon>=0.10

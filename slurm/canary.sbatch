@@ -2,7 +2,8 @@
 # Canary songs on PlaFRIM (the studies of canopy.studies), from a checkout of canopy:
 #   - CANOPY_JOB_MODE=hpo (default): study of the reservoirs python -m canopy.studies.<study>.study <model> <size>, the
 #     study given by CANOPY_TASK (boundaries, default: phrase_boundaries; next_phrase; next_phrase_labels; next_syllable;
-#     syllables: syllables_classification),
+#     next_phrase_samplers, with its variables CANOPY_SAMPLER and CANOPY_SAMPLER_REPEAT; syllables:
+#     syllables_classification),
 #     CANOPY_WORKERS processes sharing the cores; in a job array, "<model> <size>" is the line SLURM_ARRAY_TASK_ID
 #     (from 0) of the file CANOPY_TASK_FILE, optionally followed by variables KEY=VALUE of the study;
 #   - CANOPY_JOB_MODE=evaluate: final evaluation of the boundaries python -m
@@ -110,9 +111,10 @@ case "${CANOPY_JOB_MODE:-hpo}" in
         else python -m canopy.studies.syllables_classification.certainty "$@"; fi ;;
     hpo)
         case "${CANOPY_TASK:-boundaries}" in
-            boundaries|next_phrase|next_phrase_labels|next_syllable|syllables)
-                # (the controls of the next phrase are subpackages of canopy.studies.next_phrase)
+            boundaries|next_phrase|next_phrase_labels|next_syllable|next_phrase_samplers|syllables)
+                # (the controls of the next phrase and the comparison of its samplers are subpackages of canopy.studies.next_phrase)
                 case "$STUDY" in next_phrase_labels) MODULE=next_phrase.labels ;; next_syllable) MODULE=next_phrase.syllables ;;
+                    next_phrase_samplers) MODULE=next_phrase.samplers ;;
                     *) MODULE=$STUDY ;; esac
                 python -m "canopy.studies.$MODULE.study" "$@" ;;
             *) echo "unknown CANOPY_TASK=$CANOPY_TASK" >&2; exit 1 ;;

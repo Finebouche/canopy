@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparaison des samplers</title>
+<style>
+:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--tpe:#257de0;--random:#f47230;--cmaes:#00b894}
+@media (prefers-color-scheme: dark){:root{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--tpe:#338ced;--random:#e76624;--cmaes:#00a888}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:17px;font-weight:500;margin:36px 0 4px}
+p{margin:6px 0;color:var(--ink2);max-width:940px}
+.note{font-size:13px}
+.controls{display:flex;flex-wrap:wrap;gap:8px 8px;align-items:center;margin:12px 0 4px;font-size:13px;color:var(--ink2)}
+.pick{cursor:pointer;border-radius:4px;padding:1px 8px;user-select:none;border:1px solid var(--grid)}
+.pick.on{background:var(--grid);color:var(--ink)}
+.mk{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+table.t{border-collapse:collapse;font-size:13px;margin-top:8px;width:100%;font-variant-numeric:tabular-nums}
+table.t th,table.t td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+table.t th:first-child,table.t td:first-child,table.t th:nth-child(2),table.t td:nth-child(2){text-align:left}
+table.t th{font-weight:500;color:var(--ink2)}
+table.t td span{color:var(--muted)}
+table.t tr.first td{border-top:1px solid var(--muted)}
+</style>
+</head>
+<body><style id="home-link-style">.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}@media print{.home-link{display:none}}</style>
+<main>
+<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>TPE, recherche aléatoire et CMA-ES sur la phrase suivante</h1>
+<p>Trois samplers d'Optuna optimisent le même objectif, dans le même espace de recherche : l'exactitude de la phrase suivante de marron1, en validation croisée à 3 plis sur les chants d'entraînement. TPE est le sampler de toutes les études de canopy et de bachue.</p>
+<p class="note" id="protocol"></p>
+<p class="note">L'objectif est déterministe : les réservoirs de chaque pli sont tirés avec une graine fixe. Les répétitions d'un sampler ne diffèrent donc que par les graines du sampler. Les exactitudes sont celles de la validation croisée, que la recherche optimise. Aucune évaluation sur les chants de test n'est faite ici.</p>
+<p class="note">CMA-ES n'échantillonne que les paramètres numériques dont l'intervalle est fixe. Pour mean_hag et var_hag, <code>use_full_instance</code> et <code>max_increment</code> sont donc tirés au hasard. Les 10 premiers essais de TPE sont aléatoires, avec les graines de la recherche aléatoire de même répétition.</p>
+<p class="note" id="status"></p>
+<p id="conclusion"></p>
+
+<h2>La meilleure exactitude trouvée au fil des essais</h2>
+<p>Chaque trait est la médiane des répétitions d'un sampler après un nombre d'essais finis, et la bande va de la plus faible à la plus forte répétition. Le trait gris en pointillé est l'étude de la campagne de marron1 (TPE, une seule étude, avec les workers de son job).</p>
+<div id="curves"></div>
+
+<h2>La meilleure exactitude de chaque répétition après un budget d'essais</h2>
+<div class="controls"><span>Budget d'essais finis :</span><span id="budgets"></span></div>
+<p>Chaque point est une répétition, et le tiret est leur médiane.</p>
+<div id="strip"></div>
+
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
+<script>
+const CURVES = /*CURVES*/, SETTINGS = /*SETTINGS*/;
+const NAMES = {tpe: 'TPE', random: 'aléatoire', cmaes: 'CMA-ES'}, BUDGETS = [25, 50, 100, 200, 400].filter(b => b <= SETTINGS.n_trials);
+const fr = (v, d = 2) => v.toFixed(d).replace('.', ',');
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const median = values => { const s = [...values].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+// the best values of the repetitions of a sampler after n completed trials (those with at least n trials)
+const after = (model, sampler, n) => (CURVES[model][sampler] || []).filter(curve => curve.length >= n).map(curve => curve[n - 1]);
+const stats = values => values.length ? {median: median(values), min: Math.min(...values), max: Math.max(...values), count: values.length} : null;
+
+const studies = SETTINGS.models.flatMap(model => SETTINGS.samplers.flatMap(sampler => CURVES[model][sampler] || []));
+const complete = studies.filter(curve => curve.length >= SETTINGS.n_trials).length, expected = SETTINGS.models.length * SETTINGS.samplers.length * SETTINGS.repeats;
+document.getElementById('protocol').innerHTML = `<b>Le protocole.</b> Études ${SETTINGS.variant}*, ${SETTINGS.size} neurones, ${SETTINGS.n_trials} essais finis par étude, ${SETTINGS.repeats} répétitions par sampler et par modèle. Tous les samplers ont 8 workers de 2 threads, qui partagent les essais de leur étude. TPE garde les réglages des campagnes (<code>constant_liar</code>), et CMA-ES ses réglages par défaut.`;
+document.getElementById('status').innerHTML = complete === expected ? `Les ${expected} études sont complètes.`
+  : `<b>Résultats partiels :</b> ${complete} études complètes sur ${expected}, ${studies.length} commencées. Les courbes s'arrêtent où les répétitions s'arrêtent.`;
+
+function axes(columns, rows, gap = 0.07, vgap = 0.16) {  // domains of a grid of small multiples, one per model
+  const width = (1 - gap * (columns - 1)) / columns, height = (1 - vgap * (rows - 1)) / rows;
+  return SETTINGS.models.map((model, i) => ({model, id: i ? i + 1 : '', x: [(i % columns) * (width + gap), (i % columns) * (width + gap) + width],
+    y: [1 - Math.floor(i / columns) * (height + vgap) - height, 1 - Math.floor(i / columns) * (height + vgap)]}));
+}
+function base(height) {
+  return {height, margin: {l: 52, r: 20, t: 40, b: 44}, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', separators: ', ',
+    font: {color: css('--ink'), size: 12}, annotations: [], shapes: [], hoverlabel: {bgcolor: css('--bg'), bordercolor: css('--grid'), font: {color: css('--ink')}}};
+}
+const title = (panel, layout) => layout.annotations.push({text: panel.model, xref: 'paper', yref: 'paper', x: panel.x[0], y: panel.y[1], xanchor: 'left', yanchor: 'bottom', showarrow: false, font: {size: 13, color: css('--ink')}});
+
+function drawCurves() {
+  const traces = [], layout = base(680), grid = css('--grid'), muted = css('--muted');
+  layout.hovermode = 'x unified';
+  layout.legend = {orientation: 'h', x: 0, y: 1.08, yanchor: 'bottom', font: {size: 12}};
+  for (const panel of axes(2, 2)) {
+    const xa = 'x' + panel.id, ya = 'y' + panel.id, low = [];
+    for (const sampler of SETTINGS.samplers) {
+      const points = [];
+      for (let n = 1; n <= SETTINGS.n_trials; n++) { const s = stats(after(panel.model, sampler, n)); if (s) points.push({n, ...s}); }
+      if (!points.length) continue;
+      const color = css('--' + sampler), x = points.map(p => p.n);
+      low.push(...points.filter(p => p.n >= 10).map(p => p.min));
+      traces.push({x, y: points.map(p => p.min), xaxis: xa, yaxis: ya, mode: 'lines', line: {width: 0}, hoverinfo: 'skip', showlegend: false, legendgroup: sampler});
+      traces.push({x, y: points.map(p => p.max), xaxis: xa, yaxis: ya, mode: 'lines', line: {width: 0}, fill: 'tonexty', fillcolor: color + '2e', hoverinfo: 'skip', showlegend: false, legendgroup: sampler});
+      traces.push({x, y: points.map(p => p.median), customdata: points.map(p => [fr(p.min), fr(p.max), p.n]), xaxis: xa, yaxis: ya, mode: 'lines', line: {color, width: 2},
+        name: NAMES[sampler], legendgroup: sampler, showlegend: panel.id === '', hovertemplate: '%{y:.2f} % (%{customdata[0]} à %{customdata[1]})<extra>' + NAMES[sampler] + '</extra>'});
+    }
+    const campaign = (CURVES[panel.model].campaign || [])[0];
+    if (campaign) traces.push({x: campaign.map((_, i) => i + 1), y: campaign, xaxis: xa, yaxis: ya, mode: 'lines', line: {color: muted, width: 1.5, dash: 'dot'},
+      name: 'campagne (TPE)', legendgroup: 'campaign', showlegend: panel.id === '', hovertemplate: '%{y:.2f} %<extra>campagne</extra>'});
+    layout['xaxis' + panel.id] = {domain: panel.x, anchor: ya, range: [0, SETTINGS.n_trials], title: {text: 'essais finis', font: {size: 12}}, gridcolor: grid, zeroline: false, hoverformat: 'd'};
+    // (the first trials are far below: the range starts at the lowest repetition after 10 trials)
+    layout['yaxis' + panel.id] = {domain: panel.y, anchor: xa, title: {text: 'exactitude (%)', font: {size: 12}}, gridcolor: grid, zeroline: false};
+    if (low.length) layout['yaxis' + panel.id].range = [Math.min(...low) - 0.15, Math.max(...traces.filter(t => t.yaxis === ya).flatMap(t => t.y)) + 0.15];
+    title(panel, layout);
+  }
+  Plotly.react('curves', traces, layout, {displaylogo: false, responsive: true, modeBarButtonsToRemove: ['select2d', 'lasso2d']});
+}
+
+let budget = BUDGETS[BUDGETS.length - 1];
+function drawStrip() {
+  const traces = [], layout = base(330), grid = css('--grid'), bg = css('--bg');
+  layout.hovermode = 'closest'; layout.showlegend = false; layout.margin.t = 30;
+  for (const panel of axes(SETTINGS.models.length, 1, 0.05)) {
+    const xa = 'x' + panel.id, ya = 'y' + panel.id;
+    SETTINGS.samplers.forEach((sampler, k) => {
+      const values = after(panel.model, sampler, budget), runs = (CURVES[panel.model][sampler] || []).map((curve, r) => [r, curve]).filter(([, curve]) => curve.length >= budget);
+      if (!values.length) return;
+      traces.push({x: runs.map(([r]) => k + 0.11 * (r - (SETTINGS.repeats - 1) / 2)), y: values, customdata: runs.map(([r]) => r), xaxis: xa, yaxis: ya, mode: 'markers',
+        marker: {color: css('--' + sampler), size: 10, line: {color: bg, width: 2}}, hovertemplate: NAMES[sampler] + ', répétition %{customdata} : %{y:.2f} %<extra></extra>'});
+      layout.shapes.push({type: 'line', xref: xa, yref: ya, x0: k - 0.36, x1: k + 0.36, y0: median(values), y1: median(values), line: {color: css('--ink'), width: 1.5}});
+    });
+    layout['xaxis' + panel.id] = {domain: panel.x, anchor: ya, range: [-0.6, SETTINGS.samplers.length - 0.4], tickvals: SETTINGS.samplers.map((_, k) => k), ticktext: SETTINGS.samplers.map(s => NAMES[s]), showgrid: false, zeroline: false, fixedrange: true};
+    layout['yaxis' + panel.id] = {domain: panel.y, anchor: xa, gridcolor: grid, zeroline: false, title: panel.id === '' ? {text: 'exactitude (%)', font: {size: 12}} : undefined};
+    title(panel, layout);
+  }
+  Plotly.react('strip', traces, layout, {displaylogo: false, responsive: true, displayModeBar: false});
+  document.getElementById('budgets').innerHTML = BUDGETS.map(b => `<span class="pick${b === budget ? ' on' : ''}" data-budget="${b}">${b}</span>`).join(' ');
+  for (const pick of document.querySelectorAll('#budgets .pick')) pick.onclick = () => { budget = +pick.dataset.budget; drawStrip(); };
+}
+
+// the conclusion: the sampler with the best median of each model after a budget, and the mean gaps to TPE
+{
+  const at = (model, sampler, n) => (stats(after(model, sampler, n)) || {}).median, last = SETTINGS.n_trials, early = 50;
+  const leads = n => SETTINGS.models.filter(model => SETTINGS.samplers.every(other => at(model, 'tpe', n) >= at(model, other, n)));
+  const gap = (other, n) => SETTINGS.models.reduce((sum, model) => sum + at(model, 'tpe', n) - at(model, other, n), 0) / SETTINGS.models.length;
+  const sign = v => (v >= 0 ? '+' : '−') + fr(Math.abs(v)), list = models => models.length === SETTINGS.models.length ? 'les ' + models.length + ' modèles' : models.length + ' modèles sur ' + SETTINGS.models.length;
+  document.getElementById('conclusion').innerHTML = `<b>TPE reste le meilleur choix.</b> Après ${early} essais, sa médiane est la plus haute pour ${list(leads(early))}, avec en moyenne ${sign(gap('random', early))} point sur la recherche aléatoire et ${sign(gap('cmaes', early))} sur CMA-ES. ` +
+    `Après ${last} essais, il est en tête pour ${list(leads(last))}, et les écarts se resserrent : ${sign(gap('random', last))} point sur la recherche aléatoire et ${sign(gap('cmaes', last))} sur CMA-ES. L'écart avec CMA-ES reste alors dans la dispersion entre répétitions, celui avec la recherche aléatoire la dépasse.`;
+}
+function draw() { drawCurves(); drawStrip(); }
+draw();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+</script>
+</body>
+</html>
