@@ -3,8 +3,11 @@ from hag.models.activation_functions import tanh
 from hag.performances.esn_model_evaluation import init_reservoir
 
 from canopy.models.reservoirs import states
-from canopy.studies.song_generation.generator import (END, START, RecordedVoice, WorkingMemory, advance, choose,
-                                                      jax_nodes, markov_songs, ngrams, total_variation)
+from canopy.studies.next_phrase.task import END, START
+from canopy.studies.song_generation.comparison import markov_songs, ngrams, total_variation
+from canopy.studies.song_generation.predictor import advance, choose, jax_nodes
+from canopy.studies.song_generation.recorded_voice import RecordedVoice
+from canopy.studies.song_generation.working_memory import WorkingMemory
 
 
 def reservoir(units=20, features=3, leak=0.3, seed=0):
