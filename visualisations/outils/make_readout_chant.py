@@ -35,7 +35,11 @@ reservoir runs on a train song up to the start of an occurrence of the same phra
 to the point, keeping the last phrase heard (transplant 1) or the last two (transplant 2), with DONORS train songs drawn
 at random per point; by group, the share of the errors that it corrects and of the right predictions that it breaks (a
 reset to a zero state instead, whose accuracy is given, leaves the readout states it has never seen). The transplants
-run the reservoir again on whole songs, several minutes.
+run the reservoir again on whole songs, several minutes. And, for each phrase heard, the duration of this phrase before
+the errors, divided by its median for the same phrase, against before the right predictions (Mann-Whitney tests,
+adjusted over the phrases by Benjamini-Hochberg). And the principal components of the reservoir states at the
+prediction points of the test songs, against the position of the point in the song (or the time since the start of the song,
+or the duration of the phrase heard last) and the phrase heard last or next.
 
 Written in visualisations/résultats/readout_le_long_du_chant/: <k>.js (the outputs of the song k, read by the page
 with a script tag: the page works opened as a file), with its spectrogram (0 to MAX_HZ Hz, dB relative to its maximum,
@@ -67,7 +71,7 @@ import numpy as np
 import pandas as pd
 import soundfile as sf
 from scipy.signal import resample_poly
-from scipy.stats import mannwhitneyu, wilcoxon
+from scipy.stats import gaussian_kde, mannwhitneyu, wilcoxon
 
 from canopy.common import phrase_colors, pretrain_phrases
 from canopy.datasets.songs import download_canary_if_needed
@@ -78,6 +82,8 @@ from canopy.studies.next_phrase.study import choose_ridge
 from canopy.studies.next_phrase.task import END, fit_readout, load_task_dataset, point_states
 
 DONORS = 3  # (train songs whose history replaces that of the test song, per prediction point: test 3)
+DENSITY_RANGE, DENSITY_POINTS = (0.04, 8.0), 120  # (durations (s) where the distribution of each class is drawn)
+PCA_COMPONENTS = 10  # (principal components of the states whose variance is explained by the position and the phrases)
 MODEL, SIZE, SEED, NB_SONGS = "var_hag+random_ei", 1000, 0, 12
 N_FFT, HOP, MAX_HZ, DB_RANGE, RATE = 1024, 256, 10000, 80, 22050
 ROOT = Path(__file__).resolve().parents[2]
@@ -213,7 +219,8 @@ for part, part_states in state_chunks(reservoirs, songs, test_songs):
                     "erreur propagée" if str(guessed[k]) in successors.get(str(guessed[k - 1]), ()) else "autre erreur après erreur")
             kinds[(wave, k)] = kind
             frozen.append(dict(kind=kind, heard=str(s["next"][k - 1]), first_is_final=bool(winners[0] == winners[-1]),
-                               decided=(changes[-1] + 1) / len(winners) if len(changes) else 0.0, displacement=float(np.linalg.norm(x[point] - x[start]))))
+                               decided=(changes[-1] + 1) / len(winners) if len(changes) else 0.0, displacement=float(np.linalg.norm(x[point] - x[start])),
+                               duration=(point - start + 1) * frame))  # (s, the duration of the phrase heard)
 frozen = pd.DataFrame(frozen)
 frozen["displacement"] /= frozen.groupby("heard").displacement.transform("median")
 after_error = frozen[frozen.kind.isin(["erreur répétée", "erreur propagée", "autre erreur après erreur"])]
@@ -227,6 +234,62 @@ statistics["frozen"] = dict(
     decided_p=float(mannwhitneyu(after_error.decided, after_right.decided).pvalue),
     displacement_p=float(mannwhitneyu(after_error.displacement, after_right.displacement).pvalue),
     repeated_p=float(wilcoxon(frozen[frozen.kind == "erreur répétée"].displacement - 1).pvalue))
+# the duration of the phrase heard before each point, divided by its median for the same phrase heard over the test
+# points (1: the usual duration of this phrase): for each phrase heard, the durations before the errors (s), the
+# distribution of the durations of all its points (s), the number of errors after a phrase shorter than its median, and a
+# Mann-Whitney test of the relative durations against those before the right predictions (p adjusted over the phrases
+# tested by Benjamini-Hochberg: q); and over all the phrases
+frozen["relative_duration"] = frozen.duration / frozen.groupby("heard").duration.transform("median")
+wrong, right = frozen[frozen.kind.str.startswith("erreur")], frozen[frozen.kind.str.startswith("juste")]
+# (the distribution of durations: a Gaussian kernel density on their log, at DENSITY_POINTS durations from
+# DENSITY_RANGE[0] to DENSITY_RANGE[1] s, its maximum 1)
+density = lambda durations: [round(float(v), 3) for v in (lambda d: d / d.max())(gaussian_kde(np.log(durations))(np.linspace(*np.log(DENSITY_RANGE), DENSITY_POINTS)))]
+by_class = []
+for heard, before_errors in wrong.groupby("heard"):
+    before_right = right[right.heard == heard].relative_duration
+    testable = len(before_errors) >= 3 and len(before_right) >= 3
+    by_class.append(dict(heard=heard, n=len(before_errors), n_right=len(before_right), seconds=round(float(frozen[frozen.heard == heard].duration.median()), 2),
+                         # (each error: the duration of the phrase heard (s) and its kind, r repeated, p propagated, o other)
+                         durations=[[round(float(v), 3), {"erreur répétée": "r", "erreur propagée": "p"}.get(kind, "o")]
+                                    for v, kind in sorted(zip(before_errors.duration, before_errors.kind))],
+                         median=round(float(before_errors.duration.median()), 3), shorter=int((before_errors.relative_duration < 1).sum()),
+                         # (the distribution of the durations of the class over all its points)
+                         density=density(frozen[frozen.heard == heard].duration),
+                         p=float(mannwhitneyu(before_errors.relative_duration, before_right).pvalue) if testable else None))
+tested = [c for c in by_class if c["p"] is not None]
+p_values = np.array([c["p"] for c in tested])
+by_p = p_values.argsort()
+q_values = np.empty_like(p_values)  # (Benjamini-Hochberg: p * m / rank, made monotone from the largest p down)
+q_values[by_p] = np.minimum.accumulate((p_values[by_p] * len(p_values) / np.arange(1, len(p_values) + 1))[::-1])[::-1].clip(max=1)
+for c, q in zip(tested, q_values):
+    c["q"] = float(q)
+statistics["durations"] = dict(
+    by_class=sorted(by_class, key=lambda c: -c["n"]),
+    errors=dict(n=len(wrong), median=round(float(wrong.duration.median()), 3), shorter=int((wrong.relative_duration < 1).sum()), density=density(wrong.duration)),
+    right=dict(n=len(right), median=round(float(right.duration.median()), 3), shorter=int((right.relative_duration < 1).sum())),
+    all=dict(n=len(frozen), median=round(float(frozen.duration.median()), 3), density=density(frozen.duration)),
+    p=float(mannwhitneyu(wrong.relative_duration, right.relative_duration).pvalue))
+
+# ---- the principal components of the reservoir states at the prediction points of the test songs (the same rows as
+# points): their coordinates on the first three, their position in the song (0 at the first point, 1 at the last), and,
+# for each of the first PCA_COMPONENTS components, the share of its variance explained by the position (squared
+# correlation) and by the phrase heard last or the next phrase (between-class variance over total variance, eta squared)
+kept_states = [test_states[wave][songs[wave]["points"] >= 0] for wave in test_songs]
+X = np.vstack(kept_states)
+position = np.concatenate([np.linspace(0, 1, len(x)) if len(x) > 1 else np.zeros(len(x)) for x in kept_states])
+# (s, the time since the start of the first phrase of the song, and the duration of the phrase heard last)
+elapsed = np.concatenate([(songs[wave]["points"][songs[wave]["points"] >= 0] - songs[wave]["starts"][1]) * frame for wave in test_songs])
+phrase_duration = np.concatenate([(songs[wave]["points"] - songs[wave]["starts"] + 1)[songs[wave]["points"] >= 0] * frame for wave in test_songs])
+U, singular, _ = np.linalg.svd(X - X.mean(axis=0), full_matrices=False)
+components = U[:, :PCA_COMPONENTS] * singular[:PCA_COMPONENTS]
+eta2 = lambda values, labels: float(pd.Series(values).groupby(np.asarray(labels)).transform("mean").var() / np.var(values, ddof=1))
+statistics["pca"] = dict(
+    explained=[round(float(v), 4) for v in (singular ** 2 / (singular ** 2).sum())[:PCA_COMPONENTS]],
+    coordinates=[[round(float(v), 2) for v in row] for row in components[:, :3]], position=[round(float(v), 3) for v in position],
+    elapsed=[round(float(v), 2) for v in elapsed], phrase_duration=[round(float(v), 3) for v in phrase_duration],
+    current=points.current.tolist(), true=points.true.tolist(), correct=points.correct.tolist(),
+    explained_by=[dict(position=round(float(np.corrcoef(c, position)[0, 1] ** 2), 3), current=round(eta2(c, points.current), 3),
+                       true=round(eta2(c, points.true), 3)) for c in components.T])
 
 # test 3: the history of the song replaced by that of a train song (transplant 1: the last phrase heard kept, 2: the last
 # two), or by a zero state (the same phrases heard from a zero state)

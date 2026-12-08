@@ -41,8 +41,15 @@ details{font-size:13px;color:var(--ink2);margin:6px 0}
 .bars.counts>div{height:auto;display:block;text-align:center;font-size:11px;color:var(--muted);border-radius:0}
 .bars.hints>div{height:auto;border-radius:0}
 .bars.hints>div span{line-height:14px;font-size:10px;font-style:italic;color:var(--muted);text-overflow:ellipsis}
-.branch{display:grid;grid-template-columns:76px 1fr 300px;gap:0 12px;align-items:start;margin:7px 0;max-width:980px;font-size:13px;color:var(--ink2)}
+.branch{display:grid;grid-template-columns:90px 1fr 300px;gap:0 12px;align-items:start;margin:7px 0;max-width:980px;font-size:13px;color:var(--ink2)}
 .branch .rate{line-height:22px;white-space:nowrap}
+.branch .framed .chip{outline:2px solid var(--bad);outline-offset:1px}
+.switch{display:inline-flex;margin:2px 0 6px}
+.switch button{border-radius:0;font-size:12px}
+.switch button:first-child{border-radius:6px 0 0 6px}
+.switch button+button{border-left:0}
+.switch button:last-child{border-radius:0 6px 6px 0}
+.switch button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .seq{display:grid;grid-template-columns:76px auto 1fr;gap:0 16px;align-items:center;margin:8px 0;font-size:13px;color:var(--ink2);max-width:760px}
 .seq table{border-collapse:collapse}
 .seq td{padding:1px 4px;text-align:center;vertical-align:top}
@@ -51,12 +58,29 @@ details{font-size:13px;color:var(--ink2);margin:6px 0}
 .seq .chip{min-width:30px}
 .seq .chip.wrong{outline:2px solid var(--bad);outline-offset:1px}
 .seqgrid{display:flex;flex-wrap:wrap;gap:4px 28px}
+.withside{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0 24px;align-items:start;margin:8px 0 12px}
+.withside.narrow{grid-template-columns:minmax(0,1fr) 260px}  /* (two sequences side by side on a laptop) */
+.withside .side{margin:0;padding-left:16px;border-left:2px solid var(--grid);font-size:13px;color:var(--ink2)}
+.withside .side b{display:block;margin-top:6px;font-weight:600;color:var(--ink)}
+@media (max-width:800px){.withside,.withside.narrow{grid-template-columns:1fr}.withside .side{margin:8px 0}}
 .seqgrid .seq{width:340px;max-width:100%;grid-template-columns:64px auto 1fr;gap:0 12px}
 .seq-gap{font-size:13px;color:var(--ink2);margin:10px 0}
 .mrows{display:grid;grid-template-columns:230px minmax(0,1fr) 64px;gap:6px 12px;align-items:center;max-width:760px;font-size:13px;color:var(--ink2);margin:8px 0 4px}
 .mrows .track{height:16px;background:var(--grid);border-radius:3px;position:relative}
 .mrows .track div{height:100%;border-radius:3px}
 .mrows .track i{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.pca-panels{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1000px;margin:8px 0 16px}
+.pca-panels figure{margin:0}
+.pca-panels figcaption{font-size:13px;color:var(--ink2);min-height:30px;display:flex;align-items:center;gap:10px}
+.pca{width:100%;display:block;background:var(--card);border-radius:6px;font-size:11px;fill:var(--ink2)}
+.ramp-key{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.ramp-key i{display:inline-block;width:80px;height:8px;border-radius:2px;background:linear-gradient(90deg,#d4e3f6,#0b3a75)}
+.mtitle{font-size:12px;color:var(--muted);margin-top:6px}
+@media (max-width:800px){.pca-panels{grid-template-columns:1fr}}
+.strips{width:100%;max-width:720px;display:block;margin-top:6px;font-size:11px;fill:var(--ink2)}
+.strips .ref{stroke:var(--ink2);stroke-dasharray:3 3}
+.strips .tick{stroke:var(--grid)}
+.strips .sig{font-weight:600;fill:var(--ink)}
 .mrows .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
 .bars>div span.wrong{box-shadow:inset 0 0 0 2px var(--bad),inset 0 0 0 3.5px var(--bg);border-radius:3px}
 </style>
@@ -74,65 +98,66 @@ details{font-size:13px;color:var(--ink2);margin:6px 0}
 <p id="summary"></p>
 <div class="plot"><div id="plot"></div><div id="cursor"></div></div>
 
-<h2>Les classes les moins trouvées, sur tous les chants de test</h2>
-<p id="classes-text"></p>
-<p class="note">Après la partie « trouvée », les segments sont les occurrences manquées, avec la phrase prédite à sa place (encadrée en rouge). Les confusions d'une seule occurrence sont réunies dans le segment gris.</p>
-<div id="recall"></div>
-<p class="seq-gap" id="recall-rest"></p>
-<details><summary>Le tableau des classes</summary><table class="t" id="classes-table"></table></details>
+<h2>Quelles classes sont les moins trouvées ?</h2>
+<div class="withside"><div><div id="recall"></div>
+<details><summary id="recall-rest"></summary><table class="t" id="classes-table"></table></details></div><p class="side" id="classes-text"></p></div>
 
-<h2>Les erreurs s'enchaînent peu, et le modèle ne suit pas sa propre fausse suite</h2>
-<p class="note">Les suites d'erreurs consécutives dans un chant, selon leur longueur.</p>
-<table class="t" id="runs"></table>
+<h2 id="durations-title"></h2>
+<p class="note" id="durations-note"></p>
+<div class="withside"><div><div class="key" id="durations-key"></div><svg id="durations-chart" class="strips" role="img"></svg></div><p class="side" id="durations-text"></p></div>
+
+<h2>Les suites d'erreurs consécutives dans un chant, selon leur longueur</h2>
+<div class="withside"><div><table class="t" id="runs"></table></div><p class="side" id="runs-side"></p></div>
 
 <h2 id="isolated-title">Les erreurs isolées</h2>
-<h3>Elles sont presque toutes des suites déjà entendues</h3>
-<p id="nature-text"></p>
-<div class="share" id="nature"></div>
-<div class="key" id="nature-key"></div>
+<div class="withside"><div><div class="share" id="nature"></div>
+<div class="key" id="nature-key"></div></div><p class="side" id="nature-text"></p></div>
 
 <h3>Elles se concentrent après quelques phrases</h3>
-<p id="contexts-text"></p>
-<div class="bars" id="contexts" style="max-width:760px;margin-top:8px"></div>
-<div class="bars counts" id="contexts-counts" style="max-width:760px"></div>
-<p class="note">Chaque ligne détaille les erreurs isolées faites juste après une phrase. À droite, le nombre de ces erreurs sur toutes les prédictions faites juste après cette phrase dans les chants de test. Un segment est une confusion : à gauche la phrase que le canari chante, à droite celle que le modèle prédit à tort (encadrée en rouge), et sa largeur est le nombre d'erreurs. Les confusions de moins de 6 erreurs sont réunies dans le segment gris.</p>
+<div class="switch" id="contexts-view"><button type="button" data-view="heard">par phrase entendue en dernier</button><button type="button" data-view="sung">par phrase chantée</button><button type="button" data-view="predicted">par phrase prédite à tort</button></div>
+<div class="withside"><div><div class="bars" id="contexts" style="max-width:760px"></div>
+<div class="bars counts" id="contexts-counts" style="max-width:760px"></div></div><p class="side" id="contexts-text"></p></div>
+<p class="note" id="contexts-note"></p>
 <div id="branches"></div>
 
 <h2 id="sequences-title"></h2>
 <p id="sequences-text"></p>
-<div id="sequences"></div>
-<p id="chained-nature-text"></p>
-<div class="share" id="chained-nature"></div>
-<div class="key" id="chained-key"></div>
+<div class="withside"><div id="sequences"></div><p class="side" id="sequences-side"></p></div>
+<div class="withside"><div><div class="share" id="chained-nature"></div>
+<div class="key" id="chained-key"></div></div><p class="side" id="chained-nature-text"></p></div>
 
 <h2 id="chained-title"></h2>
 <p id="chained-text"></p>
-<p id="followed-text"></p>
-<div class="share" id="followed-bar"></div>
-<div class="key" id="followed-key"></div>
-<p id="followed-detail"></p>
-<p class="note">Chaque ligne est une erreur répétée, avec l'erreur qui la précède : la phrase entendue avant elles, les deux phrases que le canari chante, et les deux phrases que le modèle prédit à tort (encadrées en rouge). À droite, la part de la phrase répétée après les deux dernières phrases entendues, dans les chants d'entraînement.</p>
-<div class="seqgrid" id="repeated"></div>
-<p class="note">Chaque ligne est une erreur propagée, avec l'erreur qui la précède : la phrase entendue avant elles, les deux phrases que le canari chante, et les deux phrases que le modèle prédit à tort (encadrées en rouge). La seconde prédiction suit la première phrase prédite à tort dans les chants d'entraînement.</p>
-<div class="seqgrid" id="after-wrong"></div>
+<div class="withside"><div><div class="share" id="followed-bar"></div>
+<div class="key" id="followed-key"></div></div><p class="side" id="followed-text"></p></div>
+<p class="note">Chaque ligne est une erreur répétée, avec l'erreur qui la précède.</p>
+<div class="withside narrow"><div class="seqgrid" id="repeated"></div><p class="side" id="repeated-side"></p></div>
+<p class="note">Chaque ligne est une erreur propagée, avec l'erreur qui la précède.</p>
+<div class="withside narrow"><div class="seqgrid" id="after-wrong"></div><p class="side" id="after-wrong-side"></p></div>
 
 <h2>L'état du réservoir ne reste pas figé après une erreur</h2>
 <p id="frozen-text"></p>
 <h3>Test 1 : le modèle ne choisit pas plus tôt après une erreur</h3>
 <p class="note">Pour chaque point de prédiction, la part de la phrase entendue après laquelle la sortie la plus haute du readout est la phrase finalement prédite, jusqu'au point. Un état qui imposerait sa suite ferait ce choix dès le début de la phrase. Médiane par groupe de points, avec leur nombre entre parenthèses.</p>
-<div class="mrows" id="frozen-decided"></div>
-<p id="frozen-decided-text"></p>
+<div class="withside"><div class="mrows" id="frozen-decided"></div><p class="side" id="frozen-decided-text"></p></div>
 <h3>Test 2 : l'état bouge autant, ou plus, après une erreur</h3>
 <p class="note">La distance entre l'état du réservoir au début et à la fin de la phrase entendue, divisée par sa médiane pour la même phrase dans les chants de test. Un état figé donnerait une valeur sous 1, marqué par le trait vertical. Médiane par groupe de points.</p>
-<div class="mrows" id="frozen-displacement"></div>
-<p id="frozen-displacement-text"></p>
+<div class="withside"><div class="mrows" id="frozen-displacement"></div><p class="side" id="frozen-displacement-text"></p></div>
 <h3>Test 3 : greffer une autre histoire ne corrige pas les erreurs répétées</h3>
 <p id="transplant-text"></p>
-<div class="key"><span><i style="background:#257de0"></i>garde la dernière phrase entendue</span><span><i style="background:#f47230"></i>garde les deux dernières phrases</span></div>
-<div class="mrows" id="transplant"></div>
-<p id="transplant-detail"></p>
+<div class="withside"><div><div class="key"><span><i style="background:var(--ink2)"></i>garde la dernière phrase entendue</span><span><i style="background:var(--ink2);opacity:.45"></i>garde les deux dernières phrases</span></div>
+<div class="mrows" id="transplant"></div></div><p class="side" id="transplant-detail"></p></div>
 <p class="note">Le readout n'est entraîné qu'aux fins de phrase : ses sorties au milieu d'une phrase sont une projection de l'état, pas des prédictions entraînées. Les groupes d'erreurs répétées et propagées comptent peu de points.</p>
 
+
+<h2>Que codent les états du réservoir ?</h2>
+<p class="note" id="pca-note"></p>
+<div class="switch" id="pca-axes"><button type="button" data-view="0,1">PC1 × PC2</button><button type="button" data-view="0,2">PC1 × PC3</button><button type="button" data-view="1,2">PC2 × PC3</button></div>
+<div class="pca-panels">
+  <figure><figcaption><span class="switch" id="pca-time"><button type="button" data-view="position">position</button><button type="button" data-view="elapsed">temps écoulé</button><button type="button" data-view="phrase_duration">durée de la phrase</button></span> <span class="ramp-key"><span id="pca-low"></span><i></i><span id="pca-high"></span></span></figcaption><svg id="pca-position" class="pca" viewBox="0 0 400 400" role="img"></svg></figure>
+  <figure><figcaption><span class="switch" id="pca-class"><button type="button" data-view="current">phrase entendue</button><button type="button" data-view="true">phrase suivante</button></span></figcaption><svg id="pca-classes" class="pca" viewBox="0 0 400 400" role="img"></svg></figure>
+</div>
+<div class="withside"><div><div class="mtitle">part de la variance de chaque composante expliquée par</div><div class="key" id="pca-key"></div><svg id="pca-bars" class="strips" viewBox="0 0 640 190" role="img"></svg></div><p class="side" id="pca-text"></p></div>
 
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
@@ -228,51 +253,87 @@ const light = hex => [1, 3, 5].reduce((sum, i, k) => sum + [0.2126, 0.7152, 0.07
 const chip = label => `<span class="chip" style="background:${shade(label)};color:${light(shade(label)) ? '#0b0b0b' : '#fff'}">${label === 'START' ? 'début' : label}</span>`;
 const percent = (a, b, d = 0) => fr(100 * a / b, d) + ' %';
 {
-  document.getElementById('classes-text').innerHTML = `Sur les ${S.points} points de prédiction des ${MODEL.test_songs} chants de test, le modèle se trompe ${S.errors} fois (${percent(S.errors, S.points, 1)}).`;
+  // (the four classes missed most often, and their share of the errors)
+  const missed = S.classes.map(c => ({...c, missed: c.n - Math.round(c.recall * c.n / 100)})).sort((a, b) => b.missed - a.missed).slice(0, 4), missedSum = missed.reduce((sum, c) => sum + c.missed, 0);
+  document.getElementById('classes-text').innerHTML = `Sur les ${S.points} points de prédiction des ${MODEL.test_songs} chants de test, le modèle se trompe ${S.errors} fois (${percent(S.errors, S.points, 1)}). ` +
+    `${missed.map(c => chip(c.label)).join(', ').replace(/, ([^,]*)$/, ' et $1')} font à elles quatre ${missedSum} erreurs (${percent(missedSum, S.errors)}). <b>${missed[0].label === 'END' ? 'La fin du chant' : chip(missed[0].label)} est la classe la plus souvent manquée, ${missed[0].missed} fois sur ${missed[0].n}.</b>`;
   // the classes found less than 9 times out of 10: found part, then the phrases predicted in their place
   const weak = S.classes.filter(c => c.recall < 90), labelInk = label => light(shade(label)) ? '#0b0b0b' : '#fff';
-  // (a header over the column of the classes)
-  document.getElementById('recall').innerHTML = `<div class="branch" style="margin-bottom:2px"><div style="white-space:nowrap;font-size:12px;color:var(--muted)">classe à prédire</div><div></div><div></div></div>` + weak.map(c => {
+  document.getElementById('recall').innerHTML = weak.map((c, row) => {
     const found = Math.round(c.recall * c.n / 100), shown = c.misses.filter(([, n]) => n >= 2), others = c.n - found - shown.reduce((sum, [, n]) => sum + n, 0);
-    return `<div class="branch"><div class="rate">${chip(c.label)}</div><div><div class="bars">` +
+    return `<div class="branch"><div class="rate">chantée ${chip(c.label)}</div><div><div class="bars">` +
       (found ? `<div style="flex:${found}" title="${c.label} trouvée ${found} fois"><span style="background:${shade(c.label)};color:${labelInk(c.label)}">trouvée</span></div>` : '') +
       shown.map(([guess, n]) => `<div style="flex:${n}" title="${guess} prédite à la place de ${c.label} : ${n} fois"><span class="wrong" style="background:${shade(guess)};color:${labelInk(guess)}">→ ${guess}</span></div>`).join('') +
       (others ? `<div style="flex:${others}" title="autres phrases prédites à sa place : ${others} fois"><span style="background:var(--grid)"></span></div>` : '') +
       `</div><div class="bars counts">` + [...(found ? [found] : []), ...shown.map(([, n]) => n), ...(others ? [others] : [])].map(n => `<div style="flex:${n}">${n}</div>`).join('') +
-      `</div></div><div class="rate">${found} trouvées sur ${c.n} (${fr(c.recall, 0)} %)</div></div>`;
+      `</div></div><div class="rate">${found}${row ? '' : ' trouvées'}/${c.n} (${fr(c.recall, 0)} %)</div></div>`;
   }).join('');
   document.getElementById('recall-rest').textContent = `Les ${S.classes.length - weak.length} autres classes sont trouvées dans 90 % des cas ou plus.`;
   document.getElementById('classes-table').innerHTML = '<tr><th class="l">classe</th><th>occurrences</th><th>rappel (%)</th><th>prédictions</th><th>précision (%)</th><th class="l">prédite à sa place</th></tr>' +
     S.classes.map(c => `<tr><td class="l">${chip(c.label)}</td><td>${c.n}</td><td>${fr(c.recall, 1)}</td><td>${c.predicted}</td><td>${c.precision === null ? '' : fr(c.precision, 1)}</td><td class="l">${c.confusion ? `${chip(c.confusion[0])} ${c.confusion[1]} fois` : ''}</td></tr>`).join('');
 
   const parts = [['usual', 'le successeur le plus fréquent de la dernière phrase', css('--ink2')], ['seen', 'un autre successeur entendu à l\'entraînement', css('--muted')], ['unseen', 'une suite jamais entendue', css('--bad')]];
-  document.getElementById('nature-text').innerHTML = `Sur les ${S.isolated} erreurs isolées, ${S.usual} (${percent(S.usual, S.isolated)}) prédisent le successeur le plus fréquent de la phrase entendue en dernier, et ${S.seen} (${percent(S.seen, S.isolated)}) un autre successeur entendu dans les chants d'entraînement. ` +
-    `Seules ${S.unseen} (${percent(S.unseen, S.isolated)}) sont des suites jamais entendues. Le modèle se trompe donc surtout quand le canari ne chante pas sa suite habituelle. Le successeur le plus fréquent est la vraie phrase suivante à ${fr(S.found_by_usual, 1)} % des points, contre ${percent(S.points - S.errors, S.points, 1)} pour le modèle.`;
+  document.getElementById('nature-text').innerHTML = `${percent(S.usual, S.isolated)} des erreurs isolées prédisent le successeur le plus fréquent de la dernière phrase, et ${percent(S.unseen, S.isolated)} seulement une suite jamais entendue. ` +
+    `Ce successeur ne donne pourtant la vraie phrase qu'à ${fr(S.found_by_usual, 1)} % des points, contre ${percent(S.points - S.errors, S.points, 1)} pour le modèle. <b>Le modèle se trompe surtout quand le canari s'écarte de sa suite habituelle.</b>`;
   document.getElementById('nature').innerHTML = parts.map(([key, name, shade]) => `<div style="flex:${S[key]};background:${shade}" title="${name} : ${S[key]} erreurs"></div>`).join('');
   document.getElementById('nature-key').innerHTML = parts.map(([key, name, shade]) => `<span><i style="background:${shade}"></i>${name} : ${S[key]} (${percent(S[key], S.isolated)})</span>`).join('');
   // the errors after each phrase heard last: one bar of all the errors, then one bar per phrase, a segment per confusion
-  const inkOf = label => light(shade(label)) ? '#0b0b0b' : '#fff', name = label => label === 'START' ? 'début' : label, shown = S.contexts.slice(0, 8), rest = S.isolated - shown.reduce((sum, c) => sum + c.errors, 0);
-  const first = S.contexts[0], most = first.errors;
-  document.getElementById('contexts-text').innerHTML = `${shown.length} phrases sur ${S.contexts.length} précèdent ${percent(S.isolated - rest, S.isolated)} des erreurs isolées. La première est ${chip(first.current)} : ${first.errors} erreurs isolées sur les ${first.n} points qui la suivent (${percent(first.errors, first.n)}), soit ${percent(first.errors, S.isolated)} des erreurs isolées. La barre répartit les ${S.isolated} erreurs isolées selon la phrase entendue en dernier.`;
-  document.getElementById('contexts').innerHTML = shown.map(c => `<div style="flex:${c.errors}" title="après ${name(c.current)} : ${c.errors} erreurs"><span style="background:${shade(c.current)};color:${inkOf(c.current)}">${name(c.current)}</span></div>`).join('') +
-    `<div style="flex:${rest}" title="après les ${S.contexts.length - shown.length} autres phrases : ${rest} erreurs"><span style="background:var(--grid);color:var(--ink2)">${S.contexts.length - shown.length} autres phrases</span></div>`;
-  document.getElementById('contexts-counts').innerHTML = [...shown.map(c => c.errors), rest].map(n => `<div style="flex:${n}">${n}</div>`).join('');
-  document.getElementById('branches').innerHTML = shown.map(c => {
-    const pairs = c.pairs.filter(([, , n]) => n >= 6), others = c.errors - pairs.reduce((sum, [, , n]) => sum + n, 0), width = `width:${100 * c.errors / most}%`;
-    return `<div class="branch"><div class="rate">après ${chip(c.current)}</div><div><div class="bars" style="${width}">` +
-      pairs.map(([truth, predicted, n]) => `<div style="flex:${n}" title="après ${name(c.current)}, ${truth} chantée et ${predicted} prédite : ${n} erreurs"><span style="background:${shade(truth)};color:${inkOf(truth)}">${truth}</span><span class="wrong" style="background:${shade(predicted)};color:${inkOf(predicted)}">→ ${predicted}</span></div>`).join('') +
-      (others ? `<div style="flex:${others}" title="autres confusions après ${name(c.current)} : ${others} erreurs"><span style="background:var(--grid)"></span></div>` : '') +
-      // (under the predicted half of each confusion: a hint that the model predicted it wrongly)
-      `</div><div class="bars hints" style="${width}">` + pairs.map(([, , n]) => `<div style="flex:${n}"><span></span><span>prédite</span></div>`).join('') + (others ? `<div style="flex:${others}"></div>` : '') +
-      `</div><div class="bars counts" style="${width}">` + [...pairs.map(([, , n]) => n), ...(others ? [others] : [])].map(n => `<div style="flex:${n}">${n}</div>`).join('') +
-      `</div></div><div class="rate" title="${c.n} prédictions faites juste après ${name(c.current)}, dont ${c.errors} erreurs isolées">${c.errors} erreurs isolées sur ${c.n} prédictions (${percent(c.errors, c.n)})</div></div>`;
-  }).join('');
+  const inkOf = label => light(shade(label)) ? '#0b0b0b' : '#fff', name = label => label === 'START' ? 'début' : label;
+  // the same errors seen three ways: by phrase heard last (a segment per phrase sung and phrase predicted wrongly), by
+  // phrase predicted wrongly (a segment per phrase heard last and phrase sung instead) or by phrase sung (a segment per
+  // phrase heard last and phrase predicted wrongly); pick gives the key of an error, the two halves of its segment and the
+  // number of points of the key
+  const regroup = pick => Object.values(S.contexts.reduce((groups, c) => {
+    for (const [truth, predicted, n] of c.pairs) {
+      const [key, left, right, points] = pick(c.current, truth, predicted), group = groups[key] ??= {key, errors: 0, pairs: [], n: points};
+      group.errors += n;
+      group.pairs.push([left, right, n]);
+    }
+    return groups;
+  }, {})).map(g => ({...g, pairs: g.pairs.sort((a, b) => b[2] - a[2])})).sort((a, b) => b.errors - a.errors);
+  const classOf = label => S.classes.find(k => k.label === label) ?? {};
+  const views = {
+    heard: {groups: S.contexts.map(c => ({key: c.current, errors: c.errors, pairs: c.pairs, n: c.n})), verb: 'précèdent', head: 'après', conclusion: top => `Le modèle hésite surtout après ${chip(top.key)}, entre ${[...new Set(top.pairs.slice(0, 3).flatMap(([a, b]) => [a, b]))].map(chip).join(', ').replace(/, ([^,]*)$/, ' et $1')}.`, hint: 'prédite', wrong: true,
+            line: 'Chaque ligne détaille les erreurs isolées faites juste après une phrase.',
+            segment: (key, [a, b, n]) => `après ${name(key)}, ${b} prédite au lieu de ${a} : ${n} erreurs`,
+            rate: (g, row) => [`${g.n} prédictions faites juste après ${name(g.key)}, dont ${g.errors} erreurs isolées`, row ? `${g.errors}/${g.n}` : `${g.errors} erreurs isolées sur ${g.n} prédictions`]},
+    predicted: {groups: regroup((current, truth, predicted) => [predicted, current, truth, classOf(predicted).predicted]), verb: 'sont prédites à tort dans', head: 'prédite', conclusion: top => `Le modèle prédit surtout ${chip(top.key)} à tort, après ${chip(top.pairs[0][0])}.`, hint: 'chantée', wrong: false,
+                line: 'Chaque ligne détaille les erreurs isolées qui prédisent une phrase à tort : à gauche la phrase entendue en dernier, à droite celle que le canari chante à la place.',
+                segment: (key, [a, b, n]) => `après ${name(a)}, ${key} prédite au lieu de ${b} : ${n} erreurs`,
+                rate: (g, row) => [`${g.n} prédictions de ${g.key}, dont ${g.errors} erreurs isolées`, row ? `${g.errors}/${g.n}` : `${g.errors} erreurs isolées sur ${g.n} prédictions de ${g.key}`]},
+    sung: {groups: regroup((current, truth, predicted) => [truth, current, predicted, classOf(truth).n]), verb: 'sont chantées dans', head: 'chantée', conclusion: top => `Le modèle manque surtout ${top.key === 'END' ? 'la fin du chant' : chip(top.key)}.`, hint: 'prédite', wrong: true,
+           line: 'Chaque ligne détaille les erreurs isolées faites quand le canari chante une phrase : à gauche la phrase entendue en dernier, à droite celle que le modèle prédit à tort (encadrée en rouge).',
+           segment: (key, [a, b, n]) => `après ${name(a)}, ${b} prédite au lieu de ${key} : ${n} erreurs`,
+           rate: (g, row) => [`${g.n} occurrences de ${g.key}, dont ${g.errors} erreurs isolées`, row ? `${g.errors}/${g.n}` : `${g.errors} erreurs isolées sur ${g.n} occurrences de ${g.key}`]},
+  };
+  const render = view => {
+    const V = views[view], shown = V.groups.slice(0, 8), rest = S.isolated - shown.reduce((sum, g) => sum + g.errors, 0), most = shown[0].errors;
+    document.querySelectorAll('#contexts-view button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+    const top = shown[0];
+    document.getElementById('contexts-text').innerHTML = `${shown.length} classes sur ${V.groups.length} ${V.verb} ${percent(S.isolated - rest, S.isolated)} des erreurs isolées, et ${chip(top.key)} à elle seule ${percent(top.errors, S.isolated)}. <b>${V.conclusion(top)}</b>`;
+    document.getElementById('contexts').innerHTML = shown.map(g => `<div style="flex:${g.errors}" title="${V.head} ${name(g.key)} : ${g.errors} erreurs"><span style="background:${shade(g.key)};color:${inkOf(g.key)}">${name(g.key)}</span></div>`).join('') +
+      `<div style="flex:${rest}" title="les ${V.groups.length - shown.length} autres classes : ${rest} erreurs"><span style="background:var(--grid);color:var(--ink2)">${V.groups.length - shown.length} autres classes</span></div>`;
+    document.getElementById('contexts-counts').innerHTML = [...shown.map(g => g.errors), rest].map(n => `<div style="flex:${n}">${n}</div>`).join('');
+    document.getElementById('contexts-note').textContent = `${V.line} Les confusions de moins de 3 erreurs sont réunies dans le segment gris.`;
+    document.getElementById('branches').innerHTML = shown.map((g, row) => {
+      const pairs = g.pairs.filter(([, , n]) => n >= 3), others = g.errors - pairs.reduce((sum, [, , n]) => sum + n, 0), width = `width:${100 * g.errors / most}%`, [title, rate] = V.rate(g, row);
+      return `<div class="branch"><div class="rate">${V.head} <span class="${V.head === 'prédite' ? 'framed' : ''}">${chip(g.key)}</span></div><div><div class="bars" style="${width}">` +
+        pairs.map(pair => `<div style="flex:${pair[2]}" title="${V.segment(g.key, pair)}"><span style="background:${shade(pair[0])};color:${inkOf(pair[0])}">${name(pair[0])}</span><span class="${V.wrong ? 'wrong' : ''}" style="background:${shade(pair[1])};color:${inkOf(pair[1])}">→ ${pair[1]}</span></div>`).join('') +
+        (others ? `<div style="flex:${others}" title="autres confusions : ${others} erreurs"><span style="background:var(--grid)"></span></div>` : '') +
+        // (under the right half of each confusion: the phrase predicted wrongly, or the phrase sung instead)
+        `</div><div class="bars hints" style="${width}">` + pairs.map(([, , n]) => `<div style="flex:${n}"><span></span><span>${V.hint}</span></div>`).join('') + (others ? `<div style="flex:${others}"></div>` : '') +
+        `</div><div class="bars counts" style="${width}">` + [...pairs.map(([, , n]) => n), ...(others ? [others] : [])].map(n => `<div style="flex:${n}">${n}</div>`).join('') +
+        `</div></div><div class="rate" title="${title}">${rate} (${percent(g.errors, g.n)})</div></div>`;
+    }).join('');
+  };
+  document.querySelectorAll('#contexts-view button').forEach(b => b.addEventListener('click', () => render(b.dataset.view)));
+  render('heard');
 
   // the runs of two or three errors: their most frequent sequences, their errors by kind, and the error after an error
   const C = S.chained, runs = C.sequences.reduce((sum, q) => sum + q[4], 0), repeated = C.sequences.filter(q => q[4] >= 2), triples = C.sequences.filter(q => q[4] < 2 && q[1].length >= 3), top = C.sequences.slice(0, 2), topRuns = top.reduce((sum, q) => sum + q[4], 0);
   const F = {repeated: 0, wrong: 0, both: 0, heard: 0, neither: 0, ...C.followed}, seconds = F.repeated + F.wrong + F.both + F.heard + F.neither, onWrong = F.wrong + F.both;
   document.getElementById('chained-title').textContent = `Après une erreur, ${F.repeated + onWrong} erreurs sur ${seconds} sont répétées ou propagées`;
-  document.getElementById('sequences-title').textContent = `${top.length === 2 ? 'Deux enchaînements' : 'Un enchaînement'} font ${percent(topRuns, runs)} des suites de deux ou trois erreurs`;
+  document.getElementById('sequences-title').textContent = `${top.length === 2 ? 'Deux enchaînements' : 'Un enchaînement'} font ${topRuns} des ${runs} suites de deux ou trois erreurs`;
   document.getElementById('sequences-text').innerHTML = `Les ${runs} suites de deux ou trois erreurs comptent ${C.errors} erreurs. Les lignes montrent les ${repeated.length} enchaînements vus au moins deux fois, puis les ${triples.length} suites de trois erreurs, vues une fois chacune. Chaque ligne donne la phrase entendue avant la suite d'erreurs, puis les phrases que le canari chante, avec sous chacune la part des fois où elle suit la phrase précédente dans les chants d'entraînement, et en dessous les phrases que le modèle prédit à tort (encadrées en rouge).`;
   document.getElementById('chained-text').innerHTML = `Sur les ${C.errors} erreurs des suites de deux ou trois erreurs, ${seconds} suivent une autre erreur. ` +
     `Avant chacune de ces ${seconds} erreurs, le modèle a entendu la vraie phrase, mais il venait de prédire une autre phrase. S'il enchaînait sur sa propre prédiction, il prédirait une suite de cette phrase prédite à tort. On appelle <b>erreur répétée</b> une erreur qui prédit à nouveau la phrase prédite à tort juste avant, et <b>erreur propagée</b> une erreur qui prédit une suite de cette phrase.`;
@@ -280,10 +341,13 @@ const percent = (a, b, d = 0) => fr(100 * a / b, d) + ' %';
   const sequenceRow = ([first, sung, guessed, shares, count]) =>
     `<div class="seq"><div>après ${chip(first)}</div><table><tr><td class="l">chantée</td>${sung.map((label, k) => `<td>${chip(label)}<small>${shares[k]} %</small></td>`).join('')}</tr>` +
     `<tr><td class="l">prédite</td>${guessed.map(label => `<td>${chip(label).replace('class="chip"', 'class="chip wrong"')}</td>`).join('')}</tr></table><div>${count} fois</div></div>`;
+  const runText = ([first, , guessed, , count]) => `après ${chip(first)}, ${guessed.map(chip).join(' puis ')} prédites à tort (${count} fois)`;
+  document.getElementById('sequences-side').innerHTML = `${top.map(runText).join(' et ')} font ${topRuns} des ${runs} suites. <b>Hors de ces deux enchaînements, les suites d'erreurs se répètent peu.</b>`;
   document.getElementById('sequences').innerHTML = repeated.map(sequenceRow).join('') +
-    `<p class="seq-gap">Les ${otherTwoRuns} autres suites de deux erreurs sont toutes différentes, vues une fois chacune. Viennent ensuite les ${triples.length} suites de trois erreurs.</p>` +
-    `<div class="seqgrid">${triples.map(sequenceRow).join('')}</div>`;  // (the runs of three errors side by side)
-  document.getElementById('chained-nature-text').innerHTML = `Comme les erreurs isolées, les ${C.errors} erreurs de ces suites prédisent surtout la suite la plus fréquente de la phrase entendue : ${C.usual} fois (${percent(C.usual, C.errors)}), contre ${C.seen} fois une autre suite entendue et ${C.unseen} fois une suite jamais entendue.`;
+    `<p class="seq-gap">Les ${otherTwoRuns} autres suites de deux erreurs sont toutes différentes, vues une fois chacune.</p>` +
+    // (the runs of three errors, seen once each: folded, side by side)
+    `<details><summary>Viennent ensuite les ${triples.length} suites de trois erreurs.</summary><div class="seqgrid">${triples.map(sequenceRow).join('')}</div></details>`;
+  document.getElementById('chained-nature-text').innerHTML = `${percent(C.usual, C.errors)} des ${C.errors} erreurs de ces suites prédisent le successeur le plus fréquent de la dernière phrase, et ${percent(C.unseen, C.errors)} une suite jamais entendue. <b>Elles ressemblent donc aux erreurs isolées.</b>`;
   // (the widths of the bars of the runs in proportion to that of the isolated errors)
   document.getElementById('chained-nature').style.width = `calc(min(100%, 760px) * ${C.errors / S.isolated})`;
   document.getElementById('chained-nature').innerHTML = parts.map(([key, name, shade]) => `<div style="flex:${C[key]};background:${shade}" title="${name} : ${C[key]} erreurs"></div>`).join('');
@@ -293,13 +357,13 @@ const percent = (a, b, d = 0) => fr(100 * a / b, d) + ' %';
   document.getElementById('followed-bar').style.width = `calc(min(100%, 760px) * ${seconds / S.isolated})`;
   document.getElementById('followed-bar').innerHTML = follow.map(([key, name, shade]) => `<div style="flex:${F[key]};background:${shade}" title="${name} : ${F[key]}"></div>`).join('');
   document.getElementById('followed-key').innerHTML = follow.map(([key, name, shade]) => `<span><i style="background:${shade}"></i>${name} : ${F[key]} (${percent(F[key], seconds)})</span>`).join('');
-  document.getElementById('followed-text').innerHTML = `<b>${F.repeated} erreurs sur ${seconds} (${percent(F.repeated, seconds)}) sont répétées et ${onWrong} (${percent(onWrong, seconds)}) sont propagées.</b>`;
+  document.getElementById('followed-text').innerHTML = `${F.repeated} erreurs sur ${seconds} (${percent(F.repeated, seconds)}) sont répétées et ${onWrong} (${percent(onWrong, seconds)}) sont propagées. ${F.heard} autres (${percent(F.heard, seconds)}) ne suivent que la phrase entendue. <b>Le modèle enchaîne rarement sur sa propre erreur.</b>`;
   const order2 = C.repeated.filter(r => r[6]).reduce((sum, r) => sum + r[7], 0), top2 = C.repeated[0];
-  document.getElementById('followed-detail').innerHTML = `Dans ${order2} des ${F.repeated} erreurs répétées, la phrase répétée est la suite la plus fréquente des deux dernières phrases entendues` +
-    (top2 ? ` : par exemple, après ${chip(top2[0])} puis ${chip(top2[1])}, le canari chante ${chip(top2[4])} dans ${top2[5]} % des cas à l'entraînement. ` : '. ') +
-    `Ces erreurs suivent donc le contexte des deux dernières phrases, et pas seulement la phrase prédite à tort. ` +
-    `Dans ${F.both} de ces ${onWrong} erreurs propagées, la phrase prédite suit aussi la phrase réellement entendue : seules ${F.wrong} (${percent(F.wrong, seconds)}) ne s'expliquent que par la phrase prédite à tort. ` +
-    `Dans ${F.heard} cas, la phrase prédite suit seulement la phrase entendue : le modèle repart en général de ce qu'il entend.`;
+  document.getElementById('repeated-side').innerHTML = `${order2} des ${F.repeated} erreurs répétées prédisent la suite la plus fréquente des deux dernières phrases entendues` +
+    (top2 ? ` : après ${chip(top2[0])} puis ${chip(top2[1])}, par exemple, le canari chante ${chip(top2[4])} dans ${top2[5]} % des cas à l'entraînement. ` : '. ') +
+    `<b>Ces erreurs suivent le contexte des deux dernières phrases, pas seulement la phrase prédite à tort.</b>`;
+  document.getElementById('after-wrong-side').innerHTML = `${F.both} des ${onWrong} erreurs propagées suivent aussi la phrase entendue, et ${F.heard} autres erreurs ne suivent qu'elle. ` +
+    `Seules ${F.wrong} erreurs sur ${seconds} (${percent(F.wrong, seconds)}) ne s'expliquent que par la phrase prédite à tort. <b>Le modèle repart en général de ce qu'il entend.</b>`;
   const wrongChip = label => chip(label).replace('class="chip"', 'class="chip wrong"');
   document.getElementById('repeated').innerHTML = C.repeated.map(([before, t1, p1, t2, p2, share, mostFrequent, count]) =>
     `<div class="seq"><div>après ${chip(before)}</div><table><tr><td class="l">chantée</td><td>${chip(t1)}</td><td>${chip(t2)}</td></tr>` +
@@ -310,32 +374,142 @@ const percent = (a, b, d = 0) => fr(100 * a / b, d) + ' %';
     `<tr><td class="l">prédite</td><td>${wrongChip(p1)}</td><td>${wrongChip(p2)}</td></tr></table>` +
     `<div>${count} fois<small>${p2} suit ${p1}${alsoHeard ? ` et ${t1}` : ` mais pas ${t1}`}</small></div></div>`).join('');
   // the tests of a frozen state after an error: one bar per group of points
-  const Z = S.frozen, isAfterError = kind => ['erreur répétée', 'erreur propagée', 'autre erreur après erreur'].includes(kind), pv = v => v < 0.001 ? 'p < 0,001' : 'p = ' + fr(v, v < 0.01 ? 3 : 2);
-  const frozenRows = (key, max, value, mark) => Z.groups.map(g => `<span>${g.kind} (${g.n})</span><div class="track"><div style="width:${100 * Math.min(g[key], max) / max}%;background:${isAfterError(g.kind) ? 'var(--bad)' : 'var(--muted)'}"></div>` +
+  const Z = S.frozen, pv = v => v < 0.001 ? 'p < 0,001' : 'p = ' + fr(v, v < 0.01 ? 3 : 2);
+  // (one colour per group in the three tests: those of the bar of the errors after an error for the errors after an
+  // error, grey for the errors after a right prediction, light grey for the right predictions)
+  const groupShade = {'juste après juste': '#b9b7ae', 'juste après erreur': '#b9b7ae', 'erreur après juste': 'var(--muted)', 'erreur répétée': '#d98a2b', 'erreur propagée': 'var(--bad)', 'autre erreur après erreur': 'var(--ink2)'};
+  const frozenRows = (key, max, value, mark) => Z.groups.map(g => `<span>${g.kind} (${g.n})</span><div class="track"><div style="width:${100 * Math.min(g[key], max) / max}%;background:${groupShade[g.kind]}"></div>` +
     (mark === undefined ? '' : `<i style="left:${100 * mark / max}%"></i>`) + `</div><span class="v">${value(g[key])}</span>`).join('');
   document.getElementById('frozen-text').innerHTML = `Une hypothèse explique les erreurs répétées et propagées : après une erreur, le réservoir resterait dans un état qui impose sa sortie au readout, et il n'en sortirait pas en entendant la phrase suivante. ` +
-    `Trois tests portent sur les phrases entendues avant les points de prédiction des chants de test. Dans les deux premiers, les barres rouges sont les erreurs qui suivent une erreur.`;
+    `Trois tests portent sur les phrases entendues avant les points de prédiction des chants de test.`;
   document.getElementById('frozen-decided').innerHTML = frozenRows('decided', 100, v => fr(v, 0) + ' %');
-  const repeatedGroup = Z.groups.find(g => g.kind === 'erreur répétée'), rightGroup = Z.groups.find(g => g.kind === 'juste après juste'), errorGroup = Z.groups.find(g => g.kind === 'erreur après juste');
-  document.getElementById('frozen-decided-text').innerHTML = `Les ${Z.after_error.n} erreurs qui suivent une erreur se décident à ${fr(Z.after_error.decided, 0)} % de la phrase, comme les erreurs qui suivent une prédiction juste (${fr(errorGroup.decided, 0)} %, test de Mann-Whitney, ${pv(Z.decided_p)}). ` +
-    `Les prédictions justes se décident plus tôt (${fr(rightGroup.decided, 0)} %). Les erreurs répétées partent bien de la phrase prédite juste avant : c'est la sortie la plus haute à la première trame dans ${repeatedGroup.first_is_final} % des cas. Mais elles la quittent pendant la phrase et n'y reviennent qu'à ${fr(repeatedGroup.decided, 0)} % de la phrase.`;
+  const repeatedGroup = Z.groups.find(g => g.kind === 'erreur répétée'), errorGroup = Z.groups.find(g => g.kind === 'erreur après juste');
+  document.getElementById('frozen-decided-text').innerHTML = `Les ${Z.after_error.n} erreurs qui suivent une erreur se décident à ${fr(Z.after_error.decided, 0)} % de la phrase, comme celles qui suivent une prédiction juste (${fr(errorGroup.decided, 0)} %, test de Mann-Whitney, ${pv(Z.decided_p)}). ` +
+    `Les erreurs répétées partent de la phrase prédite juste avant dans ${repeatedGroup.first_is_final} % des cas, mais la quittent pendant la phrase et n'y reviennent qu'à ${fr(repeatedGroup.decided, 0)} %. <b>L'état n'impose pas sa sortie dès le début de la phrase.</b>`;
   document.getElementById('frozen-displacement').innerHTML = frozenRows('displacement', 1.6, v => fr(v, 2), 1);
   document.getElementById('frozen-displacement-text').innerHTML = `Les erreurs qui suivent une erreur déplacent l'état comme les autres (${fr(Z.after_error.displacement, 2)} contre ${fr(errorGroup.displacement, 2)}, ${pv(Z.displacement_p)}). ` +
-    `Les erreurs répétées le déplacent même plus que d'habitude (${fr(repeatedGroup.displacement, 2)}, test de Wilcoxon contre 1, ${pv(Z.repeated_p)}) : l'état n'est pas figé, le modèle suit le contexte des deux dernières phrases.`;
+    `Les erreurs répétées le déplacent même plus que d'habitude (${fr(repeatedGroup.displacement, 2)}, test de Wilcoxon contre 1, ${pv(Z.repeated_p)}). <b>L'état n'est pas figé après une erreur.</b>`;
+  // the duration of the phrase heard before each error, relative to the usual duration of this phrase: one row per phrase heard
+  const D = S.durations, E = D.errors, R = D.right, rows = D.by_class, tested = D.by_class.filter(c => c.q !== undefined);
+  const shorterClasses = tested.filter(c => c.q < 0.05 && c.median < 1), longerClasses = tested.filter(c => c.q < 0.05 && c.median > 1), strongest = [...tested].sort((a, b) => a.p - b.p)[0];
+  const listOf = classes => classes.map(c => chip(c.heard)).join(', ').replace(/, ([^,]*)$/, ' et $1');
+  document.getElementById('durations-title').textContent = 'Comment sont réparties les erreurs ?';
+  document.getElementById('durations-note').textContent = `La forme grise donne la distribution des durées de toutes les phrases de la classe dans les chants de test, plus épaisse là où elles sont nombreuses, et le trait pointillé leur durée médiane. À droite, le nombre d'erreurs après une phrase plus courte que d'habitude, et q, le p du test de Mann-Whitney entre erreurs et prédictions justes de la classe, corrigé pour les ${tested.length} classes testées (Benjamini-Hochberg). Les classes de moins de 3 erreurs ne sont pas testées.`;
+  // (the errors: grey dots, the repeated ones orange diamonds and the propagated ones red triangles, as in the bar of the errors after an error)
+  const mark = (v, kind, cx, cy, title) => kind === 'r' ? `<path d="M${cx},${cy - 5}l5,5l-5,5l-5,-5z" fill="#d98a2b" stroke="var(--bg)" stroke-width=".8"><title>${title}, erreur répétée</title></path>`
+    : kind === 'p' ? `<path d="M${cx},${cy - 5}l5,9h-10z" fill="var(--bad)" stroke="var(--bg)" stroke-width=".8"><title>${title}, erreur propagée</title></path>`
+    : `<circle cx="${cx}" cy="${cy}" r="3.4" fill="var(--ink2)" fill-opacity=".8" stroke="var(--bg)" stroke-width=".8"><title>${title}</title></circle>`;
+  document.getElementById('durations-key').innerHTML = `<span><i style="background:var(--ink2);border-radius:50%"></i>une erreur</span><span><i style="background:#d98a2b;transform:rotate(45deg) scale(.8)"></i>erreur répétée</span><span><i style="background:var(--bad);clip-path:polygon(50% 0,100% 100%,0 100%)"></i>erreur propagée</span><span><i style="background:var(--ink);width:3px"></i>médiane des erreurs</span><span><i style="background:var(--grid)"></i>durées de toutes les phrases de la classe</span>`;
+  {
+    // (lo and hi: DENSITY_RANGE of the generator, s)
+    const lo = 0.04, hi = 8, xa = 100, xb = 520, rowHeight = 30, pooledTop = 34, top = pooledTop + 2 * rowHeight + 14, height = top + rows.length * rowHeight + 34;
+    const x = v => xa + (xb - xa) * (Math.log(Math.min(hi, Math.max(lo, v))) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
+    const chart = document.getElementById('durations-chart'), violin = (density, cy, height) => {
+      const along = density.map((d, k) => [xa + (xb - xa) * k / (density.length - 1), d * height]);
+      return `M${along.map(([px, h]) => `${px},${cy - h}`).join('L')}L${[...along].reverse().map(([px, h]) => `${px},${cy + h}`).join('L')}z`;
+    };
+    const medianMark = (v, cy) => `<line x1="${x(v)}" x2="${x(v)}" y1="${cy - 10}" y2="${cy + 10}" stroke="var(--ink)" stroke-width="2.5"/>`;
+    chart.setAttribute('viewBox', `0 0 720 ${height}`);
+    // (a dashed mark on each row: the median duration of its phrases)
+    const usual = (v, cy) => `<line class="ref" x1="${x(v)}" x2="${x(v)}" y1="${cy - 13}" y2="${cy + 13}"/>`;
+    chart.innerHTML = [0.05, 0.1, 0.2, 0.5, 1, 2, 5].map(v => `<line class="tick" x1="${x(v)}" x2="${x(v)}" y1="${pooledTop - 8}" y2="${height - 30}"/><text x="${x(v)}" y="${pooledTop - 14}" text-anchor="middle">${fr(v, v < 0.1 ? 2 : v < 1 ? 1 : 0)} s</text>`).join('') +
+      [[`toutes`, D.all, 'var(--grid)', `${D.all.n} phrases`], [`erreurs`, E, 'var(--ink2)', `${E.shorter} sur ${E.n} plus courtes, ${pv(D.p)}`]].map(([label, group, fill, legend], i) => {
+        const cy = pooledTop + (i + 0.5) * rowHeight;
+        return `<text x="4" y="${cy + 4}" class="sig">${label}</text><path d="${violin(group.density, cy, 12)}" fill="${fill}" fill-opacity="${i ? 0.45 : 1}"/>` + usual(D.all.median, cy) + medianMark(group.median, cy) +
+          // (on the row of the errors, the repeated and propagated ones of all the classes)
+          (i ? D.by_class.flatMap(c => c.durations.filter(([, kind]) => kind !== 'o').map(([v, kind]) => [v, kind, c.heard]))
+            .map(([v, kind, heard], j) => mark(v, kind, x(v), cy + ((j % 3) - 1) * 4, `${name(heard)} : ${fr(v, 2)} s`)).join('') : '') +
+          `<text x="${xb + 18}" y="${cy + 4}">${legend}</text>`;
+      }).join('') + `<line class="tick" x1="4" x2="716" y1="${top - 7}" y2="${top - 7}"/>` +
+      rows.map((c, i) => {
+        const cy = top + (i + 0.5) * rowHeight;
+        const significant = c.q !== undefined && c.q < 0.05;
+        return `<text x="4" y="${cy + 4}">après</text><rect x="40" y="${cy - 9}" width="40" height="18" rx="3" fill="${shade(c.heard)}"/><text x="60" y="${cy + 4}" text-anchor="middle" style="fill:${inkOf(c.heard)};font-size:12px">${name(c.heard)}</text>` +
+          // (the distribution of the durations of the class, mirrored around the row: a violin)
+          `<path d="${violin(c.density, cy, 12)}" fill="var(--grid)"/>` + usual(c.seconds, cy) +
+          // (the errors, spread on three lines so that equal durations stay visible)
+          // (the repeated and propagated errors drawn last, over the others)
+          c.durations.map(([v, kind], j) => [kind, mark(v, kind, x(v), cy + ((j % 3) - 1) * 4, `${name(c.heard)} : ${fr(v, 2)} s, ×${fr(v / c.seconds, 2)} de sa médiane`)])
+            .sort((a, b) => (a[0] !== 'o') - (b[0] !== 'o')).map(([, svg]) => svg).join('') +
+          medianMark(c.median, cy) +
+          `<text x="${xb + 18}" y="${cy + 4}" class="${significant ? 'sig' : ''}">${c.shorter} sur ${c.n} plus courte${c.n > 1 ? 's' : ''}${c.q !== undefined ? `, q = ${fr(c.q, 2)}` : ''}</text>`;
+      }).join('') +
+      `<text x="${xa}" y="${height - 10}">← plus courte que d'habitude</text><text x="${xb}" y="${height - 10}" text-anchor="end">plus longue que d'habitude →</text>`;
+  }
+  document.getElementById('durations-text').innerHTML = `Sur les ${E.n} erreurs, ${E.shorter} suivent une phrase plus courte que la durée médiane de sa classe, et ${E.n - E.shorter} une phrase plus longue. Avant les prédictions justes, c'est ${R.shorter} sur ${R.n} (test de Mann-Whitney, ${pv(D.p)}). ` +
+    (shorterClasses.length || longerClasses.length
+      ? `Après correction pour les ${tested.length} classes, ${shorterClasses.length ? `${listOf(shorterClasses)} ${shorterClasses.length > 1 ? 'sont' : 'est'} plus courte${shorterClasses.length > 1 ? 's' : ''} avant une erreur` : ''}${shorterClasses.length && longerClasses.length ? ', et ' : ''}${longerClasses.length ? `${listOf(longerClasses)} ${longerClasses.length > 1 ? 'sont' : 'est'} plus longue${longerClasses.length > 1 ? 's' : ''}` : ''}. `
+      : `Après correction pour les ${tested.length} classes, aucune ne garde d'écart : l'écart le plus net est pour ${chip(strongest.heard)} (${strongest.shorter} sur ${strongest.n} plus courtes, p = ${fr(strongest.p, 3)}, q = ${fr(strongest.q, 2)}). `) +
+    `<b>${shorterClasses.length ? `Les erreurs suivent des phrases plus courtes que d'habitude pour ${shorterClasses.length} classe${shorterClasses.length > 1 ? 's' : ''} seulement.` : 'Les erreurs ne suivent pas des phrases plus courtes que d\'habitude.'}</b>`;
+
   // test 3: the errors corrected when the history of the song is replaced by that of a train song
   const T = S.transplant, errorKinds = ['erreur après juste', 'autre erreur après erreur', 'erreur répétée', 'erreur propagée'];
   const tg = kind => T.groups.find(g => g.kind === kind) || {n: 0};
   document.getElementById('transplant-text').innerHTML = `Le troisième test change l'histoire que le réservoir a entendue. Pour chaque point, il remplace le début du chant par celui d'un chant d'entraînement, jusqu'à une occurrence de la même phrase, puis il garde la fin du chant de test. ` +
     `${T.donors} chants donneurs sont tirés au hasard par point. Si l'état hérité de l'histoire causait les erreurs après une erreur, cette greffe les corrigerait plus que les autres erreurs. ` +
     `La greffe garde l'exactitude proche de l'originale (${fr(T.accuracies.transplant1, 1)} % et ${fr(T.accuracies.transplant2, 1)} %, contre ${fr(T.accuracy, 1)} %). Une remise à zéro de l'état ne sert pas : l'exactitude tombe alors à ${fr(T.accuracies.zero1, 0)} % et ${fr(T.accuracies.zero2, 0)} %, car le readout n'a jamais vu d'état sans histoire. Les barres donnent la part des erreurs corrigées par la greffe.`;
-  document.getElementById('transplant').innerHTML = errorKinds.flatMap(kind => [['transplant1', '#257de0'], ['transplant2', '#f47230']].map(([key, shade], i) => {
+  document.getElementById('transplant').innerHTML = errorKinds.flatMap(kind => [['transplant1', 1], ['transplant2', 0.45]].map(([key, opacity], i) => {
     const v = tg(kind)[key + '_corrected'] ?? 0;
-    return `<span>${i ? '' : `${kind} (${tg(kind).n})`}</span><div class="track"><div style="width:${100 * v / 30}%;background:${shade}"></div></div><span class="v">${fr(v, 1)} %</span>`;
+    return `<span>${i ? '' : `${kind} (${tg(kind).n})`}</span><div class="track"><div style="width:${100 * v / 30}%;background:${groupShade[kind]};opacity:${opacity}"></div></div><span class="v">${fr(v, 1)} %</span>`;
   })).join('');
   const rep = tg('erreur répétée'), prop = tg('erreur propagée'), iso = tg('erreur après juste');
-  document.getElementById('transplant-detail').innerHTML = `Quand la greffe garde les deux dernières phrases, les erreurs répétées restent les mêmes dans ${fr(rep.transplant2_unchanged ?? 0, 0)} % des cas : elles viennent de ces deux phrases, pas d'un état hérité de plus loin. ` +
-    `Les erreurs propagées sont un peu plus corrigées (${fr(prop.transplant1_corrected ?? 0, 0)} % et ${fr(prop.transplant2_corrected ?? 0, 0)} %, contre ${fr(iso.transplant1_corrected ?? 0, 0)} % et ${fr(iso.transplant2_corrected ?? 0, 0)} % pour les erreurs isolées), mais sur ${prop.n} points seulement. ` +
-    `Côté prédictions justes, la greffe en casse ${fr(tg('juste après juste').transplant1_broken ?? 0, 0)} % et ${fr(tg('juste après juste').transplant2_broken ?? 0, 0)} %.`;
+  document.getElementById('transplant-detail').innerHTML = `Quand la greffe garde les deux dernières phrases, les erreurs répétées restent les mêmes dans ${fr(rep.transplant2_unchanged ?? 0, 0)} % des cas. ` +
+    `Les erreurs propagées sont un peu plus corrigées que les erreurs isolées (${fr(prop.transplant1_corrected ?? 0, 0)} % et ${fr(prop.transplant2_corrected ?? 0, 0)} %, contre ${fr(iso.transplant1_corrected ?? 0, 0)} % et ${fr(iso.transplant2_corrected ?? 0, 0)} %), mais sur ${prop.n} points seulement. ` +
+    `<b>Les erreurs répétées viennent des deux dernières phrases, pas d'un état hérité de plus loin.</b>`;
+  const runErrors = Object.entries(S.runs).reduce((sum, [length, n]) => sum + length * n, 0);
+  document.getElementById('runs-side').innerHTML = `${S.runs[1]} des ${runErrors} erreurs (${percent(S.runs[1], runErrors)}) sont isolées. Les ${runErrors - S.runs[1]} autres forment ${S.runs[2] ?? 0} suites de deux erreurs et ${S.runs[3] ?? 0} suites de trois. <b>Les erreurs s'enchaînent rarement.</b>`;
+  // ---- the principal components of the reservoir states at the prediction points, coloured by the position in the song
+  // and by the phrase heard last or next
+  {
+    const P = S.pca, pct = v => fr(100 * v, 1) + ' %', ramp = t => `rgb(${[[212, 11], [227, 58], [246, 117]].map(([a, b]) => Math.round(a + (b - a) * t)).join(',')})`;
+    const factors = [['position', 'la position dans le chant', '#3b6fb6'], ['current', 'la phrase entendue', '#c9932a'], ['true', 'la phrase suivante', '#2a9d8f']];
+    let axes = [0, 1], classKey = 'current', timeKey = 'position';
+    // (the colour of each point: its position in the song, the time since the start of the song (s), or the duration of
+    // the phrase heard last on a log scale (s), from light to dark)
+    const maxElapsed = Math.max(...P.elapsed), [d0, d1] = [0.05, 5].map(Math.log);
+    const times = {
+      position: [i => P.position[i], 'début', 'fin'],
+      elapsed: [i => P.elapsed[i] / maxElapsed, '0 s', fr(maxElapsed, 0) + ' s'],
+      phrase_duration: [i => Math.min(1, Math.max(0, (Math.log(P.phrase_duration[i]) - d0) / (d1 - d0))), '0,05 s', '5 s'],
+    };
+    const scatter = (id, colour, title) => {
+      const [a, b] = axes, xs = P.coordinates.map(c => c[a]), ys = P.coordinates.map(c => c[b]), pad = 28;
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const px = v => pad + (400 - 2 * pad) * (v - x0) / (x1 - x0), py = v => 400 - pad - (400 - 2 * pad) * (v - y0) / (y1 - y0);
+      document.getElementById(id).innerHTML = `<text x="200" y="392" text-anchor="middle">PC${a + 1} (${pct(P.explained[a])})</text><text x="12" y="200" text-anchor="middle" transform="rotate(-90 12 200)">PC${b + 1} (${pct(P.explained[b])})</text>` +
+        P.coordinates.map((c, i) => `<circle cx="${px(c[a]).toFixed(1)}" cy="${py(c[b]).toFixed(1)}" r="2.2" fill="${colour(i)}" fill-opacity=".75"><title>${title(i)}</title></circle>`).join('');
+    };
+    const pointTitle = i => `position ${fr(P.position[i], 2)}, ${fr(P.elapsed[i], 1)} s depuis le début, phrase entendue de ${fr(P.phrase_duration[i], 2)} s, entendue ${name(P.current[i])}, suivante ${P.true[i]}${P.correct[i] ? '' : ' (erreur)'}`;
+    const draw = () => {
+      document.querySelectorAll('#pca-axes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === axes.join(',')));
+      document.querySelectorAll('#pca-class button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === classKey));
+      document.querySelectorAll('#pca-time button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === timeKey));
+      [, document.getElementById('pca-low').textContent, document.getElementById('pca-high').textContent] = times[timeKey];
+      scatter('pca-position', i => ramp(times[timeKey][0](i)), pointTitle);
+      scatter('pca-classes', i => shade(P[classKey][i]), pointTitle);
+    };
+    document.querySelectorAll('#pca-axes button').forEach(b => b.addEventListener('click', () => { axes = b.dataset.view.split(',').map(Number); draw(); }));
+    document.querySelectorAll('#pca-class button').forEach(b => b.addEventListener('click', () => { classKey = b.dataset.view; draw(); }));
+    document.querySelectorAll('#pca-time button').forEach(b => b.addEventListener('click', () => { timeKey = b.dataset.view; draw(); }));
+    draw();
+    document.getElementById('pca-note').textContent = `L'analyse en composantes principales des états du réservoir aux ${P.coordinates.length} points de prédiction des chants de test. Chaque point est un état, à gauche coloré, du clair au foncé, par sa position dans le chant, par le temps écoulé depuis le début du chant ou par la durée de la phrase entendue (échelle logarithmique), à droite par la classe de la phrase entendue ou de la phrase suivante.`;
+    // (the share of the variance of each of the first components explained by each factor: grouped bars)
+    const B = P.explained_by, x0 = 40, x1 = 630, y0 = 160, y1 = 14, step = (x1 - x0) / B.length, bar = (step - 14) / 3, y = v => y0 - (y0 - y1) * v;
+    document.getElementById('pca-key').innerHTML = factors.map(([, label, colour]) => `<span><i style="background:${colour}"></i>${label}</span>`).join('');
+    document.getElementById('pca-bars').innerHTML = [0, 0.25, 0.5, 0.75, 1].map(v => `<line class="tick" x1="${x0}" x2="${x1}" y1="${y(v)}" y2="${y(v)}"/><text x="${x0 - 6}" y="${y(v) + 4}" text-anchor="end">${fr(100 * v, 0)} %</text>`).join('') +
+      B.map((row, k) => factors.map(([key, label, colour], i) => {
+        const left = x0 + k * step + 7 + i * (bar + 1);
+        return `<path d="M${left},${y0}V${y(row[key]) + 2}q0,-2 2,-2h${bar - 4}q2,0 2,2V${y0}z" fill="${colour}"><title>PC${k + 1}, ${label} : ${pct(row[key])} de sa variance</title></path>`;
+      }).join('') + `<text x="${x0 + (k + 0.5) * step}" y="${y0 + 14}" text-anchor="middle">PC${k + 1}</text><text x="${x0 + (k + 0.5) * step}" y="${y0 + 26}" text-anchor="middle" style="fill:var(--muted)">${pct(P.explained[k])}</text>`).join('');
+    // (each factor over the first components, weighted by the variance of each component)
+    const weighted = key => B.reduce((sum, row, k) => sum + row[key] * P.explained[k], 0) / P.explained.reduce((sum, v) => sum + v, 0);
+    const ranked = factors.map(([key, label]) => [key, label, weighted(key)]).sort((a, b) => b[2] - a[2]);
+    const firstOf = key => B.findIndex(row => factors.every(([other]) => row[key] >= row[other]));
+    document.getElementById('pca-text').innerHTML = `Les ${B.length} premières composantes portent ${pct(P.explained.reduce((sum, v) => sum + v, 0))} de la variance des états. ` +
+      `Pondérée par la variance des composantes, ${ranked.map(([, label, v]) => `${label} en explique ${pct(v)}`).join(', ').replace(/, ([^,]*)$/, ' et $1')}. ` +
+      factors.map(([key, label]) => firstOf(key) >= 0 ? `PC${firstOf(key) + 1} est la première composante dominée par ${label}.` : '').filter(Boolean).join(' ') +
+      ` <b>Les états codent d'abord ${ranked[0][1]}.</b>`;
+  }
   document.getElementById('runs').innerHTML = '<tr><th>erreurs de suite</th><th>fois</th></tr>' + Object.entries(S.runs).map(([length, n]) => `<tr><td>${length}</td><td>${n}</td></tr>`).join('');
 }
 </script>
