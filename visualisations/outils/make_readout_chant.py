@@ -3,8 +3,8 @@ Writes visualisations/résultats/readout_le_long_du_chant.html: the output neuro
 (canopy.studies.next_phrase.task) along test songs of marron1, above their spectrogram and their annotated phrases, as
 the cell "Activations du readout le long d'un chant" of the notebook "notebooks/1. Exploration.ipynb".
 
-The model: MODEL with SIZE neurons, studies VARIANT (the best on the test songs by default: the hybrid
-var_hag+random_ei at 1000 neurons, its parts of 500 neurons optimized alone, with leak), its reservoir built with the
+The model: MODEL with SIZE neurons, studies VARIANT (by default random_ei at 500 neurons with leak: a pure reservoir, one dynamics, optimized as
+it is; the best ones at 1000 neurons are within one standard deviation of each other), its reservoir built with the
 parameters of its studies (canopy.studies.common.conditions) and the seed SEED, its readout trained on the train songs
 with the ridge of its final evaluation (outputs/next_phrase/performances/<VARIANT>_hpo.csv). The songs shown: NB_SONGS
 test songs spread from the lowest to the highest accuracy at their prediction points (the ends of their phrases). For
@@ -34,12 +34,16 @@ prediction, and a Wilcoxon test of the repeated errors against 1. A third test r
 reservoir runs on a train song up to the start of an occurrence of the same phrase, then on the test song from this phrase
 to the point, keeping the last phrase heard (transplant 1) or the last two (transplant 2), with DONORS train songs drawn
 at random per point; by group, the share of the errors that it corrects and of the right predictions that it breaks (a
-reset to a zero state instead, whose accuracy is given, leaves the readout states it has never seen). The transplants
+reset to a zero state instead, whose accuracy is given, leaves the readout states it has never seen). A fourth test: after
+an error, the duration of the phrase really heard against the usual duration of the phrase predicted wrongly before, which
+the reservoir expected (a phrase too short to leave the expected state), for the right predictions after an error and for
+the errors repeated, propagated or other, and the rank of each error among the right predictions after an error with the
+same two phrases. The transplants
 run the reservoir again on whole songs, several minutes. And, for each phrase heard, the duration of this phrase before
 the errors, divided by its median for the same phrase, against before the right predictions (Mann-Whitney tests,
 adjusted over the phrases by Benjamini-Hochberg). And the principal components of the reservoir states at the
-prediction points of the test songs, against the position of the point in the song (or the time since the start of the song,
-or the duration of the phrase heard last) and the phrase heard last or next.
+prediction points of the test songs, against the position of the point in the song (or the time since the start of the
+song) and the phrase heard last or next.
 
 Written in visualisations/résultats/readout_le_long_du_chant/: <k>.js (the outputs of the song k, read by the page
 with a script tag: the page works opened as a file), with its spectrogram (0 to MAX_HZ Hz, dB relative to its maximum,
@@ -82,9 +86,10 @@ from canopy.studies.next_phrase.study import choose_ridge
 from canopy.studies.next_phrase.task import END, fit_readout, load_task_dataset, point_states
 
 DONORS = 3  # (train songs whose history replaces that of the test song, per prediction point: test 3)
+MIN_SAME = 3  # (right predictions after an error with the same phrases heard and expected, to rank an error among them: test 4)
 DENSITY_RANGE, DENSITY_POINTS = (0.04, 8.0), 120  # (durations (s) where the distribution of each class is drawn)
 PCA_COMPONENTS = 10  # (principal components of the states whose variance is explained by the position and the phrases)
-MODEL, SIZE, SEED, NB_SONGS = "var_hag+random_ei", 1000, 0, 12
+MODEL, SIZE, SEED, NB_SONGS = "random_ei", 500, 0, 12
 N_FFT, HOP, MAX_HZ, DB_RANGE, RATE = 1024, 256, 10000, 80, 22050
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "visualisations" / "résultats" / "readout_le_long_du_chant.html"
@@ -220,7 +225,8 @@ for part, part_states in state_chunks(reservoirs, songs, test_songs):
             kinds[(wave, k)] = kind
             frozen.append(dict(kind=kind, heard=str(s["next"][k - 1]), first_is_final=bool(winners[0] == winners[-1]),
                                decided=(changes[-1] + 1) / len(winners) if len(changes) else 0.0, displacement=float(np.linalg.norm(x[point] - x[start])),
-                               duration=(point - start + 1) * frame))  # (s, the duration of the phrase heard)
+                               duration=(point - start + 1) * frame,  # (s, the duration of the phrase heard)
+                               expected=str(guessed[k - 1])))  # (the phrase predicted at the point before: the one the reservoir expected)
 frozen = pd.DataFrame(frozen)
 frozen["displacement"] /= frozen.groupby("heard").displacement.transform("median")
 after_error = frozen[frozen.kind.isin(["erreur répétée", "erreur propagée", "autre erreur après erreur"])]
@@ -234,6 +240,34 @@ statistics["frozen"] = dict(
     decided_p=float(mannwhitneyu(after_error.decided, after_right.decided).pvalue),
     displacement_p=float(mannwhitneyu(after_error.displacement, after_right.displacement).pvalue),
     repeated_p=float(wilcoxon(frozen[frozen.kind == "erreur répétée"].displacement - 1).pvalue))
+# after an error, the phrase really heard short against the phrase predicted wrongly, and so expected? For each point after
+# an error, the duration of the phrase heard divided by the median duration of the expected phrase (as a phrase heard over
+# the test points), by group (right again, or an error repeated, propagated or other), with Mann-Whitney tests of each group
+# of errors against the right predictions after an error; and, for each error, the rank of its duration among those of
+# the right predictions after an error with the same phrase heard and the same phrase expected (MIN_SAME of them at least:
+# 0 shorter than all, 1 longer than all), with Wilcoxon tests of these ranks against 0.5
+usual_duration = frozen.groupby("heard").duration.median()
+recovered = frozen[frozen.kind == "juste après erreur"]
+ranks = {}
+for row in frozen[frozen.kind.isin(["erreur répétée", "erreur propagée", "autre erreur après erreur"])].itertuples():
+    same = recovered[(recovered.heard == row.heard) & (recovered.expected == row.expected)].duration
+    if len(same) >= MIN_SAME:
+        ranks[row.Index] = float(((same < row.duration).sum() + 0.5 * (same == row.duration).sum()) / len(same))
+frozen["to_expected"] = frozen.duration / frozen.expected.map(usual_duration)
+groups = []
+for kind in ["juste après erreur", "erreur répétée", "erreur propagée", "autre erreur après erreur"]:
+    group = frozen[(frozen.kind == kind) & frozen.to_expected.notna()]
+    ranked = np.array([ranks[i] for i in group.index if i in ranks])
+    groups.append(dict(kind=kind, n=len(group), values=[round(float(v), 3) for v in sorted(group.to_expected)], median=round(float(group.to_expected.median()), 2),
+                       shorter=int((group.to_expected < 1).sum()),
+                       p=float(mannwhitneyu(group.to_expected, frozen[(frozen.kind == "juste après erreur") & frozen.to_expected.notna()].to_expected).pvalue) if kind != "juste après erreur" else None,
+                       ranked=len(ranked), rank=round(float(np.median(ranked)), 2) if len(ranked) else None, below=int((ranked < 0.5).sum()),
+                       rank_p=float(wilcoxon(ranked - 0.5).pvalue) if len(ranked) >= 5 else None))
+pairs = frozen[frozen.kind == "erreur répétée"].groupby(["heard", "expected"]).size().sort_values(ascending=False)
+top_heard, top_expected = pairs.index[0]
+statistics["expected"] = dict(groups=groups, pair=dict(heard=top_heard, expected=top_expected, repeated=int(pairs.iloc[0]),
+                                                      recovered=int(((recovered.heard == top_heard) & (recovered.expected == top_expected)).sum()),
+                                                      heard_seconds=round(float(usual_duration[top_heard]), 2), expected_seconds=round(float(usual_duration[top_expected]), 2)))
 # the duration of the phrase heard before each point, divided by its median for the same phrase heard over the test
 # points (1: the usual duration of this phrase): for each phrase heard, the durations before the errors (s), the
 # distribution of the durations of all its points (s), the number of errors after a phrase shorter than its median, and a
@@ -271,25 +305,29 @@ statistics["durations"] = dict(
     p=float(mannwhitneyu(wrong.relative_duration, right.relative_duration).pvalue))
 
 # ---- the principal components of the reservoir states at the prediction points of the test songs (the same rows as
-# points): their coordinates on the first three, their position in the song (0 at the first point, 1 at the last), and,
-# for each of the first PCA_COMPONENTS components, the share of its variance explained by the position (squared
-# correlation) and by the phrase heard last or the next phrase (between-class variance over total variance, eta squared)
+# points), the states centred, or centred and scaled to unit variance: their coordinates on the first three, their
+# position in the song (0 at the first point, 1 at the last), and, for each of the first PCA_COMPONENTS components, the
+# share of its variance explained by the position (squared correlation) and by the phrase heard last or the next phrase
+# (between-class variance over total variance, eta squared)
 kept_states = [test_states[wave][songs[wave]["points"] >= 0] for wave in test_songs]
 X = np.vstack(kept_states)
 position = np.concatenate([np.linspace(0, 1, len(x)) if len(x) > 1 else np.zeros(len(x)) for x in kept_states])
-# (s, the time since the start of the first phrase of the song, and the duration of the phrase heard last)
+# (s, the time since the start of the first phrase of the song)
 elapsed = np.concatenate([(songs[wave]["points"][songs[wave]["points"] >= 0] - songs[wave]["starts"][1]) * frame for wave in test_songs])
-phrase_duration = np.concatenate([(songs[wave]["points"] - songs[wave]["starts"] + 1)[songs[wave]["points"] >= 0] * frame for wave in test_songs])
-U, singular, _ = np.linalg.svd(X - X.mean(axis=0), full_matrices=False)
-components = U[:, :PCA_COMPONENTS] * singular[:PCA_COMPONENTS]
 eta2 = lambda values, labels: float(pd.Series(values).groupby(np.asarray(labels)).transform("mean").var() / np.var(values, ddof=1))
-statistics["pca"] = dict(
-    explained=[round(float(v), 4) for v in (singular ** 2 / (singular ** 2).sum())[:PCA_COMPONENTS]],
-    coordinates=[[round(float(v), 2) for v in row] for row in components[:, :3]], position=[round(float(v), 3) for v in position],
-    elapsed=[round(float(v), 2) for v in elapsed], phrase_duration=[round(float(v), 3) for v in phrase_duration],
-    current=points.current.tolist(), true=points.true.tolist(), correct=points.correct.tolist(),
-    explained_by=[dict(position=round(float(np.corrcoef(c, position)[0, 1] ** 2), 3), current=round(eta2(c, points.current), 3),
-                       true=round(eta2(c, points.true), 3)) for c in components.T])
+statistics["pca"] = dict(position=[round(float(v), 3) for v in position], elapsed=[round(float(v), 2) for v in elapsed],
+                         current=points.current.tolist(), true=points.true.tolist(), correct=points.correct.tolist())
+# (the states centred, or centred and divided by the standard deviation of each unit over the points, a unit that never
+# varies left as it is)
+centred, deviation = X - X.mean(axis=0), X.std(axis=0)
+for scaling, Z in [("centred", centred), ("standardised", centred / np.where(deviation > 0, deviation, 1))]:
+    U, singular, _ = np.linalg.svd(Z, full_matrices=False)
+    components = U[:, :PCA_COMPONENTS] * singular[:PCA_COMPONENTS]
+    statistics["pca"][scaling] = dict(
+        explained=[round(float(v), 4) for v in (singular ** 2 / (singular ** 2).sum())[:PCA_COMPONENTS]],
+        coordinates=[[round(float(v), 4) for v in row] for row in components[:, :3]],  # (4 decimals: the states are small)
+        explained_by=[dict(position=round(float(np.corrcoef(c, position)[0, 1] ** 2), 3), current=round(eta2(c, points.current), 3),
+                           true=round(eta2(c, points.true), 3)) for c in components.T])
 
 # test 3: the history of the song replaced by that of a train song (transplant 1: the last phrase heard kept, 2: the last
 # two), or by a zero state (the same phrases heard from a zero state)

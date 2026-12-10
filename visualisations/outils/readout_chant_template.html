@@ -147,14 +147,18 @@ details{font-size:13px;color:var(--ink2);margin:6px 0}
 <p id="transplant-text"></p>
 <div class="withside"><div><div class="key"><span><i style="background:var(--ink2)"></i>garde la dernière phrase entendue</span><span><i style="background:var(--ink2);opacity:.45"></i>garde les deux dernières phrases</span></div>
 <div class="mrows" id="transplant"></div></div><p class="side" id="transplant-detail"></p></div>
+<h3 id="expected-title"></h3>
+<p class="note" id="expected-note"></p>
+<div class="withside"><div><svg id="expected-chart" class="strips" role="img"></svg></div><p class="side" id="expected-text"></p></div>
 <p class="note">Le readout n'est entraîné qu'aux fins de phrase : ses sorties au milieu d'une phrase sont une projection de l'état, pas des prédictions entraînées. Les groupes d'erreurs répétées et propagées comptent peu de points.</p>
 
 
 <h2>Que codent les états du réservoir ?</h2>
 <p class="note" id="pca-note"></p>
+<div class="switch" id="pca-scaling" style="margin-right:16px"><button type="button" data-view="centred">états centrés</button><button type="button" data-view="standardised">centrés réduits</button></div>
 <div class="switch" id="pca-axes"><button type="button" data-view="0,1">PC1 × PC2</button><button type="button" data-view="0,2">PC1 × PC3</button><button type="button" data-view="1,2">PC2 × PC3</button></div>
 <div class="pca-panels">
-  <figure><figcaption><span class="switch" id="pca-time"><button type="button" data-view="position">position</button><button type="button" data-view="elapsed">temps écoulé</button><button type="button" data-view="phrase_duration">durée de la phrase</button></span> <span class="ramp-key"><span id="pca-low"></span><i></i><span id="pca-high"></span></span></figcaption><svg id="pca-position" class="pca" viewBox="0 0 400 400" role="img"></svg></figure>
+  <figure><figcaption><span class="switch" id="pca-time"><button type="button" data-view="position">position</button><button type="button" data-view="elapsed">temps écoulé</button></span> <span class="ramp-key"><span id="pca-low"></span><i></i><span id="pca-high"></span></span></figcaption><svg id="pca-position" class="pca" viewBox="0 0 400 400" role="img"></svg></figure>
   <figure><figcaption><span class="switch" id="pca-class"><button type="button" data-view="current">phrase entendue</button><button type="button" data-view="true">phrase suivante</button></span></figcaption><svg id="pca-classes" class="pca" viewBox="0 0 400 400" role="img"></svg></figure>
 </div>
 <div class="withside"><div><div class="mtitle">part de la variance de chaque composante expliquée par</div><div class="key" id="pca-key"></div><svg id="pca-bars" class="strips" viewBox="0 0 640 190" role="img"></svg></div><p class="side" id="pca-text"></p></div>
@@ -389,9 +393,36 @@ const percent = (a, b, d = 0) => fr(100 * a / b, d) + ' %';
   document.getElementById('frozen-displacement').innerHTML = frozenRows('displacement', 1.6, v => fr(v, 2), 1);
   document.getElementById('frozen-displacement-text').innerHTML = `Les erreurs qui suivent une erreur déplacent l'état comme les autres (${fr(Z.after_error.displacement, 2)} contre ${fr(errorGroup.displacement, 2)}, ${pv(Z.displacement_p)}). ` +
     `Les erreurs répétées le déplacent même plus que d'habitude (${fr(repeatedGroup.displacement, 2)}, test de Wilcoxon contre 1, ${pv(Z.repeated_p)}). <b>L'état n'est pas figé après une erreur.</b>`;
+  // test 4: after an error, the duration of the phrase heard against the usual duration of the phrase predicted wrongly before (expected)
+  {
+    const X = S.expected, P = X.pair, recoveredGroup = X.groups[0], errorsAfter = X.groups.slice(1);
+    const lo = 0.03, hi = 20, xa = 210, xb = 560, rowHeight = 34, top = 26, height = top + X.groups.length * rowHeight + 30;
+    const x = v => xa + (xb - xa) * (Math.log(Math.min(hi, Math.max(lo, v))) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
+    const chart = document.getElementById('expected-chart');
+    chart.setAttribute('viewBox', `0 0 760 ${height}`);
+    chart.innerHTML = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10].map(v => `<line class="${v === 1 ? 'ref' : 'tick'}" x1="${x(v)}" x2="${x(v)}" y1="${top - 6}" y2="${height - 28}"/><text x="${x(v)}" y="${top - 10}" text-anchor="middle">×${fr(v, v < 0.1 ? 2 : v < 1 ? 1 : 0)}</text>`).join('') +
+      X.groups.map((g, i) => {
+        const cy = top + (i + 0.5) * rowHeight;
+        return `<text x="4" y="${cy + 4}">${g.kind} (${g.n})</text>` +
+          g.values.map((v, j) => `<circle cx="${x(v)}" cy="${cy + ((j % 5) - 2) * 3}" r="${i ? 3.4 : 2.4}" fill="${groupShade[g.kind]}" fill-opacity="${i ? 0.9 : 0.6}" stroke="var(--bg)" stroke-width=".6"><title>×${fr(v, 2)}</title></circle>`).join('') +
+          `<line x1="${x(g.median)}" x2="${x(g.median)}" y1="${cy - 11}" y2="${cy + 11}" stroke="var(--ink)" stroke-width="2.5"/>` +
+          `<text x="${xb + 14}" y="${cy + 4}">médiane ×${fr(g.median, 2)}${g.p === null ? '' : `, ${pv(g.p)}`}</text>`;
+      }).join('') +
+      `<text x="${xa}" y="${height - 10}">← plus courte que la phrase attendue</text><text x="${xb}" y="${height - 10}" text-anchor="end">plus longue →</text>`;
+    const ranked = errorsAfter.filter(g => g.rank !== null);
+    document.getElementById('expected-title').textContent = 'Test 4 : la phrase entendue n\'est pas plus courte quand l\'erreur se répète';
+    document.getElementById('expected-note').textContent = `Après une erreur, la durée de la phrase réellement entendue, divisée par la durée médiane de la phrase prédite à tort au point d'avant, celle que le réservoir attendait. Si la phrase entendue était trop courte pour quitter l'état de la phrase attendue, les erreurs répétées et propagées seraient à gauche du trait ×1, plus que les prédictions redevenues justes. Le p compare chaque groupe d'erreurs à ces prédictions justes (test de Mann-Whitney).`;
+    document.getElementById('expected-text').innerHTML = `Les phrases entendues avant une erreur répétée ou propagée ne sont pas plus courtes, par rapport à la phrase attendue, qu'avant un retour à une prédiction juste (×${fr(recoveredGroup.median, 2)}). ` +
+      `${P.repeated} des ${errorsAfter[0].n} erreurs répétées viennent pourtant d'une seule paire : ${chip(P.heard)} entendue, ${chip(P.expected)} attendue, et ${chip(P.heard)} dure d'habitude ${fr(P.heard_seconds, 2)} s contre ${fr(P.expected_seconds, 2)} s pour ${chip(P.expected)}. ` +
+      `Mais après cette même paire, le modèle redevient juste ${P.recovered} fois, avec des ${chip(P.heard)} aussi courts. ` +
+      `Comparée aux retours à une prédiction juste avec les mêmes deux phrases, la durée de chaque erreur tombe au rang médian ${ranked.map(g => `${fr(g.rank, 2)} (${g.kind.replace('erreur ', '').replace('autre erreur après erreur', 'autres')}, ${g.below} sur ${g.ranked} plus courtes${g.rank_p === null ? '' : `, Wilcoxon contre 0,5, ${pv(g.rank_p)}`})`).join(', ')}, où 0,5 est le milieu. ` +
+      (errorsAfter.every(g => g.p === null || g.p >= 0.05) && ranked.every(g => g.rank_p === null || g.rank_p >= 0.05)
+        ? `<b>Rien n'indique que le réseau manque de temps pour quitter l'état de la phrase attendue.</b>`
+        : `<b>Une partie des erreurs suit une phrase plus courte que d'habitude : le manque de temps reste possible pour elles.</b>`);
+  }
   // the duration of the phrase heard before each error, relative to the usual duration of this phrase: one row per phrase heard
   const D = S.durations, E = D.errors, R = D.right, rows = D.by_class, tested = D.by_class.filter(c => c.q !== undefined);
-  const shorterClasses = tested.filter(c => c.q < 0.05 && c.median < 1), longerClasses = tested.filter(c => c.q < 0.05 && c.median > 1), strongest = [...tested].sort((a, b) => a.p - b.p)[0];
+  const shorterClasses = tested.filter(c => c.q < 0.05 && c.median < c.seconds), longerClasses = tested.filter(c => c.q < 0.05 && c.median > c.seconds), strongest = [...tested].sort((a, b) => a.p - b.p)[0];
   const listOf = classes => classes.map(c => chip(c.heard)).join(', ').replace(/, ([^,]*)$/, ' et $1');
   document.getElementById('durations-title').textContent = 'Comment sont réparties les erreurs ?';
   document.getElementById('durations-note').textContent = `La forme grise donne la distribution des durées de toutes les phrases de la classe dans les chants de test, plus épaisse là où elles sont nombreuses, et le trait pointillé leur durée médiane. À droite, le nombre d'erreurs après une phrase plus courte que d'habitude, et q, le p du test de Mann-Whitney entre erreurs et prédictions justes de la classe, corrigé pour les ${tested.length} classes testées (Benjamini-Hochberg). Les classes de moins de 3 erreurs ne sont pas testées.`;
@@ -463,52 +494,55 @@ const percent = (a, b, d = 0) => fr(100 * a / b, d) + ' %';
   {
     const P = S.pca, pct = v => fr(100 * v, 1) + ' %', ramp = t => `rgb(${[[212, 11], [227, 58], [246, 117]].map(([a, b]) => Math.round(a + (b - a) * t)).join(',')})`;
     const factors = [['position', 'la position dans le chant', '#3b6fb6'], ['current', 'la phrase entendue', '#c9932a'], ['true', 'la phrase suivante', '#2a9d8f']];
-    let axes = [0, 1], classKey = 'current', timeKey = 'position';
-    // (the colour of each point: its position in the song, the time since the start of the song (s), or the duration of
-    // the phrase heard last on a log scale (s), from light to dark)
-    const maxElapsed = Math.max(...P.elapsed), [d0, d1] = [0.05, 5].map(Math.log);
+    let axes = [0, 1], classKey = 'current', timeKey = 'position', scaling = 'centred';
+    // (the colour of each point: its position in the song or the time since the start of the song (s), from light to dark)
+    const maxElapsed = Math.max(...P.elapsed);
     const times = {
       position: [i => P.position[i], 'début', 'fin'],
       elapsed: [i => P.elapsed[i] / maxElapsed, '0 s', fr(maxElapsed, 0) + ' s'],
-      phrase_duration: [i => Math.min(1, Math.max(0, (Math.log(P.phrase_duration[i]) - d0) / (d1 - d0))), '0,05 s', '5 s'],
     };
     const scatter = (id, colour, title) => {
-      const [a, b] = axes, xs = P.coordinates.map(c => c[a]), ys = P.coordinates.map(c => c[b]), pad = 28;
+      const [a, b] = axes, { coordinates, explained } = P[scaling], xs = coordinates.map(c => c[a]), ys = coordinates.map(c => c[b]), pad = 28;
       const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
       const px = v => pad + (400 - 2 * pad) * (v - x0) / (x1 - x0), py = v => 400 - pad - (400 - 2 * pad) * (v - y0) / (y1 - y0);
-      document.getElementById(id).innerHTML = `<text x="200" y="392" text-anchor="middle">PC${a + 1} (${pct(P.explained[a])})</text><text x="12" y="200" text-anchor="middle" transform="rotate(-90 12 200)">PC${b + 1} (${pct(P.explained[b])})</text>` +
-        P.coordinates.map((c, i) => `<circle cx="${px(c[a]).toFixed(1)}" cy="${py(c[b]).toFixed(1)}" r="2.2" fill="${colour(i)}" fill-opacity=".75"><title>${title(i)}</title></circle>`).join('');
+      document.getElementById(id).innerHTML = `<text x="200" y="392" text-anchor="middle">PC${a + 1} (${pct(explained[a])})</text><text x="12" y="200" text-anchor="middle" transform="rotate(-90 12 200)">PC${b + 1} (${pct(explained[b])})</text>` +
+        coordinates.map((c, i) => `<circle cx="${px(c[a]).toFixed(1)}" cy="${py(c[b]).toFixed(1)}" r="2.2" fill="${colour(i)}" fill-opacity=".75"><title>${title(i)}</title></circle>`).join('');
     };
-    const pointTitle = i => `position ${fr(P.position[i], 2)}, ${fr(P.elapsed[i], 1)} s depuis le début, phrase entendue de ${fr(P.phrase_duration[i], 2)} s, entendue ${name(P.current[i])}, suivante ${P.true[i]}${P.correct[i] ? '' : ' (erreur)'}`;
+    const pointTitle = i => `position ${fr(P.position[i], 2)}, ${fr(Math.max(0, P.elapsed[i]), 1)} s depuis le début, entendue ${name(P.current[i])}, suivante ${P.true[i]}${P.correct[i] ? '' : ' (erreur)'}`;
     const draw = () => {
       document.querySelectorAll('#pca-axes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === axes.join(',')));
       document.querySelectorAll('#pca-class button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === classKey));
       document.querySelectorAll('#pca-time button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === timeKey));
+      document.querySelectorAll('#pca-scaling button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === scaling));
       [, document.getElementById('pca-low').textContent, document.getElementById('pca-high').textContent] = times[timeKey];
       scatter('pca-position', i => ramp(times[timeKey][0](i)), pointTitle);
       scatter('pca-classes', i => shade(P[classKey][i]), pointTitle);
+      bars();
     };
     document.querySelectorAll('#pca-axes button').forEach(b => b.addEventListener('click', () => { axes = b.dataset.view.split(',').map(Number); draw(); }));
     document.querySelectorAll('#pca-class button').forEach(b => b.addEventListener('click', () => { classKey = b.dataset.view; draw(); }));
     document.querySelectorAll('#pca-time button').forEach(b => b.addEventListener('click', () => { timeKey = b.dataset.view; draw(); }));
-    draw();
-    document.getElementById('pca-note').textContent = `L'analyse en composantes principales des états du réservoir aux ${P.coordinates.length} points de prédiction des chants de test. Chaque point est un état, à gauche coloré, du clair au foncé, par sa position dans le chant, par le temps écoulé depuis le début du chant ou par la durée de la phrase entendue (échelle logarithmique), à droite par la classe de la phrase entendue ou de la phrase suivante.`;
+    document.querySelectorAll('#pca-scaling button').forEach(b => b.addEventListener('click', () => { scaling = b.dataset.view; draw(); }));
+    document.getElementById('pca-note').textContent = `L'analyse en composantes principales des états du réservoir, centrés, ou centrés et divisés par l'écart type de chaque neurone (centrés réduits), aux ${P.position.length} points de prédiction des chants de test. Chaque point est un état, à gauche coloré, du clair au foncé, par sa position dans le chant ou par le temps écoulé depuis le début du chant, à droite par la classe de la phrase entendue ou de la phrase suivante.`;
     // (the share of the variance of each of the first components explained by each factor: grouped bars)
-    const B = P.explained_by, x0 = 40, x1 = 630, y0 = 160, y1 = 14, step = (x1 - x0) / B.length, bar = (step - 14) / 3, y = v => y0 - (y0 - y1) * v;
-    document.getElementById('pca-key').innerHTML = factors.map(([, label, colour]) => `<span><i style="background:${colour}"></i>${label}</span>`).join('');
-    document.getElementById('pca-bars').innerHTML = [0, 0.25, 0.5, 0.75, 1].map(v => `<line class="tick" x1="${x0}" x2="${x1}" y1="${y(v)}" y2="${y(v)}"/><text x="${x0 - 6}" y="${y(v) + 4}" text-anchor="end">${fr(100 * v, 0)} %</text>`).join('') +
-      B.map((row, k) => factors.map(([key, label, colour], i) => {
-        const left = x0 + k * step + 7 + i * (bar + 1);
-        return `<path d="M${left},${y0}V${y(row[key]) + 2}q0,-2 2,-2h${bar - 4}q2,0 2,2V${y0}z" fill="${colour}"><title>PC${k + 1}, ${label} : ${pct(row[key])} de sa variance</title></path>`;
-      }).join('') + `<text x="${x0 + (k + 0.5) * step}" y="${y0 + 14}" text-anchor="middle">PC${k + 1}</text><text x="${x0 + (k + 0.5) * step}" y="${y0 + 26}" text-anchor="middle" style="fill:var(--muted)">${pct(P.explained[k])}</text>`).join('');
-    // (each factor over the first components, weighted by the variance of each component)
-    const weighted = key => B.reduce((sum, row, k) => sum + row[key] * P.explained[k], 0) / P.explained.reduce((sum, v) => sum + v, 0);
-    const ranked = factors.map(([key, label]) => [key, label, weighted(key)]).sort((a, b) => b[2] - a[2]);
-    const firstOf = key => B.findIndex(row => factors.every(([other]) => row[key] >= row[other]));
-    document.getElementById('pca-text').innerHTML = `Les ${B.length} premières composantes portent ${pct(P.explained.reduce((sum, v) => sum + v, 0))} de la variance des états. ` +
-      `Pondérée par la variance des composantes, ${ranked.map(([, label, v]) => `${label} en explique ${pct(v)}`).join(', ').replace(/, ([^,]*)$/, ' et $1')}. ` +
-      factors.map(([key, label]) => firstOf(key) >= 0 ? `PC${firstOf(key) + 1} est la première composante dominée par ${label}.` : '').filter(Boolean).join(' ') +
-      ` <b>Les états codent d'abord ${ranked[0][1]}.</b>`;
+    const bars = () => {
+      const { explained_by: B, explained } = P[scaling], x0 = 40, x1 = 630, y0 = 160, y1 = 14, step = (x1 - x0) / B.length, bar = (step - 14) / 3, y = v => y0 - (y0 - y1) * v;
+      document.getElementById('pca-key').innerHTML = factors.map(([, label, colour]) => `<span><i style="background:${colour}"></i>${label}</span>`).join('');
+      document.getElementById('pca-bars').innerHTML = [0, 0.25, 0.5, 0.75, 1].map(v => `<line class="tick" x1="${x0}" x2="${x1}" y1="${y(v)}" y2="${y(v)}"/><text x="${x0 - 6}" y="${y(v) + 4}" text-anchor="end">${fr(100 * v, 0)} %</text>`).join('') +
+        B.map((row, k) => factors.map(([key, label, colour], i) => {
+          const left = x0 + k * step + 7 + i * (bar + 1);
+          return `<path d="M${left},${y0}V${y(row[key]) + 2}q0,-2 2,-2h${bar - 4}q2,0 2,2V${y0}z" fill="${colour}"><title>PC${k + 1}, ${label} : ${pct(row[key])} de sa variance</title></path>`;
+        }).join('') + `<text x="${x0 + (k + 0.5) * step}" y="${y0 + 14}" text-anchor="middle">PC${k + 1}</text><text x="${x0 + (k + 0.5) * step}" y="${y0 + 26}" text-anchor="middle" style="fill:var(--muted)">${pct(explained[k])}</text>`).join('');
+      // (each factor over the first components, weighted by the variance of each component)
+      const weighted = key => B.reduce((sum, row, k) => sum + row[key] * explained[k], 0) / explained.reduce((sum, v) => sum + v, 0);
+      const ranked = factors.map(([key, label]) => [key, label, weighted(key)]).sort((a, b) => b[2] - a[2]);
+      const firstOf = key => B.findIndex(row => factors.every(([other]) => row[key] >= row[other]));
+      document.getElementById('pca-text').innerHTML = `Les ${B.length} premières composantes portent ${pct(explained.reduce((sum, v) => sum + v, 0))} de la variance des états. ` +
+        `Pondérée par la variance des composantes, ${ranked.map(([, label, v]) => `${label} en explique ${pct(v)}`).join(', ').replace(/, ([^,]*)$/, ' et $1')}. ` +
+        factors.map(([key, label]) => firstOf(key) >= 0 ? `PC${firstOf(key) + 1} est la première composante dominée par ${label}.` : '').filter(Boolean).join(' ') +
+        ` <b>Les états codent d'abord ${ranked[0][1]}.</b>`;
+    };
+    draw();
   }
   document.getElementById('runs').innerHTML = '<tr><th>erreurs de suite</th><th>fois</th></tr>' + Object.entries(S.runs).map(([length, n]) => `<tr><td>${length}</td><td>${n}</td></tr>`).join('');
 }
