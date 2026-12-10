@@ -30,7 +30,9 @@ trajectories.csv (time, next phrase, readout outputs, projection), units.csv (un
 accuracy of the next phrase on each one at the end), pca_paths.csv (each occurrence on the first PATH_COMPONENTS, from
 BEFORE_START s before its start to its end) and readout_map.csv (the readout on the space of the first three components,
 the others at the centre of the states: for each class, the score offset + pc1 * pc1_coefficient + ..., columns label,
-offset, pc1, pc2, pc3).
+offset, pc1, pc2, pc3). The same on the principal components of all the states of all the songs (every frame, train and
+test): the columns all1, all2, all3 of pca_paths.csv, explained_all of pca.csv, and offset_all, all1, all2, all3 of
+readout_map.csv.
 With --denoised: the songs denoised (canopy.common.load_dataset with denoise=True), the same reservoir (optimized on
 the songs as recorded) and its readout trained on the denoised train songs; the files end in _denoised_<name>.csv.
 With --background-mean: the MFCC of each song minus the mean of its background (load_task_dataset with
@@ -116,12 +118,18 @@ if __name__ == "__main__":
         batches[-1].append(phrase)
 
     window, before, after = (int(round(s / frame)) for s in (WINDOW_BEFORE_END, BEFORE_START, AFTER_START))
-    for batch in batches:
+    # (the principal components of all the states of all the songs: number, sum and Gram matrix of every frame, gathered
+    # while the reservoir runs for the first batch)
+    count_all, sum_all, gram_all = 0, 0.0, 0.0
+    for b, batch in enumerate(batches):
         # the occurrences of the phrases of the batch and the states of the windows of those followed by one of the two
         # next phrases compared, from the first frame needed by the two alignments to the end of the phrase
         rows_of, windows_of = {phrase: [] for phrase in batch}, {phrase: [] for phrase in batch}
         for part, part_states in state_chunks(reservoirs, songs, waves):
             for x, w in zip(part_states, part):
+                if b == 0:
+                    x64 = np.asarray(x, dtype=np.float64)
+                    count_all, sum_all, gram_all = count_all + len(x64), sum_all + x64.sum(axis=0), gram_all + x64.T @ x64
                 s = songs[w]
                 for k in range(1, len(s["points"])):
                     phrase, start, end = str(s["next"][k - 1]), int(s["starts"][k]), int(s["points"][k])
@@ -135,6 +143,10 @@ if __name__ == "__main__":
                                                 # (s, from the end of the phrase to the start of the next one in the annotations)
                                                 gap=s["next_phrases"][k][0] - s["next_phrases"][k - 1][1] if k < len(s["next_phrases"]) else np.nan,
                                                 predicted=str(classes[(x[end] @ Wout + bout).argmax()])))
+        if b == 0:
+            center_all = sum_all / count_all
+            values_all, vectors_all = np.linalg.eigh(gram_all / count_all - np.outer(center_all, center_all))
+            V_all, explained_all = vectors_all[:, ::-1].T, np.maximum(values_all[::-1], 0) / np.maximum(values_all, 0).sum()
         for phrase in batch:
             rows, windows = rows_of[phrase], windows_of[phrase]
             occurrences = pd.DataFrame(rows)
@@ -236,14 +248,16 @@ if __name__ == "__main__":
             rows = []
             for i, (x, w, first, start, end) in enumerate(chosen):
                 for f in range(max(first, start - before), end + 1, STEP):
-                    pc = (x[f - first] - center) @ V[:PATH_COMPONENTS].T
+                    pc, pc_all = (x[f - first] - center) @ V[:PATH_COMPONENTS].T, (x[f - first] - center_all) @ V_all[:3].T
                     rows.append(dict(occurrence=i, wave=w, next=labels[i], time=(f - start) * frame, to_end=(f - end) * frame,
-                                     relative=(f - start) / max(end - start, 1), **{f"pc{k + 1}": pc[k] for k in range(PATH_COMPONENTS)}))
+                                     relative=(f - start) / max(end - start, 1), **{f"pc{k + 1}": pc[k] for k in range(PATH_COMPONENTS)},
+                                     **{f"all{k + 1}": pc_all[k] for k in range(3)}))
             pca_paths = pd.DataFrame(rows).round(4)
             # (the readout on the space of the first three components: the state centre + pc1 V1 + pc2 V2 + pc3 V3, the other
             # components at the centre, gives to each class the score offset + pc1 a1 + pc2 a2 + pc3 a3)
-            readout_map = pd.DataFrame(dict(label=[str(c) for c in classes], offset=center @ Wout + bout, **{f"pc{k + 1}": V[k] @ Wout for k in range(3)}))
-            pca_explained = pd.DataFrame(dict(component=np.arange(1, 11), explained=explained[:10]))
+            readout_map = pd.DataFrame(dict(label=[str(c) for c in classes], offset=center @ Wout + bout, **{f"pc{k + 1}": V[k] @ Wout for k in range(3)},
+                                            offset_all=center_all @ Wout + bout, **{f"all{k + 1}": V_all[k] @ Wout for k in range(3)}))
+            pca_explained = pd.DataFrame(dict(component=np.arange(1, 11), explained=explained[:10], explained_all=explained_all[:10]))
             # (the next phrase on each of the first ten components at the end of the phrase: balanced accuracy, cross-validated,
             # over the next phrases with FOLDS occurrences at least; none with fewer than two such next phrases)
             ends_pc = (ends - center) @ V[:10].T

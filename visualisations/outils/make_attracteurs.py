@@ -80,6 +80,7 @@ for canary, page in available.items():
     data["focus"], data["focus_denoised"], data["focus_day_gain"], data["focus_default"] = {}, {}, {}, focus
     optional = lambda name: records(read(name)) if (folder / f"{variant}_{MODEL}_{SIZE}_{name}.csv").exists() else []
     for phrase in studied:
+        reference = {}  # (the frames of the phrase on the components of the songs as recorded, by space)
         for version, tag in [("focus", ""), ("focus_denoised", "_denoised"), ("focus_day_gain", "_day_gain_band_floor")]:
             if not (folder / f"{variant}_{MODEL}_{SIZE}_phrase_{phrase}{tag}_occurrences.csv").exists():
                 continue
@@ -87,14 +88,22 @@ for canary, page in available.items():
             # (the same orientation for all the versions: the three components of each other version are rotated together
             # (orthogonal Procrustes, on the frames of the phrase) onto those of the songs as recorded; axes: the share of
             # variance along each axis shown, that of the components for the songs as recorded)
-            axes = read(f"phrase_{phrase}{tag}_pca").explained.to_numpy()[:3]
-            if version == "focus":
-                reference = paths[paths.time >= 0][["occurrence", "time", "pc1", "pc2", "pc3"]]
-            else:
-                matched = reference.merge(paths[paths.time >= 0], on=["occurrence", "time"], suffixes=("_reference", ""))
-                rotation = orthogonal_procrustes(matched[["pc1", "pc2", "pc3"]].to_numpy(), matched[["pc1_reference", "pc2_reference", "pc3_reference"]].to_numpy())[0]
-                paths[["pc1", "pc2", "pc3"]] = paths[["pc1", "pc2", "pc3"]].to_numpy() @ rotation
-                axes = (rotation ** 2 * axes[:, None]).sum(axis=0)
+            # (the same for the components of all the states of all the songs, all1 to all3, when computed: rotations[space])
+            explained = read(f"phrase_{phrase}{tag}_pca")
+            spaces = [("pc", "explained")] + ([("all", "explained_all")] if "all1" in paths else [])
+            rotations, axes = {}, {}
+            for space, column in spaces:
+                keys, axes[space] = [f"{space}{k}" for k in (1, 2, 3)], explained[column].to_numpy()[:3]
+                if version == "focus":
+                    reference[space] = paths[paths.time >= 0][["occurrence", "time", *keys]]
+                    rotations[space] = np.eye(3)
+                elif space in reference:
+                    matched = reference[space].merge(paths[paths.time >= 0], on=["occurrence", "time"], suffixes=("_reference", ""))
+                    rotations[space] = orthogonal_procrustes(matched[keys].to_numpy(), matched[[f"{k}_reference" for k in keys]].to_numpy())[0]
+                    paths[keys] = paths[keys].to_numpy() @ rotations[space]
+                    axes[space] = (rotations[space] ** 2 * axes[space][:, None]).sum(axis=0)
+                else:
+                    rotations[space] = np.eye(3)
             # (the next phrases that follow MIN_SHARE of the occurrences at least, the most frequent first)
             counts = paths.drop_duplicates("occurrence").next.value_counts()
             compared = counts[counts >= MIN_SHARE * counts.sum()].index.tolist()
@@ -118,21 +127,26 @@ for canary, page in available.items():
             # (the readout on the space of the three components, the other components at the centre of the states: the score
             # of each class, offset + pc @ coefficients; with the components of another version rotated by R, pc' = pc R, the
             # coefficients become coefficients R; absent without readout_map.csv)
-            readout = None
+            readout, readout_all = None, None
             if (folder / f"{variant}_{MODEL}_{SIZE}_phrase_{phrase}{tag}_readout_map.csv").exists():
                 scores = read(f"phrase_{phrase}{tag}_readout_map")
-                coefficients = scores[["pc1", "pc2", "pc3"]].to_numpy() @ (rotation if version != "focus" else np.eye(3))
-                readout = dict(labels=scores.label.astype(str).tolist(), offset=scores.offset.round(5).tolist(), coefficients=coefficients.round(5).tolist())
-            data[version][phrase] = dict(readout=readout,
-                phrase=phrase, compared=compared, first_day=str(dates.min().date()), axes=axes.round(4).tolist(),
+                readout = dict(labels=scores.label.astype(str).tolist(), offset=scores.offset.round(5).tolist(),
+                               coefficients=(scores[["pc1", "pc2", "pc3"]].to_numpy() @ rotations["pc"]).round(5).tolist())
+                if "all" in rotations and "offset_all" in scores:
+                    readout_all = dict(labels=readout["labels"], offset=scores.offset_all.round(5).tolist(),
+                                       coefficients=(scores[["all1", "all2", "all3"]].to_numpy() @ rotations["all"]).round(5).tolist())
+            keys = ["pc1", "pc2", "pc3"] + (["all1", "all2", "all3"] if "all" in rotations else [])
+            data[version][phrase] = dict(readout=readout, readout_all=readout_all,
+                phrase=phrase, compared=compared, first_day=str(dates.min().date()), axes=axes["pc"].round(4).tolist(),
+                axes_all=axes["all"].round(4).tolist() if "all" in axes else None,
                 occurrences=records(compared_occurrences[["next", "duration", "syllables", "gap", "before", "day", "date", "variant"]]),
                 # (the separability and the references, absent for the phrases run with --pca-only)
                 separability=optional(f"phrase_{phrase}{tag}_separability"), baselines=optional(f"phrase_{phrase}{tag}_baselines"),
                 pca=records(read(f"phrase_{phrase}{tag}_pca")),
                 paths=[dict(next=g, day=int(compared_occurrences.day[i]), date=compared_occurrences.date[i], predicted=str(compared_occurrences.predicted[i]),
-                            **{c: paths[paths.occurrence == i].iloc[::2][c].round(3).tolist() for c in ["pc1", "pc2", "pc3", "time"]})
+                            **{c: paths[paths.occurrence == i].iloc[::2][c].round(3).tolist() for c in keys + ["time"]})
                        for g in compared for i in drawn[g]],
-                means={g: paths[(paths.next == g) & (paths.time >= 0) & (paths.to_end >= -1.2)].groupby("bin")[["pc1", "pc2", "pc3"]].mean()
+                means={g: paths[(paths.next == g) & (paths.time >= 0) & (paths.to_end >= -1.2)].groupby("bin")[keys].mean()
                        .round(4).reset_index().to_dict("list") for g in compared if paths[paths.next == g].occurrence.nunique() >= MIN_MEAN})
     (ROOT / "visualisations" / "résultats" / page).write_text(Path(__file__).with_name("attracteurs_template.html").read_text()
                                                              .replace("/*DATA*/", json.dumps(data, ensure_ascii=False, separators=(",", ":"))))

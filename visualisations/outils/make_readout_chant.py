@@ -4,7 +4,8 @@ Writes visualisations/résultats/readout_le_long_du_chant.html: the output neuro
 the cell "Activations du readout le long d'un chant" of the notebook "notebooks/1. Exploration.ipynb".
 
 The model: MODEL with SIZE neurons, studies VARIANT (by default random_ei at 500 neurons with leak: a pure reservoir, one dynamics, optimized as
-it is; the best ones at 1000 neurons are within one standard deviation of each other), its reservoir built with the
+it is; the best ones at 1000 neurons are within one standard deviation of each other; on the MFCC with the fixed floor
+of each mel band and the gain of the day by band on the song, the drift between the days of recording removed), its reservoir built with the
 parameters of its studies (canopy.studies.common.conditions) and the seed SEED, its readout trained on the train songs
 with the ridge of its final evaluation (outputs/next_phrase/performances/<VARIANT>_hpo.csv). The songs shown: NB_SONGS
 test songs spread from the lowest to the highest accuracy at their prediction points (the ends of their phrases). For
@@ -64,10 +65,11 @@ import time
 from collections import Counter
 from pathlib import Path
 
-VARIANT = "next_phrase_calls_leak"  # (the 13 MFCC, the calls are phrases too, leak rate of each reservoir in the search)
+VARIANT = "next_phrase_calls_floor_gain_leak"  # (the 13 MFCC with floor and gain of the day by band, the calls are phrases too, leak rate of each reservoir in the search)
 # options of the variant, read by canopy.settings when it is imported: set before the imports of canopy
 os.environ.update(CANOPY_LEAKY_RESERVOIRS="1" if VARIANT.endswith("_leak") else "0",
-                  CANOPY_WITH_CALLS="1" if "_calls" in VARIANT else "0", CANOPY_RESET_EACH_PHRASE="0")
+                  CANOPY_WITH_CALLS="1" if "_calls" in VARIANT else "0", CANOPY_FLOOR_BAND_GAIN="1" if "_floor_gain" in VARIANT else "0",
+                  CANOPY_DELTAS_ONLY="1" if "_deltas" in VARIANT else "0", CANOPY_RESET_EACH_PHRASE="0")
 
 import librosa
 import matplotlib.pyplot as plt

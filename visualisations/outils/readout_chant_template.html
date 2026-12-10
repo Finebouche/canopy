@@ -385,14 +385,18 @@ const percent = (a, b, d = 0) => fr(100 * a / b, d) + ' %';
   const frozenRows = (key, max, value, mark) => Z.groups.map(g => `<span>${g.kind} (${g.n})</span><div class="track"><div style="width:${100 * Math.min(g[key], max) / max}%;background:${groupShade[g.kind]}"></div>` +
     (mark === undefined ? '' : `<i style="left:${100 * mark / max}%"></i>`) + `</div><span class="v">${value(g[key])}</span>`).join('');
   document.getElementById('frozen-text').innerHTML = `Une hypothèse explique les erreurs répétées et propagées : après une erreur, le réservoir resterait dans un état qui impose sa sortie au readout, et il n'en sortirait pas en entendant la phrase suivante. ` +
-    `Trois tests portent sur les phrases entendues avant les points de prédiction des chants de test.`;
+    `Quatre tests portent sur les phrases entendues avant les points de prédiction des chants de test.`;
   document.getElementById('frozen-decided').innerHTML = frozenRows('decided', 100, v => fr(v, 0) + ' %');
   const repeatedGroup = Z.groups.find(g => g.kind === 'erreur répétée'), errorGroup = Z.groups.find(g => g.kind === 'erreur après juste');
-  document.getElementById('frozen-decided-text').innerHTML = `Les ${Z.after_error.n} erreurs qui suivent une erreur se décident à ${fr(Z.after_error.decided, 0)} % de la phrase, comme celles qui suivent une prédiction juste (${fr(errorGroup.decided, 0)} %, test de Mann-Whitney, ${pv(Z.decided_p)}). ` +
+  document.getElementById('frozen-decided-text').innerHTML = `Les ${Z.after_error.n} erreurs qui suivent une erreur se décident à ${fr(Z.after_error.decided, 0)} % de la phrase, ` +
+    // (earlier or later than the errors after a right prediction: "like them" only within 5 points, the gap said not significant from p = 0.05)
+    `${Math.abs(Z.after_error.decided - errorGroup.decided) < 5 ? 'comme' : (Z.decided_p < 0.05 ? '' : 'un peu ') + (Z.after_error.decided < errorGroup.decided ? 'plus tôt que' : 'plus tard que')} celles qui suivent une prédiction juste ` +
+    `(${fr(errorGroup.decided, 0)} %, test de Mann-Whitney, ${pv(Z.decided_p)}${Math.abs(Z.after_error.decided - errorGroup.decided) >= 5 && Z.decided_p >= 0.05 ? ', écart non significatif' : ''}). ` +
     `Les erreurs répétées partent de la phrase prédite juste avant dans ${repeatedGroup.first_is_final} % des cas, mais la quittent pendant la phrase et n'y reviennent qu'à ${fr(repeatedGroup.decided, 0)} %. <b>L'état n'impose pas sa sortie dès le début de la phrase.</b>`;
   document.getElementById('frozen-displacement').innerHTML = frozenRows('displacement', 1.6, v => fr(v, 2), 1);
   document.getElementById('frozen-displacement-text').innerHTML = `Les erreurs qui suivent une erreur déplacent l'état comme les autres (${fr(Z.after_error.displacement, 2)} contre ${fr(errorGroup.displacement, 2)}, ${pv(Z.displacement_p)}). ` +
-    `Les erreurs répétées le déplacent même plus que d'habitude (${fr(repeatedGroup.displacement, 2)}, test de Wilcoxon contre 1, ${pv(Z.repeated_p)}). <b>L'état n'est pas figé après une erreur.</b>`;
+    `Les erreurs répétées le déplacent ${repeatedGroup.displacement >= 1 ? 'même plus que' : Z.repeated_p < 0.05 ? 'moins que' : 'un peu moins que'} d'habitude (${fr(repeatedGroup.displacement, 2)}, test de Wilcoxon contre 1, ${pv(Z.repeated_p)}${repeatedGroup.displacement < 1 && Z.repeated_p >= 0.05 ? ', écart non significatif' : ''}). ` +
+    (repeatedGroup.displacement < 1 && Z.repeated_p < 0.05 ? `<b>L'état bouge moins avant une erreur répétée.</b>` : `<b>L'état n'est pas figé après une erreur.</b>`);
   // test 4: after an error, the duration of the phrase heard against the usual duration of the phrase predicted wrongly before (expected)
   {
     const X = S.expected, P = X.pair, recoveredGroup = X.groups[0], errorsAfter = X.groups.slice(1);
@@ -410,15 +414,23 @@ const percent = (a, b, d = 0) => fr(100 * a / b, d) + ' %';
       }).join('') +
       `<text x="${xa}" y="${height - 10}">← plus courte que la phrase attendue</text><text x="${xb}" y="${height - 10}" text-anchor="end">plus longue →</text>`;
     const ranked = errorsAfter.filter(g => g.rank !== null);
-    document.getElementById('expected-title').textContent = 'Test 4 : la phrase entendue n\'est pas plus courte quand l\'erreur se répète';
+    // (shorter: the medians of the repeated and propagated errors below 0.8 times that of the right predictions after an error;
+    // significant: a p of the groups or of the ranks under 0.05)
+    const repeatedPropagated = errorsAfter.filter(g => g.kind === 'erreur répétée' || g.kind === 'erreur propagée');
+    const shorter = repeatedPropagated.every(g => g.median < 0.8 * recoveredGroup.median);
+    const significant = !(errorsAfter.every(g => g.p === null || g.p >= 0.05) && ranked.every(g => g.rank_p === null || g.rank_p >= 0.05));
+    document.getElementById('expected-title').textContent = shorter ? (significant ? 'Test 4 : la phrase entendue est plus courte quand l\'erreur se répète'
+      : 'Test 4 : la phrase entendue est plus courte quand l\'erreur se répète, sans écart significatif') : 'Test 4 : la phrase entendue n\'est pas plus courte quand l\'erreur se répète';
     document.getElementById('expected-note').textContent = `Après une erreur, la durée de la phrase réellement entendue, divisée par la durée médiane de la phrase prédite à tort au point d'avant, celle que le réservoir attendait. Si la phrase entendue était trop courte pour quitter l'état de la phrase attendue, les erreurs répétées et propagées seraient à gauche du trait ×1, plus que les prédictions redevenues justes. Le p compare chaque groupe d'erreurs à ces prédictions justes (test de Mann-Whitney).`;
-    document.getElementById('expected-text').innerHTML = `Les phrases entendues avant une erreur répétée ou propagée ne sont pas plus courtes, par rapport à la phrase attendue, qu'avant un retour à une prédiction juste (×${fr(recoveredGroup.median, 2)}). ` +
-      `${P.repeated} des ${errorsAfter[0].n} erreurs répétées viennent pourtant d'une seule paire : ${chip(P.heard)} entendue, ${chip(P.expected)} attendue, et ${chip(P.heard)} dure d'habitude ${fr(P.heard_seconds, 2)} s contre ${fr(P.expected_seconds, 2)} s pour ${chip(P.expected)}. ` +
+    document.getElementById('expected-text').innerHTML = (shorter ? `Par rapport à la phrase attendue, les phrases entendues avant une erreur répétée ou propagée sont plus courtes en médiane (${repeatedPropagated.map(g => `×${fr(g.median, 2)}`).join(' et ')}) qu'avant un retour à une prédiction juste (×${fr(recoveredGroup.median, 2)}), ` +
+        (significant ? `et l'écart est significatif. ` : `mais l'écart n'est pas significatif (${repeatedPropagated.map(g => pv(g.p)).join(' et ')}, sur ${repeatedPropagated.map(g => g.n).join(' et ')} points). `)
+      : `Les phrases entendues avant une erreur répétée ou propagée ne sont pas plus courtes, par rapport à la phrase attendue, qu'avant un retour à une prédiction juste (×${fr(recoveredGroup.median, 2)}). `) +
+      `${P.repeated} des ${errorsAfter[0].n} erreurs répétées viennent ${shorter ? '' : 'pourtant '}d'une seule paire : ${chip(P.heard)} entendue, ${chip(P.expected)} attendue, et ${chip(P.heard)} dure d'habitude ${fr(P.heard_seconds, 2)} s contre ${fr(P.expected_seconds, 2)} s pour ${chip(P.expected)}. ` +
       `Mais après cette même paire, le modèle redevient juste ${P.recovered} fois, avec des ${chip(P.heard)} aussi courts. ` +
       `Comparée aux retours à une prédiction juste avec les mêmes deux phrases, la durée de chaque erreur tombe au rang médian ${ranked.map(g => `${fr(g.rank, 2)} (${g.kind.replace('erreur ', '').replace('autre erreur après erreur', 'autres')}, ${g.below} sur ${g.ranked} plus courtes${g.rank_p === null ? '' : `, Wilcoxon contre 0,5, ${pv(g.rank_p)}`})`).join(', ')}, où 0,5 est le milieu. ` +
-      (errorsAfter.every(g => g.p === null || g.p >= 0.05) && ranked.every(g => g.rank_p === null || g.rank_p >= 0.05)
-        ? `<b>Rien n'indique que le réseau manque de temps pour quitter l'état de la phrase attendue.</b>`
-        : `<b>Une partie des erreurs suit une phrase plus courte que d'habitude : le manque de temps reste possible pour elles.</b>`);
+      (significant ? `<b>Une partie des erreurs suit une phrase plus courte que d'habitude : le manque de temps reste possible pour elles.</b>`
+        : shorter ? `<b>Le manque de temps pour quitter l'état de la phrase attendue n'est ni montré ni exclu : il y a trop peu d'erreurs répétées et propagées.</b>`
+        : `<b>Rien n'indique que le réseau manque de temps pour quitter l'état de la phrase attendue.</b>`);
   }
   // the duration of the phrase heard before each error, relative to the usual duration of this phrase: one row per phrase heard
   const D = S.durations, E = D.errors, R = D.right, rows = D.by_class, tested = D.by_class.filter(c => c.q !== undefined);
@@ -485,7 +497,7 @@ const percent = (a, b, d = 0) => fr(100 * a / b, d) + ' %';
   })).join('');
   const rep = tg('erreur répétée'), prop = tg('erreur propagée'), iso = tg('erreur après juste');
   document.getElementById('transplant-detail').innerHTML = `Quand la greffe garde les deux dernières phrases, les erreurs répétées restent les mêmes dans ${fr(rep.transplant2_unchanged ?? 0, 0)} % des cas. ` +
-    `Les erreurs propagées sont un peu plus corrigées que les erreurs isolées (${fr(prop.transplant1_corrected ?? 0, 0)} % et ${fr(prop.transplant2_corrected ?? 0, 0)} %, contre ${fr(iso.transplant1_corrected ?? 0, 0)} % et ${fr(iso.transplant2_corrected ?? 0, 0)} %), mais sur ${prop.n} points seulement. ` +
+    `Les erreurs propagées sont ${(prop.transplant1_corrected ?? 0) > (iso.transplant1_corrected ?? 0) ? 'plus' : 'moins'} corrigées que les erreurs isolées (${fr(prop.transplant1_corrected ?? 0, 0)} % et ${fr(prop.transplant2_corrected ?? 0, 0)} %, contre ${fr(iso.transplant1_corrected ?? 0, 0)} % et ${fr(iso.transplant2_corrected ?? 0, 0)} %), mais sur ${prop.n} points seulement. ` +
     `<b>Les erreurs répétées viennent des deux dernières phrases, pas d'un état hérité de plus loin.</b>`;
   const runErrors = Object.entries(S.runs).reduce((sum, [length, n]) => sum + length * n, 0);
   document.getElementById('runs-side').innerHTML = `${S.runs[1]} des ${runErrors} erreurs (${percent(S.runs[1], runErrors)}) sont isolées. Les ${runErrors - S.runs[1]} autres forment ${S.runs[2] ?? 0} suites de deux erreurs et ${S.runs[3] ?? 0} suites de trois. <b>Les erreurs s'enchaînent rarement.</b>`;

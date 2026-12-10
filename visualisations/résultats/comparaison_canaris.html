@@ -5,24 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Comparaison des canaris</title>
 <style>
-:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9}
-@media (prefers-color-scheme: dark){:root{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a}}
+:root{--bg:#fcfcfb;--card:#ffffff;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#ecebe5;--line:#dcdad2;--gain:#008300}
+@media (prefers-color-scheme: dark){:root{--bg:#151515;--card:#1c1c1b;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2a2a28;--line:#3a3936;--gain:#3fae3f}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
-main{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
-h1{font-size:22px;font-weight:500;margin:0 0 4px}
-h2{font-size:17px;font-weight:500;margin:36px 0 4px}
-p{margin:6px 0;color:var(--ink2)}
-.controls{display:flex;flex-wrap:wrap;gap:8px 24px;margin:14px 0 6px;font-size:13px;color:var(--ink2)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 6px;font-size:13px;color:var(--ink2)}
-.pick{white-space:nowrap;cursor:pointer;border-radius:4px;padding:1px 5px;display:inline-flex;align-items:center;gap:6px;user-select:none}
-.pick.on{background:var(--grid);color:var(--ink)}.pick.off{opacity:.45}
-.mk{width:10px;height:10px;border-radius:50%;display:inline-block}.mk.d{border-radius:1px;transform:rotate(45deg);width:9px;height:9px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 56px}
+h1{font-size:24px;font-weight:500;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:17px;font-weight:500;margin:40px 0 4px}
+p{margin:6px 0;color:var(--ink2);max-width:82ch}
+.controls{display:flex;flex-wrap:wrap;gap:10px 28px;margin:18px 0 4px;font-size:13px;color:var(--ink2);align-items:center}
+.seg{display:inline-flex;margin-left:8px;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--card)}
+.seg .pick{border-radius:0;padding:3px 12px}.seg .pick+.pick{border-left:1px solid var(--line)}
+.seg .pick.on{background:var(--ink);color:var(--bg)}.seg .pick.off{opacity:1;color:var(--ink2)}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:14px 0 10px;font-size:13px;color:var(--ink2);align-items:start}
+.legend .kind{color:var(--muted);font-size:12px;padding-top:3px}
+.legend .row{display:flex;flex-wrap:wrap;gap:6px}
+.pick{white-space:nowrap;cursor:pointer;border-radius:999px;padding:2px 10px;display:inline-flex;align-items:center;gap:6px;user-select:none;transition:opacity .15s}
+.legend .pick{border:1px solid var(--line);background:var(--card)}
+.pick.on{color:var(--ink)}.pick.off{opacity:.4}.legend .pick.off{background:transparent;border-style:dashed}
+.mk{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}.mk.d{border-radius:1px;transform:rotate(45deg);width:9px;height:9px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 14px 6px}
 .box{position:relative;width:100%}
-table.t{border-collapse:collapse;font-size:13px;margin-top:8px;width:100%}
-table.t th,table.t td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--grid)}
+.note{font-size:13px;color:var(--muted);margin-top:6px}
+.note .bar{display:inline-block;width:22px;height:4px;border-radius:2px;background:var(--gain);opacity:.55;vertical-align:middle;margin-right:4px}
+table.t{border-collapse:collapse;font-size:13px;width:100%}
+table.t th,table.t td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--grid)}
+table.t tr:last-child td{border-bottom:none}
 table.t th:first-child,table.t td:first-child{text-align:left}
-table.t th{font-weight:500;color:var(--ink2)}
+table.t th{font-weight:500;color:var(--muted);font-size:12px}
+table.t tbody tr:hover td{background:var(--bg)}
 details{margin-top:18px;font-size:13px;color:var(--ink2)}details ul{columns:2;margin:6px 0}
 </style>
 </head>
@@ -32,22 +43,19 @@ details{margin-top:18px;font-size:13px;color:var(--ink2)}details ul{columns:2;ma
 <p>Prédiction de la phrase suivante sur dix canaris : marron1, avec ses calls comme phrases, puis llb3, llb11 et llb16 (Cohen et al. 2022) et les six waterslagers de Markowitz et al. 2013, sans calls. Chaque réservoir random_ei a sa propre HPO (400 essais, validation croisée à 3 plis sur les chants d'entraînement) pour chaque entrée, chaque taille et chaque fuite. Il est ensuite évalué sur les chants de test avec 10 graines. Chaque n-gramme garde la configuration que choisit la même validation croisée parmi 27 : les ordres 1 à 10, 15, 20, 30 et 50, et l'adaptatif limité à 2 à 50 étiquettes.</p>
 
 <div class="controls">
-<span>Taille : <span class="pick size" data-size="500">500</span><span class="pick size" data-size="1000">1000</span></span>
-<span>Fuite : <span class="pick leak" data-leak="1">avec</span><span class="pick leak" data-leak="0">sans</span></span>
+<span>Taille<span class="seg"><span class="pick size" data-size="500">500 neurones</span><span class="pick size" data-size="1000">1000 neurones</span></span></span>
+<span>Fuite<span class="seg"><span class="pick leak" data-leak="1">avec</span><span class="pick leak" data-leak="0">sans</span></span></span>
 </div>
 
 <h2>Exactitude en test de chaque modèle, canari par canari</h2>
 <p>Ronds : réservoirs ; losanges : n-grammes. Cliquer sur un modèle l'affiche ou le cache. Les syllabes lues telles quelles sont cachées au départ, car leur exactitude est bien plus basse. Deux variantes de l'audio ne sont mesurées que sur marron1 avec fuite, chacune avec sa propre HPO. Dans « plancher + gain par bande », les MFCC sont calculés après un plancher fixe par bande et la correction du niveau du chant, jour par jour et bande par bande (page sur le débruitage des canaris). Dans « deltas de l'audio », le réservoir ne reçoit que les deltas et delta-deltas, retardés de 4 et 8 trames pour ne dépendre que du passé, avec un gain d'entrée par groupe.</p>
 <div class="legend" id="legend"></div>
-<div class="box" style="height:560px"><canvas id="dots" role="img" aria-label="Exactitude en test de chaque modèle pour chacun des dix canaris"></canvas></div>
-
-<h2>Ce que l'audio ajoute au meilleur modèle sur les étiquettes</h2>
-<p>Écart entre le réservoir sur l'audio et le meilleur des autres modèles affichés plus haut (réservoirs sur les étiquettes ou les syllabes, n-grammes), à la taille et à la fuite choisies, en points d'exactitude en test.</p>
-<div class="box" style="height:240px;max-width:460px"><canvas id="gaps" role="img" aria-label="Écart de l'audio au meilleur modèle sur les étiquettes, pour chaque canari"></canvas></div>
+<div class="card"><div class="box" style="height:560px"><canvas id="dots" role="img" aria-label="Exactitude en test de chaque modèle pour chacun des dix canaris, avec le gain de l'audio sur le meilleur autre modèle"></canvas></div></div>
+<p class="note"><span class="bar"></span>Ce que l'audio ajoute : la barre verte va du meilleur des autres modèles affichés (étiquettes, syllabes, n-grammes) au réservoir sur l'audio, et son chiffre donne l'écart en points d'exactitude.</p>
 
 <h2>Les données de chaque canari</h2>
 <p>Chants, phrases et syllabes annotés, et nombre de classes à prédire (les types de phrase, les calls de marron1 et la fin du chant). 20 % des chants servent au test. Les syllabes viennent des annotations pour llb3, llb11 et llb16, et de l'audio pour marron1 et les waterslagers (seuil sur la puissance du chant).</p>
-<table class="t" id="info"></table>
+<div class="card" style="padding:6px 8px"><table class="t" id="info"></table></div>
 
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
@@ -61,7 +69,9 @@ const id = s => (s.kind === 'ngram' ? 'ng_' : '') + s.key;
 const shown = new Set(SERIES.map(id).filter(k => k !== 'syllables' && k !== 'ng_syllables'));
 let size = '1000', leak = '1';
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-const ink = dark ? '#c3c2b7' : '#52514e', grid = dark ? '#2c2c2a' : '#e1e0d9';
+const ink = dark ? '#c3c2b7' : '#52514e', grid = dark ? '#2a2a28' : '#ecebe5', card = dark ? '#1c1c1b' : '#ffffff';
+const band = dark ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.022)', gain = dark ? '#3fae3f' : '#008300';
+let gap = [];  // per canary: [audio, best other visible model, its name] or null
 const fmt = v => v.toFixed(1).replace('.', ',');
 
 // value of a series for a canary at the chosen size and leak: [mean, std or validation, note] or null
@@ -73,30 +83,35 @@ function value(s, canary) {
 }
 
 const legend = document.getElementById('legend');
-legend.innerHTML = SERIES.map(s => `<span class="pick serie" data-id="${id(s)}"><span class="mk${s.kind === 'ngram' ? ' d' : ''}" style="background:${COLORS[id(s)]}"></span>${s.kind === 'ngram' ? '' : 'réservoir sur '}${s.label}</span>`).join('');
+const chip = s => `<span class="pick serie" data-id="${id(s)}"><span class="mk${s.kind === 'ngram' ? ' d' : ''}" style="background:${COLORS[id(s)]}"></span>${s.kind === 'ngram' ? s.label.replace('n-gramme des ', '') : s.label}</span>`;
+legend.innerHTML = [['reservoir', 'réservoirs sur'], ['ngram', 'n-grammes des']].map(([kind, name]) =>
+  `<span class="kind">${name}</span><span class="row">${SERIES.filter(s => s.kind === kind).map(chip).join('')}</span>`).join('');
 
 const dots = new Chart(document.getElementById('dots'), {type: 'scatter', data: {datasets: []}, options: {
-  responsive: true, maintainAspectRatio: false, animation: false,
+  responsive: true, maintainAspectRatio: false, animation: false, layout: {padding: {right: 8}},
   plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => {
     const r = c.raw; return `${r.serie} : ${fmt(r.x)} %` + (r.std != null ? ` ± ${fmt(r.std)}` : '') + (r.note ? ` (${r.note})` : '');
   }}}},
   scales: {
     y: {type: 'linear', reverse: true, min: -0.5, max: CANARIES.length - 0.5, afterBuildTicks: a => { a.ticks = CANARIES.map((_, i) => ({value: i})); },
-       ticks: {color: ink, callback: v => CANARIES[v] || ''}, grid: {color: grid}},
-    x: {title: {display: true, text: 'exactitude en test (%)', color: ink}, ticks: {color: ink}, grid: {color: grid}}
-  }}});
-// horizontal bars, one thin line per canary, the value written at the end of each bar
-const gaps = new Chart(document.getElementById('gaps'), {type: 'bar', data: {labels: CANARIES, datasets: [{data: [], backgroundColor: '#008300', borderRadius: 2, barPercentage: 0.7, categoryPercentage: 0.9}]}, options: {
-  indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false, layout: {padding: {right: 34}},
-  plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => c.raw == null ? 'en attente' : `+${fmt(c.raw)} points sur ${gaps.$best[c.dataIndex]}`}}},
-  scales: {x: {beginAtZero: true, title: {display: true, text: 'audio − meilleur autre modèle (points)', color: ink}, ticks: {color: ink}, grid: {color: grid}},
-           y: {ticks: {color: ink, autoSkip: false}, grid: {display: false}}}},
-  plugins: [{id: 'values', afterDatasetsDraw: chart => {
-    const c = chart.ctx; c.save(); c.fillStyle = ink; c.font = '12px sans-serif'; c.textBaseline = 'middle';
-    chart.getDatasetMeta(0).data.forEach((bar, i) => { const v = chart.data.datasets[0].data[i]; if (v != null) c.fillText(fmt(v), bar.x + 5, bar.y); });
+       ticks: {color: ink, font: {size: 13}, padding: 8, callback: v => CANARIES[v] || ''}, grid: {display: false}, border: {display: false}},
+    x: {title: {display: true, text: 'exactitude en test (%)', color: ink}, ticks: {color: ink}, grid: {color: grid}, border: {display: false}}
+  }},
+  plugins: [{id: 'gain', beforeDatasetsDraw: chart => {
+    const c = chart.ctx, x = chart.scales.x, y = chart.scales.y, area = chart.chartArea, h = y.getPixelForValue(1) - y.getPixelForValue(0);
+    c.save();
+    // one faint band every other canary, to follow a row across the plot
+    CANARIES.forEach((_, i) => { if (i % 2 === 0) { c.fillStyle = band; c.fillRect(area.left, y.getPixelForValue(i) - h / 2, area.right - area.left, h); } });
+    // the gain of the audio: a thin green bar from the best other model to the audio
+    c.fillStyle = gain; c.globalAlpha = 0.45;
+    gap.forEach((g, i) => { if (g && g[0] > g[1]) { const a = x.getPixelForValue(g[1]), b = x.getPixelForValue(g[0]); c.beginPath(); c.roundRect(a, y.getPixelForValue(i) - 2, b - a, 4, 2); c.fill(); } });
+    c.restore();
+  }, afterDatasetsDraw: chart => {
+    const c = chart.ctx, x = chart.scales.x, y = chart.scales.y;
+    c.save(); c.fillStyle = gain; c.font = '500 12px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'; c.textBaseline = 'middle';
+    gap.forEach((g, i) => { if (g) c.fillText((g[0] >= g[1] ? '+' : '−') + fmt(Math.abs(g[0] - g[1])), x.getPixelForValue(g[0]) + 11, y.getPixelForValue(i)); });
     c.restore();
   }}]});
-
 function draw() {
   document.querySelectorAll('.pick.size').forEach(e => e.className = 'pick size ' + (e.dataset.size === size ? 'on' : 'off'));
   document.querySelectorAll('.pick.leak').forEach(e => e.className = 'pick leak ' + (e.dataset.leak === leak ? 'on' : 'off'));
@@ -104,7 +119,7 @@ function draw() {
   const visible = SERIES.filter(s => shown.has(id(s)));
   dots.data.datasets = visible.map(s => ({
     label: s.label, pointStyle: s.kind === 'ngram' ? 'rectRot' : 'circle', pointRadius: s.kind === 'ngram' ? 7 : 6, pointHoverRadius: 9,
-    backgroundColor: COLORS[id(s)], borderColor: dark ? '#151515' : '#fcfcfb', borderWidth: 1.5,
+    backgroundColor: COLORS[id(s)], borderColor: card, borderWidth: 1.5,
     data: CANARIES.map((c, i) => { const v = value(s, c); return v && {x: v[0], y: i, std: v[1], note: v[2], serie: (s.kind === 'ngram' ? '' : 'réservoir sur ') + s.label}; }).filter(Boolean)
   }));
   // gap: audio minus the best visible model on the labels or the syllables
@@ -114,14 +129,13 @@ function draw() {
     return top;
   });
   const audio = SERIES.find(s => id(s) === 'audio');
-  gaps.data.datasets[0].data = CANARIES.map((c, i) => { const a = value(audio, c); return a && best[i] ? +(a[0] - best[i][0]).toFixed(2) : null; });
-  gaps.$best = best.map(b => b ? b[1] : '');
+  gap = CANARIES.map((c, i) => { const a = shown.has('audio') && value(audio, c); return a && best[i] ? [a[0], best[i][0], best[i][1]] : null; });
   // the same scale for both sizes and both leaks: the range of the visible models over all of them, to the nearest 5 %
   const all = visible.flatMap(s => CANARIES.flatMap(c => s.kind === 'ngram' ? [(DATA[c].ngrams[s.key] || [])[0]]
     : Object.values(DATA[c].reservoirs[s.key] || {}).map(v => v[0]))).filter(v => v != null);
   dots.options.scales.x.min = all.length ? Math.floor(Math.min(...all) / 5) * 5 : 50;
   dots.options.scales.x.max = all.length ? Math.ceil(Math.max(...all) / 5) * 5 : 90;
-  dots.update(); gaps.update();
+  dots.update();
 }
 document.querySelectorAll('.pick.size').forEach(e => e.onclick = () => { size = e.dataset.size; draw(); });
 document.querySelectorAll('.pick.leak').forEach(e => e.onclick = () => { leak = e.dataset.leak; draw(); });
@@ -129,9 +143,9 @@ document.querySelectorAll('.pick.serie').forEach(e => e.onclick = () => { shown.
 
 const info = document.getElementById('info');
 const n = v => v.toLocaleString('fr-FR');
-info.innerHTML = '<tr><th>canari</th><th>chants</th><th>phrases</th><th>syllabes</th><th>classes</th><th>n-gramme choisi (étiquettes)</th></tr>' +
+info.innerHTML = '<thead><tr><th>canari</th><th>chants</th><th>phrases</th><th>syllabes</th><th>classes</th><th>n-gramme choisi (étiquettes)</th></tr></thead><tbody>' +
   CANARIES.map(c => { const d = DATA[c], i = d.info, g = d.ngrams.phrases;
-    return `<tr><td>${c}</td><td>${i ? n(i.songs) : '–'}</td><td>${i ? n(i.phrases) : '–'}</td><td>${i ? n(i.syllables) : '–'}</td><td>${i ? i.classes : '–'}</td><td>${g ? g[2] : '–'}</td></tr>`; }).join('');
+    return `<tr><td>${c}</td><td>${i ? n(i.songs) : '–'}</td><td>${i ? n(i.phrases) : '–'}</td><td>${i ? n(i.syllables) : '–'}</td><td>${i ? i.classes : '–'}</td><td>${g ? g[2] : '–'}</td></tr>`; }).join('') + '</tbody>';
 draw();
 </script>
 </body>
