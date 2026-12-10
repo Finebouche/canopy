@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les attracteurs du réservoir</title>
+<style>
+:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--card:#f4f3ef;--good:#0ca30c;--bad:#d03b3b}
+@media (prefers-color-scheme: dark){:root{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--card:#1f1f1e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:17px;font-weight:500;margin:40px 0 4px}
+p{margin:6px 0;color:var(--ink2);max-width:980px}
+.note{font-size:13px}
+code{font-size:13px}
+svg{display:block;width:100%;font-size:11px;fill:var(--ink2)}
+.home-link svg{display:inline;width:.92em;height:.92em;font-size:inherit;fill:currentColor}
+svg .tick{stroke:var(--grid);stroke-width:1}
+.withside{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start;margin:10px 0}
+.side{font-size:13px;color:var(--ink2);border-left:2px solid var(--grid);padding-left:14px;margin:0}
+.side b{display:block;margin-top:8px;color:var(--ink);font-weight:500}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.two figure{margin:0}
+.two figcaption{font-size:13px;color:var(--ink2);margin-bottom:4px}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink2);margin:4px 0}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.chip{display:inline-block;min-width:30px;padding:0 6px;border-radius:4px;font-size:12px;text-align:center;line-height:20px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px 0;max-width:980px}
+.tile{background:var(--card);border-radius:8px;padding:10px 14px}
+.tile span{display:block;font-size:12px;color:var(--ink2)}
+.tile b{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
+table.t{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.t th,table.t td{padding:3px 10px;border-bottom:1px solid var(--grid);text-align:center;white-space:nowrap}
+table.t th{font-weight:500;color:var(--ink2)}
+.ok{color:var(--good)}.ko{color:var(--bad)}
+.switch{display:inline-flex;margin:2px 12px 6px 0}
+.switch button{font:inherit;font-size:12px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);padding:3px 9px;cursor:pointer;border-radius:0}
+.switch button:first-child{border-radius:6px 0 0 6px}.switch button:last-child{border-radius:0 6px 6px 0}
+.switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.switch a{font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);padding:4px 14px;text-decoration:none}
+.switch a:first-child{border-radius:6px 0 0 6px}.switch a:last-child{border-radius:0 6px 6px 0}
+.switch a[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.key i.ramp{width:80px;height:9px;margin:0 6px}
+#sankey path.link{transition:opacity .15s}
+@media (max-width:800px){.withside,.two{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body><style id="home-link-style">.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}@media print{.home-link{display:none}}</style>
+<main>
+<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Les attracteurs du réservoir</h1>
+<nav class="switch" id="canary" aria-label="Canari" style="margin:8px 0 4px"></nav>
+<p id="intro"></p>
+
+<h2>Les transitions des chants de test, justes ou fausses pour le readout</h2>
+<p class="note">À gauche la phrase entendue, à droite la phrase suivante, avec une hauteur proportionnelle au nombre de points de prédiction. Un ruban vert compte les prédictions justes d'une transition, un ruban rouge les fausses. Le survol d'une classe isole ses transitions, et celui d'un ruban donne les phrases prédites à tort.</p>
+<div class="withside"><svg id="sankey" role="img" aria-label="Transitions entre la phrase entendue et la phrase suivante, justes ou fausses"></svg><p class="side" id="sankey-text"></p></div>
+
+<h2 id="slow-title"></h2>
+<p class="note"><b>Le concept.</b> L'entrée est figée au MFCC moyen de la phrase, et l'état évolue seul selon x(t+1) = F(x(t)). Sa vitesse est q(x) = ½ |F(x) − x|². Un point fixe est un état où q vaut 0 : l'état s'y arrête et ses voisins y convergent. Un point lent est un minimum où q reste petit sans s'annuler : l'état y ralentit, puis repart. Une phrase jouée en boucle fait suivre un cycle à l'état, que l'on compare au point fixe.</p>
+<div style="max-width:980px"><svg viewBox="0 0 960 236" role="img" aria-label="Schéma : un point fixe, un point lent, et les départs qui convergent vers le point fixe d'une phrase">
+  <defs><marker id="concept-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0.5L7.5,4L0,7.5z" fill="var(--ink2)"/></marker></defs>
+  <g transform="translate(10,0)">
+    <text x="150" y="16" text-anchor="middle" style="fill:var(--ink);font-size:12px;font-weight:500">Point fixe : q = 0</text>
+    <line x1="30" x2="270" y1="180" y2="180" stroke="var(--grid)" stroke-dasharray="4 4"/><text x="272" y="184" style="font-size:10px">0</text>
+    <text x="30" y="46" style="font-size:10px">q(x)</text>
+    <path d="M40,60Q150,300 260,60" fill="none" stroke="var(--ink2)" stroke-width="1.6"/>
+    <line x1="72" y1="92" x2="112" y2="150" stroke="var(--ink2)" stroke-width="1.2" marker-end="url(#concept-arrow)" transform="translate(14,-12)"/>
+    <line x1="228" y1="92" x2="188" y2="150" stroke="var(--ink2)" stroke-width="1.2" marker-end="url(#concept-arrow)" transform="translate(-14,-12)"/>
+    <circle cx="150" cy="180" r="6" fill="#3b6fb6"/>
+    <text x="150" y="204" text-anchor="middle">l'état s'arrête, les voisins y convergent</text>
+  </g>
+  <g transform="translate(330,0)">
+    <text x="150" y="16" text-anchor="middle" style="fill:var(--ink);font-size:12px;font-weight:500">Point lent : q petit, non nul</text>
+    <line x1="30" x2="270" y1="180" y2="180" stroke="var(--grid)" stroke-dasharray="4 4"/><text x="272" y="184" style="font-size:10px">0</text>
+    <text x="30" y="46" style="font-size:10px">q(x)</text>
+    <path d="M40,60Q150,236 260,60" fill="none" stroke="var(--ink2)" stroke-width="1.6"/>
+    <line x1="150" y1="155" x2="150" y2="176" stroke="var(--ink2)" stroke-width="1"/><line x1="145" y1="176" x2="155" y2="176" stroke="var(--ink2)" stroke-width="1"/>
+    <text x="158" y="170" style="font-size:10px">q &gt; 0</text>
+    <circle cx="150" cy="148" r="6" fill="var(--bg)" stroke="#c9932a" stroke-width="2.2"/>
+    <line x1="88" y1="118" x2="128" y2="134" stroke="var(--ink2)" stroke-width="1.2" marker-end="url(#concept-arrow)" transform="translate(0,-18)"/>
+    <line x1="172" y1="134" x2="218" y2="112" stroke="var(--ink2)" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#concept-arrow)" transform="translate(0,-18)"/>
+    <text x="150" y="204" text-anchor="middle">l'état ralentit, puis repart</text>
+  </g>
+  <g transform="translate(650,0)">
+    <text x="150" y="16" text-anchor="middle" style="fill:var(--ink);font-size:12px;font-weight:500">Ce que l'on trouve pour chaque phrase</text>
+    <path d="M36,44Q96,40 108,112" fill="none" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#concept-arrow)"/>
+    <path d="M30,186Q50,140 106,128" fill="none" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#concept-arrow)"/>
+    <path d="M150,34Q146,84 122,112" fill="none" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#concept-arrow)"/>
+    <path d="M170,190Q150,150 124,132" fill="none" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#concept-arrow)"/>
+    <circle cx="36" cy="44" r="3.5" fill="var(--muted)"/><circle cx="30" cy="186" r="3.5" fill="var(--muted)"/><circle cx="150" cy="34" r="3.5" fill="var(--muted)"/><circle cx="170" cy="190" r="3.5" fill="var(--muted)"/>
+    <text x="44" y="36" style="font-size:10px">départs</text>
+    <ellipse cx="222" cy="96" rx="52" ry="30" fill="none" stroke="#c9932a" stroke-width="1.6" stroke-dasharray="5 4" transform="rotate(-18 222 96)"/>
+    <line x1="121" y1="118" x2="258" y2="70" stroke="var(--ink2)" stroke-width="1" stroke-dasharray="2 3"/>
+    <text x="180" y="88" text-anchor="middle" style="font-size:10px" transform="rotate(-19 180 88)">écart</text>
+    <circle cx="114" cy="121" r="6.5" fill="#3b6fb6"/>
+    <path d="M264,61l7,8l-7,8l-7,-8z" fill="#c9932a"/>
+    <text x="100" y="146" text-anchor="middle" style="fill:var(--ink)">point fixe</text>
+    <text x="264" y="52" text-anchor="middle" style="fill:var(--ink)">fin du cycle</text>
+    <text x="232" y="150" text-anchor="middle" style="font-size:10px">cycle de la phrase en boucle</text>
+    <text x="150" y="222" text-anchor="middle">tous les départs arrivent au même point fixe</text>
+  </g>
+</svg></div>
+<p class="note" id="slow-note"></p>
+<div class="withside"><div style="overflow-x:auto"><table class="t" id="slow"></table></div><p class="side" id="slow-text"></p></div>
+
+<h2 id="focus-title"></h2>
+<p class="note" id="focus-note"></p>
+<label class="note" style="margin-right:12px">Phrase <select id="focus-phrase" style="font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:6px;padding:2px 6px"></select></label><span class="switch" id="focus-version"><button type="button" data-view="focus">chants enregistrés</button><button type="button" data-view="focus_denoised">chants débruités</button><button type="button" data-view="focus_day_gain">plancher + gain par bande</button></span>
+<div class="withside"><div><span class="switch" id="focus-colour"><button type="button" data-view="next">couleur : phrase suivante</button><button type="button" data-view="day">jour d'enregistrement</button><button type="button" data-view="readout">décision du readout</button></span><label class="note" id="focus-slice" style="display:none;margin-left:4px">PC3 = <b id="focus-slice-value"></b> <input type="range" id="focus-pc3" style="vertical-align:middle;width:220px"></label><div class="key" id="focus-key"></div><div id="focus-3d" style="height:600px"></div></div><p class="side" id="focus-3d-text"></p></div>
+<div class="two">
+  <figure><figcaption id="focus-sep-caption"></figcaption><div class="key" id="focus-sep-key"></div><svg id="focus-sep" viewBox="0 0 500 300" role="img"></svg></figure>
+  <figure><figcaption id="focus-gap-caption"></figcaption><svg id="focus-gap" viewBox="0 0 500 300" role="img"></svg></figure>
+</div>
+<p class="side" id="focus-text" style="max-width:980px;margin-top:12px"></p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
+<script>
+const D = /*DATA*/;
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const fr = (v, d = 1) => v.toFixed(d).replace('.', ',');
+const pct = (v, d = 1) => fr(100 * v, d) + ' %';
+const name = label => label === 'START' ? 'début' : label === 'END' ? 'fin' : label;
+const shade = label => label === 'START' || label === 'END' ? css('--muted') : (D.colors[label] || '#888888');
+const light = hex => hex.startsWith('#') && [1, 3, 5].reduce((sum, i, k) => sum + [0.2126, 0.7152, 0.0722][k] * (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2, 0) > 0.45;
+const chip = label => `<span class="chip" style="background:${shade(label)};color:${light(shade(label)) ? '#0b0b0b' : '#fff'}">${name(label)}</span>`;
+const byName = (a, b) => a.localeCompare(b, 'fr', {sensitivity: 'base', numeric: true});
+const median = values => { const s = [...values].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+// (the choice of the canary: one page each)
+document.getElementById('canary').innerHTML = D.canaries.length > 1 ? D.canaries.map(([canary, page]) => `<a href="${page}"${canary === D.canary ? ' aria-current="page"' : ''}>${canary}</a>`).join('') : '';
+document.title = `Les attracteurs du réservoir, ${D.canary}`;
+document.getElementById('intro').innerHTML = `Le réservoir <code>${D.model}</code> de ${D.size} neurones avec fuite du canari ${D.canary} (études <code>${D.variant}</code>, graine 0)${D.canary === 'marron1' ? ', celui de la page du readout le long du chant' : ''}. Son état suit x(t+1) = (1 − a) x(t) + a tanh(W x(t) + W<sub>in</sub> u(t) + b), où a est le taux de fuite et u le MFCC de la trame. Un attracteur est un ensemble d'états vers lequel les états convergent, quel que soit leur départ.`;
+
+// ---- the transitions heard -> next, right and wrong (a Sankey diagram, the same order of the classes on both sides)
+{
+  const T = D.transitions, total = T.reduce((sum, t) => sum + t[2] + t[3], 0), errors = T.reduce((sum, t) => sum + t[3], 0);
+  const classes = [...new Set(T.flatMap(t => [t[0], t[1]]))].filter(l => l !== 'START' && l !== 'END').sort(byName);
+  const left = ['START', ...classes].filter(l => T.some(t => t[0] === l)), right = [...classes, 'END'].filter(l => T.some(t => t[1] === l));
+  const H = 860, top = 8, gap = 5, nodeW = 14, x0 = 118, x1 = 1000 - 118 - nodeW;
+  const sum = (side, label) => T.reduce((s, t) => s + (t[side] === label ? t[2] + t[3] : 0), 0);
+  const scale = Math.min(...[left, right].map(nodes => (H - 2 * top - gap * (nodes.length - 1)) / total));
+  const place = nodes => { let y = top; return Object.fromEntries(nodes.map((label, side) => { const h = sum(nodes === left ? 0 : 1, label) * scale, at = [y, h]; y += h + gap; return [label, at]; })); };
+  const L = place(left), R = place(right);
+  // (the ribbons: two per transition, the right predictions first, stacked on each side in the order of the other side)
+  const ribbons = T.flatMap(t => [[t[0], t[1], true, t[2]], [t[0], t[1], false, t[3]]]).filter(r => r[3] > 0);
+  const stack = (nodes, side, other, at) => {
+    const offset = Object.fromEntries(nodes.map(l => [l, at[l][0]]));
+    [...ribbons].sort((a, b) => nodes.indexOf(a[side]) - nodes.indexOf(b[side]) || other.indexOf(a[1 - side]) - other.indexOf(b[1 - side]) || b[2] - a[2])
+      .forEach(r => { r[4 + side] = offset[r[side]]; offset[r[side]] += r[3] * scale; });
+  };
+  stack(left, 0, right, L);
+  stack(right, 1, left, R);
+  const wrongOf = (h, n) => D.wrong.filter(w => w[0] === h && w[1] === n).map(w => `${name(w[2])} (${w[3]})`).join(', ');
+  const xm = (x0 + nodeW + x1) / 2;
+  const links = ribbons.map(([h, n, ok, count, ya, yb]) => {
+    const t = count * scale;
+    return `<path class="link" data-h="${h}" data-n="${n}" d="M${x0 + nodeW},${ya}C${xm},${ya} ${xm},${yb} ${x1},${yb}V${yb + t}C${xm},${yb + t} ${xm},${ya + t} ${x0 + nodeW},${ya + t}Z" fill="${ok ? css('--good') : css('--bad')}" fill-opacity="${ok ? 0.32 : 0.6}"><title>${name(h)} → ${name(n)} : ${count} point${count > 1 ? 's' : ''} ${ok ? 'justes' : 'faux, prédits ' + wrongOf(h, n)}</title></path>`;
+  }).join('');
+  // (the labels, pushed apart so that they do not overlap)
+  const labels = (nodes, at, x, anchor, side) => {
+    let last = -Infinity;
+    return nodes.map(label => {
+      const y = Math.max(at[label][0] + at[label][1] / 2 + 4, last + 11);
+      last = y;
+      return `<text x="${x}" y="${y}" text-anchor="${anchor}" style="fill:var(--ink)">${name(label)} <tspan style="fill:var(--muted)">${sum(side, label)}</tspan></text>`;
+    }).join('');
+  };
+  const nodes = (list, at, x, side) => list.map(label => `<rect class="node" data-side="${side}" data-label="${label}" x="${x}" y="${at[label][0]}" width="${nodeW}" height="${Math.max(at[label][1], 1)}" rx="2" fill="${shade(label)}" style="cursor:pointer"><title>${name(label)} : ${sum(side, label)} points</title></rect>`).join('');
+  const svg = document.getElementById('sankey');
+  svg.setAttribute('viewBox', `0 0 1000 ${H}`);
+  svg.innerHTML = links + nodes(left, L, x0, 0) + nodes(right, R, x1, 1) +
+    labels(left, L, x0 - 6, 'end', 0) + labels(right, R, x1 + nodeW + 6, 'start', 1);
+  svg.querySelectorAll('rect.node').forEach(rect => {
+    rect.addEventListener('mouseenter', () => svg.querySelectorAll('path.link').forEach(p => { p.style.opacity = p.dataset[rect.dataset.side === '0' ? 'h' : 'n'] === rect.dataset.label ? 1 : 0.08; }));
+    rect.addEventListener('mouseleave', () => svg.querySelectorAll('path.link').forEach(p => { p.style.opacity = 1; }));
+  });
+  const worst = [...T].sort((a, b) => b[3] - a[3]), shown = 5, inWorst = worst.slice(0, shown).reduce((s, t) => s + t[3], 0);
+  const errorful = T.filter(t => t[3] > 0).length;
+  document.getElementById('sankey-text').innerHTML = `Le readout prédit juste ${total - errors} des ${total} points de test (${pct((total - errors) / total)}), répartis sur ${T.length} transitions. ` +
+    `Les ${errors} erreurs touchent ${errorful} transitions, surtout ${worst.slice(0, 3).map(t => `${chip(t[0])} → ${chip(t[1])} (${t[3]} sur ${t[2] + t[3]})`).join(', ')}.` +
+    `<b>Les ${shown} transitions les plus fautives font ${pct(inWorst / errors, 0)} des erreurs.</b>`;
+}
+
+// ---- the fixed and slow points of each phrase, against the end of its cycle
+{
+  const S = D.slow, fixed = S.filter(s => s.kind === 'fixed'), sameAsCycle = S.filter(s => s.predicted === s.cycle_predicted).length, cycleUsual = S.filter(s => s.cycle_predicted === s.usual).length;
+  document.getElementById('slow-note').textContent = `Méthode de Sussillo et Barak (2013) : pour chaque classe, les minima de q sont cherchés (L-BFGS, gradient exact) depuis 30 états de fin de cette phrase dans les chants de test et 10 états tirés au hasard. Le tableau compare trois phrases : celle que le readout prédit au point fixe, celle qu'il prédit à la fin du cycle (la dernière trame de la phrase jouée en boucle), et la suite la plus fréquente dans les chants d'entraînement.`;
+  const slowPoints = S.filter(s => s.kind !== 'fixed').length;
+  document.getElementById('slow-title').textContent = slowPoints ? `${fixed.length} phrases sur ${S.length} ont un seul point fixe` : 'Chaque phrase a un seul point fixe, sans point lent';
+  const mark = ok => ok ? '<span class="ok">●</span>' : '<span class="ko">●</span>';
+  document.getElementById('slow').innerHTML = `<tr><th>phrase</th><th>points trouvés</th><th>τ (s)</th><th>prédite au point fixe</th><th>à la fin du cycle</th><th>suite la plus fréquente</th><th>point fixe – fin du cycle</th></tr>` +
+    [...S].sort((a, b) => byName(a.label, b.label)).map(s => `<tr><td>${chip(s.label)}</td><td>${s.kind === 'fixed' ? '1 point fixe' : s.kind}</td><td>${fr(s.time_constant, 3)}</td>` +
+      `<td>${chip(s.predicted)} ${mark(s.predicted === s.cycle_predicted)}</td><td>${chip(s.cycle_predicted)} ${mark(s.cycle_predicted === s.usual)}</td><td>${chip(s.usual)}</td><td>${fr(s.to_cycle, 2)}</td></tr>`).join('');
+  document.getElementById('slow-text').innerHTML = `Tous les départs aboutissent au même point fixe pour ${fixed.length} classes sur ${S.length}, avec une constante de temps de ${[...new Set([Math.min(...S.map(s => s.time_constant)), Math.max(...S.map(s => s.time_constant))].map(v => fr(v, 3)))].join(' à ')} s. ${slowPoints ? `Les ${slowPoints} autres classes ont un point lent ou plusieurs points.` : `Aucun point lent n'apparaît.`} ` +
+    `Le point fixe est à ${fr(median(S.map(s => s.to_cycle)), 2)} fois la distance moyenne entre deux fins de cycle (médiane). Le readout y prédit la même phrase qu'à la fin du cycle pour ${sameAsCycle} classes (point de gauche), et la fin du cycle prédit la suite la plus fréquente pour ${cycleUsual} classes (point de droite).` +
+    `<b>Le spectre moyen ne suffit pas : le motif des syllabes dans le temps place l'état.</b>`;
+}
+
+// ---- one phrase (D.focus, D.focus_denoised for the denoised songs, D.focus_day_gain with the floor and the gain of the day by band): its states against its two next phrases
+let focusVersion = 'focus', focusPhrase = D.focus[D.focus_default] ? D.focus_default : Object.keys(D.focus)[0];
+const renderFocus = () => {
+  if (!D[focusVersion][focusPhrase]) focusVersion = 'focus';
+  document.querySelectorAll('#focus-version button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.view === focusVersion); b.disabled = !D[b.dataset.view][focusPhrase]; b.style.opacity = b.disabled ? 0.4 : 1; b.style.display = Object.keys(D[b.dataset.view]).length ? '' : 'none'; });
+  const F = D[focusVersion][focusPhrase], N = F.phrase, [g1, g2] = F.compared, P = F.pca, version = focusVersion;
+  const occ = F.occurrences.filter(o => F.compared.includes(o.next)), count = g => occ.filter(o => o.next === g).length;
+  const shown = F.compared.filter(g => count(g) >= 5), list = gs => gs.map(g => `${name(g)} (${count(g)})`).join(', ');
+  document.getElementById('focus-title').textContent = `Les états pendant une phrase, selon la phrase qui la suit`;
+  document.getElementById('focus-note').textContent = (version === 'focus_day_gain' ? `MFCC avec le plancher fixe par bande mel, puis le chant, les cases au-dessus du plancher, corrigé du gain de son jour dans chaque bande. Ce gain compare, bande par bande, le niveau des phrases des chants d'entraînement du jour au niveau habituel de leur classe (jusqu'à 10 dB de moins entre 1 et 2 kHz fin mai). Le fond reste au plancher. Le réservoir est le même, optimisé sur les MFCC enregistrés, et son readout est réentraîné. ` : '') + (version === 'focus_denoised' ? `Chants débruités par soustraction spectrale, comme sur la page du débruitage. Le réservoir est le même, optimisé sur les chants enregistrés, et son readout est réentraîné. ` : '') + `Les ${occ.length} occurrences de ${N} suivies de ${list(F.compared)}, dans tous les chants : les suites sous 10 % des occurrences sont écartées. Les états pendant ${N} sont projetés sur leurs trois premières composantes principales.${version === 'focus' ? '' : ` Ces composantes sont tournées ensemble vers celles des chants enregistrés, pour garder l'orientation de la figure : les axes ne sont plus exactement PC1, PC2 et PC3.`} Un trait fin est une occurrence tirée au hasard (jusqu'à ${Math.max(...F.compared.map(g => F.paths.filter(p => p.next === g).length))} par suite), grise pendant les 0,5 s avant ${N}, puis colorée. Un losange marque la fin de ${N}, où le readout prédit. Un trait épais est la moyenne d'une suite sur sa dernière 1,2 s. La figure tourne à la souris.`;
+  // (the colour of the paths: the next phrase, or the day of recording from light (first) to dark (last))
+  const days = F.paths.map(p => p.day), [d0, d1] = [Math.min(...days), Math.max(...days)];
+  const ramp = t => `rgb(${[[212, 11], [227, 58], [246, 117]].map(([a, b]) => Math.round(a + (b - a) * t)).join(',')})`;
+  let colourBy = 'day';
+  const draw3d = () => {
+    document.querySelectorAll('#focus-colour button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.view === colourBy); if (b.dataset.view === 'readout') b.style.display = F.readout ? '' : 'none'; });
+    document.getElementById('focus-slice').style.display = colourBy === 'readout' ? '' : 'none';
+    if (colourBy === 'readout') return drawReadout();
+    const [X, Y, Z] = ['pc1', 'pc2', 'pc3'];
+    const colourOf = p => colourBy === 'next' ? shade(p.next) : ramp((p.day - d0) / Math.max(d1 - d0, 1));
+    const first = F.paths.find(p => p.day === d0).date, last = F.paths.find(p => p.day === d1).date;
+    document.getElementById('focus-key').innerHTML = colourBy === 'next'
+      ? F.compared.map(g => `<span><i style="background:${shade(g)}"></i>${N} → ${name(g)} (${count(g)})</span>`).join('') + `<span><i style="background:${css('--muted')}"></i>avant ${N}</span>`
+      : `<span>${first}<i class="ramp" style="background:linear-gradient(90deg,${ramp(0)},${ramp(1)})"></i>${last}</span><span><i style="background:${css('--muted')}"></i>avant ${N}</span>`;
+    const traces = F.paths.flatMap(p => {
+      const before = p.time.map((t, i) => t <= 0 ? i : -1).filter(i => i >= 0), during = p.time.map((t, i) => t >= 0 ? i : -1).filter(i => i >= 0), last = p.time.length - 1;
+      const line = (idx, colour, width, opacity) => ({type: 'scatter3d', mode: 'lines', x: idx.map(i => p[X][i]), y: idx.map(i => p[Y][i]), z: idx.map(i => p[Z][i]),
+        line: {color: colour, width}, opacity, hoverinfo: 'skip', showlegend: false});
+      return [line(before, css('--muted'), 1.5, 0.25), line(during, colourOf(p), 2, 0.5),
+        {type: 'scatter3d', mode: 'markers', x: [p[X][last]], y: [p[Y][last]], z: [p[Z][last]], marker: {symbol: 'diamond', size: 3, color: colourOf(p)},
+         hovertemplate: `${N} → ${p.next}, ${p.date}<extra></extra>`, showlegend: false}];
+    }).concat(colourBy === 'next' ? F.compared.filter(g => F.means[g]).map(g => ({type: 'scatter3d', mode: 'lines', name: `moyenne ${N} → ${g}`, x: F.means[g][X], y: F.means[g][Y], z: F.means[g][Z],
+      line: {color: shade(g), width: 9}, hovertemplate: `moyenne ${N} → ${g}<extra></extra>`})) : []);
+    const axis = k => ({title: {text: `${version === 'focus' ? 'PC' : 'axe '}${k + 1} (${pct(F.axes[k], 0)})`}, gridcolor: css('--grid'), zerolinecolor: css('--grid'), showspikes: false});
+    if (document.getElementById('focus-3d').layout && !document.getElementById('focus-3d').layout.scene) Plotly.purge('focus-3d');  // (the 2D map of the readout before)
+    const scene = document.getElementById('focus-3d').layout?.scene;
+    Plotly.react('focus-3d', traces, {margin: {l: 0, r: 0, t: 0, b: 0}, paper_bgcolor: 'rgba(0,0,0,0)', font: {color: css('--ink2'), size: 11}, showlegend: false,
+      scene: {xaxis: axis(0), yaxis: axis(1), zaxis: axis(2), camera: scene?.camera ?? {eye: {x: 1.5, y: 1.3, z: 0.9}}}}, {displaylogo: false, responsive: true});
+  };
+  // (the decision of the readout in the plane of the first two components, at the value of the third chosen by the slider,
+  // the other components at the centre of the states: the class of the largest score offset + pc @ coefficients; the end of
+  // each occurrence drawn, coloured by what the readout predicts from its whole state)
+  const ends = F.paths.map(p => ({x: p.pc1[p.pc1.length - 1], y: p.pc2[p.pc2.length - 1], z: p.pc3[p.pc3.length - 1], next: p.next, predicted: p.predicted, date: p.date}));
+  const every = k => F.paths.flatMap(p => p[k].filter((_, i) => p.time[i] >= 0));
+  const range = k => { const v = every(k), lo = Math.min(...v), hi = Math.max(...v), m = 0.08 * (hi - lo); return [lo - m, hi + m]; };
+  const slider = document.getElementById('focus-pc3');
+  if (F.readout) {
+    const [z0, z1] = range('pc3'), middle = [...ends.map(e => e.z)].sort((a, b) => a - b)[Math.floor(ends.length / 2)];
+    Object.assign(slider, {min: z0, max: z1, step: (z1 - z0) / 200, value: middle});
+  }
+  const drawReadout = () => {
+    const R = F.readout, z = +slider.value, [x0, x1] = range('pc1'), [y0, y1] = range('pc2'), n = 140;
+    document.getElementById('focus-slice-value').textContent = fr(z, 2);
+    const xs = Array.from({length: n}, (_, i) => x0 + (x1 - x0) * i / (n - 1)), ys = Array.from({length: n}, (_, j) => y0 + (y1 - y0) * j / (n - 1));
+    const decided = ys.map(y => xs.map(x => { let best = 0, top = -Infinity; R.offset.forEach((o, c) => { const s = o + R.coefficients[c][0] * x + R.coefficients[c][1] * y + R.coefficients[c][2] * z; if (s > top) { top = s; best = c; } }); return best; }));
+    const present = [...new Set(decided.flat())].sort((a, b) => a - b), index = new Map(present.map((c, i) => [c, i])), k = present.length;
+    const colorscale = present.flatMap((c, i) => [[i / k, shade(R.labels[c])], [(i + 1) / k, shade(R.labels[c])]]);
+    const traces = [{type: 'heatmap', x: xs, y: ys, z: decided.map(row => row.map(c => index.get(c) + 0.5)), zmin: 0, zmax: k, colorscale, showscale: false, opacity: 0.45,
+      text: decided.map(row => row.map(c => name(R.labels[c]))), hovertemplate: 'readout : %{text}<extra></extra>'},
+      {type: 'scatter', mode: 'markers', x: ends.map(e => e.x), y: ends.map(e => e.y),
+       marker: {size: 7, color: ends.map(e => shade(e.predicted)), line: {color: ends.map(e => shade(e.next)), width: 2}},
+       text: ends.map(e => `${N} → ${name(e.next)}, ${e.date} ; prédit : ${name(e.predicted)} ; PC3 = ${fr(e.z, 2)}`), hovertemplate: '%{text}<extra></extra>'}];
+    document.getElementById('focus-key').innerHTML = present.map(c => `<span><i style="background:${shade(R.labels[c])}"></i>${name(R.labels[c])}</span>`).join('') +
+      `<span>points : fin de chaque occurrence, remplis par la phrase que prédit le readout, bordés par la vraie suite</span>`;
+    const axis = k => ({title: {text: `${version === 'focus' ? 'PC' : 'axe '}${k + 1} (${pct(F.axes[k], 0)})`}, gridcolor: css('--grid'), zeroline: false});
+    Plotly.newPlot('focus-3d', traces, {margin: {l: 60, r: 10, t: 10, b: 50}, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: css('--ink2'), size: 11},
+      xaxis: axis(0), yaxis: axis(1), showlegend: false}, {displaylogo: false, responsive: true});
+  };
+  slider.oninput = () => { if (colourBy === 'readout') drawReadout(); };
+  document.querySelectorAll('#focus-colour button').forEach(b => { b.onclick = () => { if (colourBy === 'readout' && b.dataset.view !== 'readout') Plotly.purge('focus-3d'); colourBy = b.dataset.view; if (colourBy === 'readout' && !F.readout) colourBy = 'day'; draw3d(); }; });
+  draw3d();
+  const bestPc = [...P].filter(c => c.accuracy_at_end != null).sort((a, b) => b.accuracy_at_end - a.accuracy_at_end)[0];
+  // (the two groups of paths: their next phrases, and the days where the group 2 is the most frequent)
+  const variant2 = occ.filter(o => o.variant === 2), variant1 = occ.filter(o => o.variant === 1), share = (list, g) => list.filter(o => o.next === g).length / list.length;
+  const byDay = Object.entries(occ.reduce((acc, o) => { (acc[o.day] ??= {date: o.date, n: 0, v2: 0}).n++; acc[o.day].v2 += o.variant === 2; return acc; }, {}))
+    .sort((a, b) => a[0] - b[0]).map(([, v]) => v), days2 = byDay.filter(d => d.n >= 5 && d.v2 / d.n > 0.5);
+  const inDays2 = occ.filter(o => days2.some(d => d.date === o.date)), v2InDays2 = inDays2.filter(o => o.variant === 2).length;
+  const byDays = days2.length && v2InDays2 >= 0.8 * variant2.length;
+  const shifted = [...F.compared].sort((a, b) => Math.abs(share(variant2, b) - share(variant1, b)) - Math.abs(share(variant2, a) - share(variant1, a)))[0];
+  document.getElementById('focus-3d-text').innerHTML = `Les trois composantes portent ${pct(P[0].explained + P[1].explained + P[2].explained, 0)} de la variance des états pendant ${N}. ` +
+    `Les k-moyennes séparent les trajectoires en un groupe de ${variant1.length} occurrences et un de ${variant2.length}. ` +
+    (byDays ? `Le second groupe vient surtout des jours ${days2.map(d => d.date).join(', ')} (${v2InDays2} de ses ${variant2.length} occurrences). `
+            : `Le second groupe ne correspond pas à des jours d'enregistrement : ${v2InDays2} de ses ${variant2.length} occurrences viennent des jours où il domine. `) +
+    `${N} y est suivie de ${name(shifted)} à ${pct(share(variant2, shifted), 0)}, contre ${pct(share(variant1, shifted), 0)} dans le premier groupe : c'est la suite dont la part change le plus. ` +
+    (bestPc ? `À la fin de ${N}, la meilleure composante seule (PC${bestPc.component}) sépare ses suites à ${pct(bestPc.accuracy_at_end, 0)} (précision équilibrée sur ${list(shown)}).` : '') +
+    `<b>${byDays ? `Les deux groupes de trajectoires de ${N} séparent surtout des jours d'enregistrement.` : Math.abs(share(variant2, shifted) - share(variant1, shifted)) > 0.3 ? `Les deux groupes de trajectoires de ${N} annoncent des suites différentes.` : `Les deux groupes de trajectoires de ${N} ne séparent ni des jours ni des suites.`}</b>`;
+  // (the separability against the time before the end of the phrase: on the state, and on the MFCC of the last frames;
+  // absent for the phrases computed with the principal components only)
+  const hasSeparability = F.separability.length > 0, sep = F.separability.filter(r => r.alignment === 'end');
+  const three = hasSeparability ? F.baselines.find(b => b.features === 'the three').accuracy : null;
+  document.getElementById('focus-sep').closest('figure').style.display = hasSeparability ? '' : 'none';
+  if (hasSeparability) {
+    const features = [['state', "l'état du réservoir", '#3b6fb6'], ['MFCC', 'le MFCC des 0,09 dernières secondes', '#c9932a']];
+    const startAt = -median(occ.map(o => o.duration)), X0 = 50, X1 = 490, Y0 = 270, Y1 = 10, px = t => X0 + (X1 - X0) * (t + 2) / 2, py = v => Y0 - (Y0 - Y1) * (v - 0.4) / 0.6;
+    document.getElementById('focus-sep-caption').textContent = `précision équilibrée de la suite (${g1} ou ${g2}), selon le temps avant la fin de ${N}`;
+    document.getElementById('focus-sep-key').innerHTML = features.map(([, label, colour]) => `<span><i style="background:${colour}"></i>${label}</span>`).join('') + `<span><i style="background:var(--muted)"></i>phrase d'avant, durée et syllabes</span>`;
+    document.getElementById('focus-sep').innerHTML = [0.5, 0.6, 0.7, 0.8, 0.9, 1].map(v => `<line class="tick" x1="${X0}" x2="${X1}" y1="${py(v)}" y2="${py(v)}"/><text x="${X0 - 6}" y="${py(v) + 4}" text-anchor="end">${pct(v, 0)}</text>`).join('') +
+      [-2, -1.5, -1, -0.5, 0].map(t => `<text x="${px(t)}" y="${Y0 + 16}" text-anchor="middle">${fr(t, 1)} s</text>`).join('') +
+      `<line x1="${px(startAt)}" x2="${px(startAt)}" y1="${Y1}" y2="${Y0}" stroke="var(--ink2)" stroke-dasharray="3 3"/><text x="${px(startAt) + 4}" y="${Y1 + 10}">début médian de ${N}</text>` +
+      `<line x1="${X0}" x2="${X1}" y1="${py(three)}" y2="${py(three)}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="6 4"/>` +
+      features.map(([key, label, colour]) => `<path d="${sep.filter(r => r.features === key).map((r, i) => `${i ? 'L' : 'M'}${px(r.time).toFixed(1)},${py(r.accuracy).toFixed(1)}`).join('')}" fill="none" stroke="${colour}" stroke-width="2"><title>${label}</title></path>`).join('');
+  }
+  // (the silence between the end of the phrase and the start of the next one, by next phrase)
+  const G0 = 70, G1 = 490, lo = -60, hi = 250, gx = ms => G0 + (G1 - G0) * (Math.min(Math.max(ms, lo), hi) - lo) / (hi - lo), gapped = shown.slice(0, 6), spacing = 210 / Math.max(gapped.length, 1), rows = Object.fromEntries(gapped.map((g, i) => [g, 40 + (i + 0.5) * spacing]));
+  document.getElementById('focus-gap-caption').textContent = `silence entre la fin de ${N} et le début de la phrase suivante (annotations)`;
+  let seed = 1;
+  const jitter = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * Math.min(60, 0.7 * spacing);
+  document.getElementById('focus-gap').innerHTML = [-50, 0, 50, 100, 150, 200, 250].map(ms => `<line class="tick" x1="${gx(ms)}" x2="${gx(ms)}" y1="40" y2="250"/><text x="${gx(ms)}" y="268" text-anchor="middle">${ms}${ms === 250 ? '+' : ''} ms</text>`).join('') +
+    gapped.map(g => `<text x="${G0 - 10}" y="${rows[g] + 4}" text-anchor="end" style="fill:var(--ink)">${N} → ${name(g)}</text>` + occ.filter(o => o.next === g && o.gap != null).map(o => `<circle cx="${gx(1000 * o.gap).toFixed(1)}" cy="${(rows[g] + jitter()).toFixed(1)}" r="2.2" fill="${shade(g)}" fill-opacity=".6"/>`).join('') +
+      (occ.some(o => o.next === g && o.gap != null) ? `<line x1="${gx(1000 * median(occ.filter(o => o.next === g && o.gap != null).map(o => o.gap)))}" x2="${gx(1000 * median(occ.filter(o => o.next === g && o.gap != null).map(o => o.gap)))}" y1="${rows[g] - Math.min(36, 0.45 * spacing)}" y2="${rows[g] + Math.min(36, 0.45 * spacing)}" stroke="var(--ink)" stroke-width="2"/>` : '')).join('');
+  const silent = g => occ.filter(o => o.next === g && o.gap != null), noGap = g => silent(g).filter(o => o.gap <= 0.005).length;
+  const gapOf = g => median(silent(g).map(o => o.gap)), [quiet, loud] = g2 ? (gapOf(g1) <= gapOf(g2) ? [g1, g2] : [g2, g1]) : [g1, g1];
+  const gapText = 'Silence médian avant la phrase suivante, et occurrences sans silence : ' +
+    gapped.filter(g => silent(g).length).map(g => `${name(g)} ${fr(1000 * gapOf(g), 0)} ms, ${noGap(g)} sur ${silent(g).length}`).join(' ; ') + '.';
+  if (!hasSeparability) {
+    document.getElementById('focus-text').innerHTML = gapText + ` La séparabilité au fil du temps n'est pas calculée pour ${N}.`;
+    return;
+  }
+  const at = t => { const r = sep.filter(r => r.features === 'state').sort((a, b) => Math.abs(a.time - t) - Math.abs(b.time - t))[0]; return r.accuracy; };
+  const atM = t => { const r = sep.filter(r => r.features === 'MFCC').sort((a, b) => Math.abs(a.time - t) - Math.abs(b.time - t))[0]; return r.accuracy; };
+  const during = at(-Math.min(1, median(occ.map(o => o.duration)) / 2)), soundAtEnd = atM(0) >= 0.9, memory = at(0) - atM(0) > 0.05;
+  document.getElementById('focus-text').innerHTML = `Au milieu de ${N}, l'état sépare ${g1} et ${g2} à ${pct(during, 0)}, contre ${pct(three, 0)} pour la phrase d'avant, la durée et le nombre de syllabes réunis (pointillés). ` +
+    `L'état et le MFCC seul font ${pct(at(-0.13), 0)} et ${pct(atM(-0.13), 0)} à 0,13 s de la fin, puis ${pct(at(0), 0)} et ${pct(atM(0), 0)} à la dernière trame. ` +
+    gapText +
+    `<b>${soundAtEnd ? `La suite de ${N} s'entend dans le son de la fin de la phrase.` : memory ? `L'état sépare mieux les suites de ${N} que le son de la fin : le réservoir y apporte de la mémoire.` : `Ni le son de la fin ni l'état ne séparent nettement les suites de ${N}.`}</b>`;
+};
+const phrases = Object.keys(D.focus).sort(byName);
+document.getElementById('focus-phrase').innerHTML = phrases.map(p => `<option value="${p}"${p === focusPhrase ? ' selected' : ''}>${name(p)} → ${D.focus[p].compared.slice(0, 3).map(name).join(', ')}${D.focus[p].compared.length > 3 ? '…' : ''}</option>`).join('');
+document.getElementById('focus-phrase').onchange = event => { focusPhrase = event.target.value; renderFocus(); };
+document.querySelectorAll('#focus-version button').forEach(b => { b.onclick = () => { if (!b.disabled) { focusVersion = b.dataset.view; renderFocus(); } }; });
+renderFocus();
+</script>
+</body>
+</html>

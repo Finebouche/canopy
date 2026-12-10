@@ -1,0 +1,6 @@
+prediction,points,accuracy
+readout on the real states,2465,0.8531440162271805
+end of the cycle of B,2465,0.7034482758620689
+A then B from the cycle of A,2465,0.7379310344827587
+most frequent after B (order 1),2465,0.752129817444219
+"most frequent after A, B (order 2)",2465,0.7695740365111562

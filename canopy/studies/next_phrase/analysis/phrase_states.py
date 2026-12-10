@@ -1,0 +1,269 @@
+"""
+The states of a reservoir of the next phrase during a phrase type (by default N), compared between its two most
+frequent next phrases (for N: A and S): from when on, and in which units, do the states differ according to the phrase
+that follows?
+
+All the occurrences of the phrase in all the songs, train and test (the classifiers below are cross-validated by song).
+Two alignments: on the end of the phrase (the prediction point, from WINDOW_BEFORE_END s before it: the frames before
+the phrase are those of the phrases before it), and on its start (from BEFORE_START s before it to AFTER_START s after,
+the frames after the end of the phrase left out: they hear the next phrase). At every STEP frames:
+  - separability: the balanced accuracy of a logistic regression of the next phrase (the two most frequent) on the
+    state of the reservoir, against the same on the MFCC averaged over the last MFCC_FRAMES frames (what the sound
+    gives at that moment), and, aligned on the start, on the MFCC averaged since the start of the phrase (what the
+    whole phrase heard so far gives), GroupKFold by song;
+  - trajectories (aligned on the end): the outputs of the readout (trained on the train songs, ridge of the final
+    evaluation) for the two next phrases, and the projection of the state on the axis of a logistic regression of the
+    next phrase on the states at the end of the phrase, mean and standard deviation by next phrase;
+  - units (aligned on the end, by bins of BIN frames): the state of each unit standardized over all the frames of the
+    windows, mean by next phrase.
+And the balanced accuracy of scalar descriptions of the occurrence: its duration (log), its number of syllables, the
+phrase before it, and the three together.
+
+The reservoir is that of the best trial of the study of MODEL and SIZE (CANOPY_WITH_CALLS and CANOPY_LEAKY_RESERVOIRS as
+for the studies), drawn with SEED.
+
+Results, in outputs/next_phrase/analysis/, <prefix of the study><model>_<size>_phrase_<phrase>_: occurrences.csv (one row
+per occurrence: song, split, phrase before, next phrase, duration, syllables, silence before the next phrase,
+prediction of the readout, projection at the end), separability.csv (alignment, time, features, balanced accuracy, occurrences), baselines.csv,
+trajectories.csv (time, next phrase, readout outputs, projection), units.csv (unit, time, next phrase, mean), pca.csv
+(the share of variance of the first ten principal components of the states during the phrase, and the balanced
+accuracy of the next phrase on each one at the end), pca_paths.csv (each occurrence on the first PATH_COMPONENTS, from
+BEFORE_START s before its start to its end) and readout_map.csv (the readout on the space of the first three components,
+the others at the centre of the states: for each class, the score offset + pc1 * pc1_coefficient + ..., columns label,
+offset, pc1, pc2, pc3).
+With --denoised: the songs denoised (canopy.common.load_dataset with denoise=True), the same reservoir (optimized on
+the songs as recorded) and its readout trained on the denoised train songs; the files end in _denoised_<name>.csv.
+With --background-mean: the MFCC of each song minus the mean of its background (load_task_dataset with
+background_mean=True: a gain and a fixed response of the microphone and the room removed), the same reservoir and its
+readout trained on these MFCC; the files end in _background_mean_<name>.csv. With --band-floor: the MFCC with a fixed
+floor of the dB of each mel band (canopy.common.load_dataset with band_floor=True), in the same way (_band_floor_).
+With --day-gain, with --band-floor only: after the floor, the gain of the day of recording in each mel band taken from
+the song (load_dataset with day_gain=True), in the same way (_day_gain_band_floor_).
+phrase: one phrase type, several separated by commas, or "all" (those whose two most frequent next phrases follow them
+MIN_NEXT times at least; several minutes per phrase).
+With --pca-only: only the occurrences and the principal components (occurrences.csv, pca.csv, pca_paths.csv,
+readout_map.csv), a few
+seconds per phrase instead of minutes, for every phrase heard MIN_NEXT times at least and with all its next phrases
+(not only the two most frequent ones).
+Usage: CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 python -m canopy.studies.next_phrase.analysis.phrase_states [phrase] [model] [size] [--denoised] [--background-mean] [--day-gain] [--band-floor] [--pca-only]
+"""
+import sys
+import warnings
+from collections import Counter
+
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import GroupKFold, cross_val_predict
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+from canopy.common import pretrain_phrases
+from canopy.models.reservoirs import build, state_chunks
+from canopy.settings import PREFIXES, outputs_dir, study_name
+from canopy.studies.common import best_trial
+from canopy.studies.next_phrase.syllables.task import COUNTS
+from canopy.studies.next_phrase.task import fit_readout, load_task_dataset, point_states
+
+PHRASE, MODEL, SIZE = "N", "random_ei", 500
+SEED = 0
+WINDOW_BEFORE_END, BEFORE_START, AFTER_START = 2.0, 0.5, 1.5  # (s)
+STEP, BIN, MFCC_FRAMES = 2, 4, 8  # (frames)
+PATH_COMPONENTS = 6  # (the principal components of each occurrence in pca_paths.csv)
+FOLDS = 5
+MIN_NEXT = 20  # (occurrences of each of the two next phrases compared, at least, for a phrase to be studied)
+BATCH_OCCURRENCES = 3000  # (occurrences compared whose windows are kept in memory together: the phrases run by batches)
+
+if __name__ == "__main__":
+    denoise, pca_only, background_mean = "--denoised" in sys.argv, "--pca-only" in sys.argv, "--background-mean" in sys.argv
+    band_floor, day_gain = "--band-floor" in sys.argv, "--day-gain" in sys.argv
+    arguments = [a for a in sys.argv[1:] if not a.startswith("--")]
+    requested = arguments[0] if len(arguments) > 0 else PHRASE
+    model = arguments[1] if len(arguments) > 1 else MODEL
+    size = int(arguments[2]) if len(arguments) > 2 else SIZE
+    songs, train_songs, test_songs, frame, classes = load_task_dataset(denoise=denoise, background_mean=background_mean, band_floor=band_floor, day_gain=day_gain)
+    prefix = PREFIXES["next_phrase"]
+    trial = best_trial("next_phrase", study_name("next_phrase", model, size))
+    np.random.seed(SEED)
+    reservoirs = build(model, trial.params, size, pretrain_phrases(songs, train_songs, frame))
+    evaluated = pd.read_csv(outputs_dir("next_phrase", "performances") / f"{prefix}hpo.csv").query(
+        "condition == @model and network_size == @size")
+    readout = fit_readout(point_states(reservoirs, songs, train_songs), songs, train_songs, classes,
+                          float(evaluated.ridge.iloc[0]))
+    Wout, bout = np.asarray(readout.Wout), np.ravel(np.asarray(readout.bias))
+    counts = pd.read_csv(COUNTS).set_index(["wave", "phrase"])["n_syllables"]
+
+    # the phrases studied: those whose two most frequent next phrases follow them MIN_NEXT times at least in all the
+    # songs (point k: the phrase k - 1 ends there, starts[k] its first frame)
+    waves = train_songs + test_songs
+    successors = {}
+    for w in waves:
+        for k in range(1, len(songs[w]["points"])):
+            if 0 <= songs[w]["starts"][k] <= songs[w]["points"][k]:
+                successors.setdefault(str(songs[w]["next"][k - 1]), Counter())[str(songs[w]["next"][k])] += 1
+    compared_of = {phrase: [g for g, _ in counter.most_common(2)] for phrase, counter in successors.items()
+                   if len(counter) > 1 and counter.most_common(2)[1][1] >= MIN_NEXT}
+    if pca_only:  # (all the phrases heard MIN_NEXT times at least, with all their next phrases, the most frequent first)
+        compared_of = {phrase: [g for g, _ in counter.most_common()] for phrase, counter in successors.items()
+                       if sum(counter.values()) >= MIN_NEXT}
+    phrases = sorted(compared_of) if requested == "all" else requested.split(",")
+    print(f"{len(phrases)} phrases: " + ", ".join(f"{p} ({', '.join(compared_of[p])})" for p in phrases), flush=True)
+    # (batches of phrases with BATCH_OCCURRENCES occurrences compared at most: the reservoir runs again for each batch)
+    batches = [[]]
+    for phrase in phrases:
+        if batches[-1] and sum(successors[p][g] for p in batches[-1] + [phrase] for g in compared_of[p]) > BATCH_OCCURRENCES:
+            batches.append([])
+        batches[-1].append(phrase)
+
+    window, before, after = (int(round(s / frame)) for s in (WINDOW_BEFORE_END, BEFORE_START, AFTER_START))
+    for batch in batches:
+        # the occurrences of the phrases of the batch and the states of the windows of those followed by one of the two
+        # next phrases compared, from the first frame needed by the two alignments to the end of the phrase
+        rows_of, windows_of = {phrase: [] for phrase in batch}, {phrase: [] for phrase in batch}
+        for part, part_states in state_chunks(reservoirs, songs, waves):
+            for x, w in zip(part_states, part):
+                s = songs[w]
+                for k in range(1, len(s["points"])):
+                    phrase, start, end = str(s["next"][k - 1]), int(s["starts"][k]), int(s["points"][k])
+                    if phrase not in rows_of or not 0 <= start <= end:
+                        continue
+                    first = max(0, min(start - before, end - window + 1))
+                    followed = str(s["next"][k]) in compared_of[phrase]
+                    windows_of[phrase].append((np.asarray(x[first:end + 1], dtype=np.float32), w, first, start, end) if followed else None)
+                    rows_of[phrase].append(dict(wave=w, k=k, test=w in test_songs, before=(["START", *map(str, s["next"])])[k - 1],
+                                                next=str(s["next"][k]), duration=(end - start + 1) * frame, syllables=counts.get((w, k - 1), np.nan),
+                                                # (s, from the end of the phrase to the start of the next one in the annotations)
+                                                gap=s["next_phrases"][k][0] - s["next_phrases"][k - 1][1] if k < len(s["next_phrases"]) else np.nan,
+                                                predicted=str(classes[(x[end] @ Wout + bout).argmax()])))
+        for phrase in batch:
+            rows, windows = rows_of[phrase], windows_of[phrase]
+            occurrences = pd.DataFrame(rows)
+            groups = compared_of[phrase]
+            print(f"{phrase}: {len(occurrences)} occurrences, next phrases {occurrences.next.value_counts().to_dict()}; compared: {groups}")
+            kept = occurrences.next.isin(groups).to_numpy()
+            labels, songs_of = occurrences.next.to_numpy()[kept], occurrences.wave.to_numpy()[kept]
+            chosen = [windows[i] for i in np.nonzero(kept)[0]]
+            classifier = lambda: make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=2000, class_weight="balanced"))
+            balanced = lambda truth, guess: float(np.mean([np.mean(guess[truth == g] == g) for g in groups if (truth == g).any()]))
+
+            # (at frame offset j of each window, aligned on the end (j <= 0) or on the start: the state, the MFCC averaged over
+            # the last MFCC_FRAMES frames, or the MFCC averaged since the start of the phrase; None outside the window)
+            def aligned(j, on_end, features="state"):
+                result = []
+                for x, w, first, start, end in chosen:
+                    f = end + j if on_end else start + j
+                    if f < first or f > end or (features == "MFCC since start" and f < start):
+                        result.append(None)
+                    elif features == "state":
+                        result.append(x[f - first])
+                    else:
+                        mfcc = songs[w]["mfcc"]
+                        result.append(mfcc[start if features == "MFCC since start" else max(0, f - MFCC_FRAMES + 1):f + 1].mean(axis=0))
+                return result
+
+            # (the axis of the two next phrases at the end of the phrase: a logistic regression on the states there; not
+            # with more than two next phrases, --pca-only)
+            ends = np.vstack(aligned(0, True))
+            if len(groups) == 2:
+                axis_model = classifier().fit(ends, labels)
+                scaler, logistic = axis_model.named_steps["standardscaler"], axis_model.named_steps["logisticregression"]
+                project = lambda X: (scaler.transform(X) @ logistic.coef_[0] + logistic.intercept_[0])  # (positive: groups sorted, the second)
+                occurrences.loc[kept, "projection_end"] = project(ends)
+
+            if not pca_only:
+                # ---- separability against time
+                rows = []
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    for alignment, offsets in [("end", range(-window + 1, 1, STEP)), ("start", range(-before, after + 1, STEP))]:
+                        for j in offsets:
+                            for features in ["state", "MFCC"] + (["MFCC since start"] if alignment == "start" and j >= 0 else []):
+                                values = aligned(j, alignment == "end", features)
+                                valid = np.array([v is not None for v in values])
+                                if valid.sum() < 20 or len(set(labels[valid])) < 2 or min((labels[valid] == g).sum() for g in groups) < FOLDS:
+                                    continue
+                                X = np.vstack([v for v in values if v is not None])
+                                guess = cross_val_predict(classifier(), X, labels[valid], groups=songs_of[valid], cv=GroupKFold(FOLDS))
+                                rows.append(dict(alignment=alignment, time=j * frame, features=features, accuracy=balanced(labels[valid], guess),
+                                                 occurrences=int(valid.sum())))
+                separability = pd.DataFrame(rows)
+
+                # ---- scalar descriptions of the occurrence
+                described = occurrences[kept].reset_index(drop=True)
+                rows = []
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    for name, columns in [("duration", ["duration"]), ("syllables", ["syllables"]), ("phrase before", ["before"]),
+                                          ("the three", ["duration", "syllables", "before"])]:
+                        numeric = [c for c in columns if c != "before"]
+                        X = np.hstack([np.log(described[numeric].fillna(described[numeric].median()).to_numpy())] +
+                                      ([OneHotEncoder(handle_unknown="ignore").fit_transform(described[["before"]]).toarray()] if "before" in columns else []))
+                        guess = cross_val_predict(classifier(), X, labels, groups=songs_of, cv=GroupKFold(FOLDS))
+                        rows.append(dict(features=name, accuracy=balanced(labels, guess)))
+                baselines = pd.DataFrame(rows)
+
+                # ---- trajectories aligned on the end: readout outputs and projection on the axis of the next phrase
+                rows = []
+                for j in range(-window + 1, 1, STEP):
+                    values = aligned(j, True)
+                    for g in groups:
+                        X = np.vstack([v for v, label in zip(values, labels) if v is not None and label == g] or [np.full(ends.shape[1], np.nan)])
+                        outputs = X @ Wout + bout
+                        p = project(X) if np.isfinite(X).all() else np.full(len(X), np.nan)
+                        rows.append(dict(time=j * frame, next=g, n=len(X), **{f"readout_{c}": float(outputs[:, list(classes).index(c)].mean()) for c in groups},
+                                         projection=float(np.mean(p)), projection_sd=float(np.std(p))))
+                trajectories = pd.DataFrame(rows)
+
+                # ---- the units aligned on the end, standardized over all the frames of the windows, by bins of BIN frames
+                every = np.vstack([x for x, *_ in chosen])
+                mean, deviation = every.mean(axis=0), every.std(axis=0) + 1e-12
+                rows = []
+                for j in range(-window + 1, 1, BIN):
+                    values = [aligned(i, True) for i in range(j, min(j + BIN, 1))]
+                    for g in groups:
+                        X = [v for frame_values in values for v, label in zip(frame_values, labels) if v is not None and label == g]
+                        if X:
+                            z = (np.mean(X, axis=0) - mean) / deviation
+                            rows += [dict(unit=u, time=(j + (min(j + BIN, 1) - j - 1) / 2) * frame, next=g, mean=round(float(v), 4)) for u, v in enumerate(z)]
+                units = pd.DataFrame(rows)
+
+            # ---- the principal components of the states during the phrase (all the frames from its start to its end, the two
+            # next phrases compared), and each occurrence from BEFORE_START s before its start to its end on the first PATH_COMPONENTS
+            during = np.vstack([x[start - first:] for x, w, first, start, end in chosen]).astype(np.float64)
+            center = during.mean(axis=0)
+            _, singular, V = np.linalg.svd(during - center, full_matrices=False)
+            explained = singular ** 2 / (singular ** 2).sum()
+            rows = []
+            for i, (x, w, first, start, end) in enumerate(chosen):
+                for f in range(max(first, start - before), end + 1, STEP):
+                    pc = (x[f - first] - center) @ V[:PATH_COMPONENTS].T
+                    rows.append(dict(occurrence=i, wave=w, next=labels[i], time=(f - start) * frame, to_end=(f - end) * frame,
+                                     relative=(f - start) / max(end - start, 1), **{f"pc{k + 1}": pc[k] for k in range(PATH_COMPONENTS)}))
+            pca_paths = pd.DataFrame(rows).round(4)
+            # (the readout on the space of the first three components: the state centre + pc1 V1 + pc2 V2 + pc3 V3, the other
+            # components at the centre, gives to each class the score offset + pc1 a1 + pc2 a2 + pc3 a3)
+            readout_map = pd.DataFrame(dict(label=[str(c) for c in classes], offset=center @ Wout + bout, **{f"pc{k + 1}": V[k] @ Wout for k in range(3)}))
+            pca_explained = pd.DataFrame(dict(component=np.arange(1, 11), explained=explained[:10]))
+            # (the next phrase on each of the first ten components at the end of the phrase: balanced accuracy, cross-validated,
+            # over the next phrases with FOLDS occurrences at least; none with fewer than two such next phrases)
+            ends_pc = (ends - center) @ V[:10].T
+            frequent = pd.Series(labels).map(pd.Series(labels).value_counts()).to_numpy() >= FOLDS
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                pca_explained["accuracy_at_end"] = [balanced(labels[frequent], cross_val_predict(
+                    classifier(), ends_pc[frequent][:, [c]], labels[frequent], groups=songs_of[frequent], cv=GroupKFold(FOLDS)))
+                    if len(set(labels[frequent])) > 1 else np.nan for c in range(10)]
+            print(pca_explained.round(3).to_string(index=False))
+
+            folder = outputs_dir("next_phrase", "analysis")
+            folder.mkdir(parents=True, exist_ok=True)
+            name = f"{prefix}{model}_{size}_phrase_{phrase}{'_denoised' if denoise else ''}{'_background_mean' if background_mean else ''}{'_day_gain' if day_gain else ''}{'_band_floor' if band_floor else ''}_"
+            tables = [(occurrences, "occurrences"), (pca_paths, "pca_paths"), (pca_explained, "pca"), (readout_map, "readout_map")]
+            if not pca_only:
+                tables += [(separability, "separability"), (baselines, "baselines"), (trajectories, "trajectories"), (units, "units")]
+            for table, suffix in tables:
+                table.to_csv(folder / f"{name}{suffix}.csv", index=False)
+            if not pca_only:
+                print(occurrences[kept].groupby("next")[["duration", "syllables"]].describe().round(3).T.to_string())
+                print(baselines.round(3).to_string(index=False))
+                print(separability.pivot_table(index="time", columns=["alignment", "features"], values="accuracy").iloc[::5].round(3).to_string())
