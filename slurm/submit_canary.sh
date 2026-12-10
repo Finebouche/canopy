@@ -15,14 +15,14 @@
 # annotations and its MFCC cache, canopy/datasets/llb3/*.csv and mfcc_no_floor.pkl, must be in the checkout.
 # BEGIN: start of the studies (sbatch --begin, e.g. 20:00, the PlaFRIM charter; default now).
 # Usage: [CANOPY_TASK=syllables|next_phrase] [CANOPY_DATASET=llb3] [CANOPY_SEARCH_INPUT_GAINS=1]
-#        [CANOPY_LEAKY_RESERVOIRS=1] [PURE="..."] [SIZES="..."] [BEGIN=20:00] bash slurm/submit_canary.sh
+#        [CANOPY_LEAKY_RESERVOIRS=1] [PURE="..."] [SIZES="..."] [CONSTRAINT="bora|suroit"] [BEGIN=20:00] bash slurm/submit_canary.sh
 set -euo pipefail
 NB_SEEDS=${NB_SEEDS:-10}
 MAX_RUNNING=${MAX_RUNNING:-12}
 read -r -a SIZES <<< "${SIZES:-250 500 1000}"
 # models (space-separated list, PURE environment variable)
 read -r -a PURE <<< "${PURE:-mean_hag var_hag random_ee random_ee_dense}"
-NODES=(--constraint="zen4|zen3|zonda" --exclude="sirocco[21-25],enbata[01-02]")
+NODES=(--constraint="${CONSTRAINT:-zen4|zen3|zonda}" --exclude="sirocco[21-25],enbata[01-02]")  # (CONSTRAINT: the nodes)
 cd "$(dirname "$0")/.."
 mkdir -p slurm/logs slurm/tasks
 

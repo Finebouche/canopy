@@ -37,7 +37,7 @@ details{margin-top:18px;font-size:13px;color:var(--ink2)}details ul{columns:2;ma
 </div>
 
 <h2>Exactitude en test de chaque modèle, canari par canari</h2>
-<p>Ronds : réservoirs ; losanges : n-grammes. Cliquer sur un modèle l'affiche ou le cache. Les syllabes lues telles quelles sont cachées au départ, car leur exactitude est bien plus basse.</p>
+<p>Ronds : réservoirs ; losanges : n-grammes. Cliquer sur un modèle l'affiche ou le cache. Les syllabes lues telles quelles sont cachées au départ, car leur exactitude est bien plus basse. Deux variantes de l'audio ne sont mesurées que sur marron1 avec fuite, chacune avec sa propre HPO. Dans « plancher + gain par bande », les MFCC sont calculés après un plancher fixe par bande et la correction du niveau du chant, jour par jour et bande par bande (page sur le débruitage des canaris). Dans « deltas de l'audio », le réservoir ne reçoit que les deltas et delta-deltas, retardés de 4 et 8 trames pour ne dépendre que du passé, avec un gain d'entrée par groupe.</p>
 <div class="legend" id="legend"></div>
 <div class="box" style="height:560px"><canvas id="dots" role="img" aria-label="Exactitude en test de chaque modèle pour chacun des dix canaris"></canvas></div>
 
@@ -55,7 +55,7 @@ details{margin-top:18px;font-size:13px;color:var(--ink2)}details ul{columns:2;ma
 const DATA = /*DATA*/;
 const SERIES = /*SERIES*/;
 const CANARIES = Object.keys(DATA);
-const COLORS = {audio:'#008300', syllables_phrases:'#c62f2e', syllables_change:'#f0997b', syllables:'#eb6834', durations:'#a86f00', labels:'#e8b100',
+const COLORS = {audio:'#008300', floor_gain:'#009e9e', deltas:'#7cc576', syllables_phrases:'#c62f2e', syllables_change:'#f0997b', syllables:'#eb6834', durations:'#a86f00', labels:'#e8b100',
   ng_phrases:'#2a78d6', ng_syllables_phrases:'#534ab7', ng_syllables_change:'#9f97e8', ng_syllables:'#26215c'};
 const id = s => (s.kind === 'ngram' ? 'ng_' : '') + s.key;
 const shown = new Set(SERIES.map(id).filter(k => k !== 'syllables' && k !== 'ng_syllables'));
@@ -110,7 +110,7 @@ function draw() {
   // gap: audio minus the best visible model on the labels or the syllables
   const best = CANARIES.map(c => {
     let top = null;
-    visible.filter(s => id(s) !== 'audio').forEach(s => { const v = value(s, c); if (v && (!top || v[0] > top[0])) top = [v[0], (s.kind === 'ngram' ? '' : 'réservoir sur ') + s.label]; });
+    visible.filter(s => !['audio', 'floor_gain', 'deltas'].includes(id(s))).forEach(s => { const v = value(s, c); if (v && (!top || v[0] > top[0])) top = [v[0], (s.kind === 'ngram' ? '' : 'réservoir sur ') + s.label]; });
     return top;
   });
   const audio = SERIES.find(s => id(s) === 'audio');

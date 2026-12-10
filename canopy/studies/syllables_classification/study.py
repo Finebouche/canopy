@@ -21,9 +21,9 @@ processes
 import sys
 
 import numpy as np
-from sklearn.model_selection import KFold
 
 from canopy.common import RIDGES, pretrain_phrases
+from canopy.datasets.songs import cv_folds
 from canopy.studies.common import longest_phrase, reservoir_params, run_study
 from canopy.models.reservoirs import build, normal_equations, ridge_readout
 from canopy.settings import CV_SEED, FOLD_SEED, INPUT_GAINS, LEAK, N_FOLDS
@@ -38,7 +38,7 @@ def choose_ridge(model, params, size, songs, train_songs, frame, classes):
     """Ridge coefficient of the best out-of-fold frame accuracy, in a 3-fold cross-validation by song."""
     correct = np.zeros(len(RIDGES))
     total = 0
-    for k, (fit_index, val_index) in enumerate(KFold(N_FOLDS, shuffle=True, random_state=FOLD_SEED).split(train_songs)):
+    for k, (fit_index, val_index) in enumerate(cv_folds(train_songs, N_FOLDS, FOLD_SEED)):
         np.random.seed(CV_SEED + k)
         fit = [train_songs[i] for i in fit_index]
         reservoirs = build(model, params, size, pretrain_phrases(songs, fit, frame))

@@ -27,11 +27,11 @@ os.environ.setdefault("CANOPY_LEAKY_RESERVOIRS", "1")
 import jax.numpy as jnp  # noqa: E402
 import numpy as np  # noqa: E402
 from sklearn.linear_model import LogisticRegression  # noqa: E402
-from sklearn.model_selection import KFold  # noqa: E402
 from hag.performances.batched_reservoir import PARAMETERS, _run  # noqa: E402
 from hag.performances.esn_model_evaluation import to_jax_node  # noqa: E402
 
 from canopy.common import pretrain_phrases  # noqa: E402
+from canopy.datasets.songs import cv_folds  # noqa: E402
 from canopy.studies.common import conditions  # noqa: E402
 from canopy.models.reservoirs import build  # noqa: E402
 from canopy.settings import FOLD_SEED, N_FOLDS, PREFIXES  # noqa: E402
@@ -109,7 +109,7 @@ class Predictor:
         the other folds."""
         outputs, ends = [], []
         waves = self.train_songs
-        for fit_index, val_index in KFold(N_FOLDS, shuffle=True, random_state=FOLD_SEED).split(waves):
+        for fit_index, val_index in cv_folds(waves, N_FOLDS, FOLD_SEED):
             fit, val = [waves[i] for i in fit_index], [waves[i] for i in val_index]
             readout = fit_readout({w: states[w] for w in fit}, self.songs, fit, self.classes, self.ridge)
             outputs.append(np.asarray(readout.run(np.vstack([states[w] for w in val])))[:, self.end])

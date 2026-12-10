@@ -75,18 +75,27 @@ def stop_after_failures(max_failures=10):
     return callback
 
 
-def reservoir_params(trial, model, max_length, leak=False, input_gains=False, input_scaling_max=0.2):
+DELTA_SCALING = (0.005, 5.0)  # (range of the input gain of the deltas and of the delta-deltas, reservoir_params with deltas_only)
+
+
+def reservoir_params(trial, model, max_length, leak=False, input_gains=False, input_scaling_max=0.2, deltas_only=False):
     """
     Parameters of each part of the model (prefix "<part>:" in a hybrid), the ranges of hag.hpo.hpo_esn. With
     input_gains, a gain for each group of input features: the MFCC (input_scaling) and, relative to them, their deltas
     (delta_gain) and delta-deltas (delta2_gain), as canapy (input scaling per group of its ESN). With leak, the leak
     rate of each reservoir (1 otherwise; canapy: 0.1), used by the HAG learning too. max_length: the number of frames of
     the longest phrase of the train songs (bounds of the increments of HAG). input_scaling_max: the largest input
-    scaling of the search (0.2 for the MFCC, in (0, 1)).
+    scaling of the search (0.2 for the MFCC, in (0, 1)). deltas_only: the inputs are the deltas and the delta-deltas of
+    the MFCC, without the MFCC; each group has its own input gain, delta_scaling and delta2_scaling, in place of
+    input_scaling (canopy.models.reservoirs.build), searched over DELTA_SCALING on a log scale.
     """
     params = {}
     for part, p in parts(model):
-        params[p + "input_scaling"] = trial.suggest_float(p + "input_scaling", 0.01, input_scaling_max, step=0.005)
+        if deltas_only:
+            params[p + "delta_scaling"] = trial.suggest_float(p + "delta_scaling", *DELTA_SCALING, log=True)
+            params[p + "delta2_scaling"] = trial.suggest_float(p + "delta2_scaling", *DELTA_SCALING, log=True)
+        else:
+            params[p + "input_scaling"] = trial.suggest_float(p + "input_scaling", 0.01, input_scaling_max, step=0.005)
         if input_gains:
             params[p + "delta_gain"] = trial.suggest_float(p + "delta_gain", 0.01, 100, log=True)
             params[p + "delta2_gain"] = trial.suggest_float(p + "delta2_gain", 0.01, 100, log=True)

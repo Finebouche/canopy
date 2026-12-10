@@ -30,16 +30,19 @@ from sklearn.metrics import f1_score
 from canopy.common import load_dataset, pretrain_phrases
 from canopy.datasets.songs import SONGS_SAMPLING_RATE, annotations_of_songs, canary_mfcc_config, song_phrases
 from canopy.models.reservoirs import CHUNK, build, state_chunks, states
-from canopy.settings import CALLS, DATASET_NAME, RESET, RIDGE_SOLVER
+from canopy.settings import CALLS, DATASET_NAME, DELTAS_ONLY, FLOOR_BAND_GAIN, RESET, RIDGE_SOLVER
 
 START, END = "START", "END"
 N_STATIC = 13  # MFCC, before their deltas and delta-deltas in the cached features
+DELTA_WIDTH = 9  # (frames of the window of librosa.feature.delta, its default, in canopy.datasets.songs.songs_mfcc)
 DELAY = canary_mfcc_config(SONGS_SAMPLING_RATE)["win_length"] / 2 / SONGS_SAMPLING_RATE
+BACKGROUND_MARGIN, MIN_BACKGROUND = 2, 50  # (frames: load_task_dataset with background_mean)
 
 
 def prepare(songs, train_songs, frame):
     """
-    The 13 MFCC only (without the deltas of the cached features) and, for each song, its phrases
+    The 13 MFCC only (without the deltas of the cached features; with DELTAS_ONLY, their 13 deltas and 13 delta-deltas
+    only, without the MFCC, delayed so that they depend on the past only) and, for each song, its phrases
     songs[w]["next_phrases"] (with the calls if CALLS) and the prediction points: songs[w]["points"] (frame of each
     point, -1 for the initial zero state), songs[w]["starts"] (first frame of the phrase ending at each point, -1 for
     the point before the first phrase) and songs[w]["next"] (label of the next phrase, END after the last one).
@@ -47,7 +50,18 @@ def prepare(songs, train_songs, frame):
     """
     annotations = annotations_of_songs() if CALLS else None
     for song in songs.values():
-        song["mfcc"] = np.ascontiguousarray(song["mfcc"][:, :N_STATIC])
+        if DELTAS_ONLY:
+            # (the deltas of librosa.feature.delta are centred on a window of DELTA_WIDTH frames: at a frame they would
+            # see DELTA_WIDTH // 2 frames of the future, twice that for the delta-deltas, the beginning of the next phrase
+            # at a prediction point; each group is delayed by this many frames, so that it depends on the past only, and
+            # its first rows, whose window wraps around the end of the song, are those of its first full window)
+            groups = []
+            for group, lag in ((song["mfcc"][:, N_STATIC:2 * N_STATIC], DELTA_WIDTH // 2), (song["mfcc"][:, 2 * N_STATIC:3 * N_STATIC], 2 * (DELTA_WIDTH // 2))):
+                index = np.clip(np.arange(len(group)) - lag, lag, len(group) - 1)
+                groups.append(group[index])
+            song["mfcc"] = np.ascontiguousarray(np.hstack(groups))
+        else:
+            song["mfcc"] = np.ascontiguousarray(song["mfcc"][:, :N_STATIC])
     for wave, song in songs.items():
         phrases = song_phrases(annotations, wave, ("SIL", "TRASH")) if CALLS else [tuple(p) for p in song["phrases"]]
         song["next_phrases"] = phrases
@@ -60,11 +74,33 @@ def prepare(songs, train_songs, frame):
     return np.array(sorted({label for song in songs.values() for label in song["next"]} - {END}) + [END], dtype=object)
 
 
-def load_task_dataset():
+def load_task_dataset(denoise=False, background_mean=False, band_floor=FLOOR_BAND_GAIN, day_gain=FLOOR_BAND_GAIN):
     """(songs, train songs, test songs, frame, classes) of the canary CANOPY_DATASET (canopy.settings.DATASET_NAME): the
-    MFCC without the floor of the dB (canopy.common.load_dataset with top_db=None) and the prediction points (prepare)."""
-    songs, train_songs, test_songs, frame = load_dataset(top_db=None, dataset=DATASET_NAME)
-    return songs, train_songs, test_songs, frame, prepare(songs, train_songs, frame)
+    MFCC without the floor of the dB (canopy.common.load_dataset with top_db=None; denoise: of the denoised recordings,
+    marron1 only) and the prediction points (prepare). background_mean: the MFCC of each song minus the mean of its
+    background (its frames outside its phrases, calls included, BACKGROUND_MARGIN frames away from them), plus the mean
+    of these means over the train songs: a gain and a fixed response of the microphone and the room removed (a cepstral
+    mean normalization); the songs with fewer than MIN_BACKGROUND frames of background left out. band_floor: the MFCC
+    with a fixed floor of the dB of each mel band (canopy.common.load_dataset with band_floor=True). day_gain (with band_floor):
+    after the floor, the gain of the day of recording in each mel band taken from the song, the cells above the floor
+    (load_dataset with day_gain=True). Both by default with CANOPY_FLOOR_BAND_GAIN=1 (canopy.settings.FLOOR_BAND_GAIN): the
+    studies and the evaluation of the next phrase on these MFCC."""
+    songs, train_songs, test_songs, frame = load_dataset(top_db=None, dataset=DATASET_NAME, denoise=denoise, band_floor=band_floor, day_gain=day_gain)
+    classes = prepare(songs, train_songs, frame)
+    if background_mean:
+        backgrounds = {}
+        for w, song in songs.items():
+            outside = np.ones(len(song["mfcc"]), bool)
+            for start, end, _ in song["next_phrases"]:
+                outside[max(int(np.floor(start / frame)) - BACKGROUND_MARGIN, 0):int(np.ceil(end / frame)) + BACKGROUND_MARGIN + 1] = False
+            if outside.sum() >= MIN_BACKGROUND:
+                backgrounds[w] = song["mfcc"][outside].mean(axis=0)
+        train_songs, test_songs = [w for w in train_songs if w in backgrounds], [w for w in test_songs if w in backgrounds]
+        songs = {w: song for w, song in songs.items() if w in backgrounds}
+        reference = np.mean([backgrounds[w] for w in train_songs], axis=0)
+        for w, song in songs.items():
+            song["mfcc"] = np.ascontiguousarray(song["mfcc"] - backgrounds[w] + reference, dtype=song["mfcc"].dtype)
+    return songs, train_songs, test_songs, frame, classes
 
 
 def point_states(reservoirs, songs, waves):

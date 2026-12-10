@@ -9,6 +9,8 @@ tracked).
 Tasks: whole songs (load_songs, the next-phrase prediction and the syllable classification of canary), or one instance
 per phrase whose target is the label of the NEXT phrase in the same song (load_canary_dataset, the Canary task of hag).
 """
+import os
+import re
 import urllib.request
 import warnings
 import zipfile
@@ -18,7 +20,7 @@ import numpy as np
 import pandas as pd
 import soundfile as sf
 from joblib import Parallel, delayed
-from sklearn.model_selection import GroupShuffleSplit
+from sklearn.model_selection import GroupKFold, GroupShuffleSplit, KFold
 from sklearn.preprocessing import LabelEncoder, OneHotEncoder
 
 DATASETS_DIR = Path(__file__).resolve().parent
@@ -38,6 +40,9 @@ ZENODO_URL = "https://zenodo.org/api/records/6521932/files/{}/content"
 AUDIO_ZIP = "M1-2016-sping_audio.zip"  # sic, typo in the Zenodo record
 # Fixed so that the HPO (train split) and the final evaluation (test split) always see the same songs
 CANARY_SPLIT_SEED = 0
+# CANOPY_SPLIT_BY_DAY=1: the train/test split and the folds of the studies by day of recording instead of by song
+# (split_canary_songs, cv_folds; the studies then named "days_...", canopy.settings)
+SPLIT_BY_DAY = os.environ.get("CANOPY_SPLIT_BY_DAY") == "1"
 # labels removed from the phrases of the songs by default (song_phrases): silences, noises, calls
 IGNORED_LABELS = ("SIL", "TRASH", "call")
 SILENCE_GAP = 0.005  # s, phrases further apart than this are separated by a silence (load_songs)
@@ -56,31 +61,38 @@ def canary_mfcc_config(sampling_rate):
                 n_fft=round(2048 * scale), fmin=500, fmax=min(8000, sampling_rate / 2), lifter=40, deltas=True)
 
 
-def songs_mfcc(audios, config, nb_jobs=-1):
+def songs_mfcc(audios, config, nb_jobs=-1, band_gains=None):
     """
     (T, features) MFCC of each audio (1D) with config (canary_mfcc_config: librosa arguments of the mel spectrogram and
     of the MFCC, "deltas" to append the delta and delta-delta features, and "top_db": floor of the dB at top_db below
     the maximum of the whole audio, librosa's default 80, None: no floor, the maximum depending on the whole audio, its
-    future included). (hag.datasets.spectral_decomposition.generate_multivariate_dataset of the canary branch of hag.)
+    future included; "band_floor": (mel bands) fixed floor of the dB of each mel band, the same for all the audios, absent:
+    none). band_gains (with "band_floor"): one (mel bands) gain in dB for each audio, taken from the cells above the floor
+    only, before the floor. (hag.datasets.spectral_decomposition.generate_multivariate_dataset of the canary branch of hag.)
     """
     from librosa import power_to_db
     from librosa.feature import delta, melspectrogram, mfcc
 
-    def song_mfcc(audio):
+    def song_mfcc(audio, band_gain):
         mel = dict(config)
         add_deltas = mel.pop("deltas", False)
-        top_db = mel.pop("top_db", 80.0)
+        top_db, band_floor = mel.pop("top_db", 80.0), mel.pop("band_floor", None)
         mfcc_args = {key: mel.pop(key) for key in ("sr", "n_mfcc", "dct_type", "norm", "lifter") if key in mel}
         with warnings.catch_warnings():
             # audios shorter than n_fft are zero-padded by librosa, which is fine: don't warn for each of them
             warnings.filterwarnings("ignore", message="n_fft=.* is too large for input signal")
             S = power_to_db(melspectrogram(y=audio, sr=mfcc_args.get("sr", 22050), **mel), top_db=top_db)
+        if band_floor is not None:
+            floor = band_floor[:, None].astype(S.dtype)
+            if band_gain is not None:  # (the gain on the cells above the floor only: the background stays at the floor)
+                S = np.where(S > floor, S - np.asarray(band_gain)[:, None], floor).astype(S.dtype)
+            S = np.maximum(S, floor)
         features = mfcc(S=S, **mfcc_args)
         if add_deltas:
             features = np.concatenate([features, delta(features, mode="wrap"), delta(features, order=2, mode="wrap")])
         return features.T
 
-    return Parallel(n_jobs=nb_jobs)(delayed(song_mfcc)(audio) for audio in audios)
+    return Parallel(n_jobs=nb_jobs)(delayed(song_mfcc)(audio, gain) for audio, gain in zip(audios, band_gains or [None] * len(audios)))
 
 
 def download_canary_if_needed():
@@ -164,15 +176,56 @@ def phrase_boundaries(phrases):
     return [(prev[1], nxt[0] - prev[1] > SILENCE_GAP) for prev, nxt in zip(phrases[:-1], phrases[1:])]
 
 
-def split_canary_songs(waves, test_split=0.2, seed=CANARY_SPLIT_SEED):
+# months of the names of the recordings of marron1 (..._May_27_2016_...)
+MONTHS = {name: k for k, name in enumerate(["January", "February", "March", "April", "May", "June", "July", "August",
+                                            "September", "October", "November", "December"], start=1)}
+
+
+def recording_day(wave):
+    """Day of recording of a song, "YYYY-MM-DD", from its name: ..._May_27_2016_... (marron1) or ..._2018_05_10_...
+    (the other canaries: llb3, llb11, llb16, markowitz1 to 6)."""
+    name = Path(str(wave)).name
+    match = re.search(r"_([A-Z][a-z]+)_(\d{1,2})_(\d{4})_", name)
+    if match and match.group(1) in MONTHS:
+        return f"{match.group(3)}-{MONTHS[match.group(1)]:02d}-{int(match.group(2)):02d}"
+    match = re.search(r"_((?:19|20)\d{2})_(\d{2})_(\d{2})(?=_|\.|$)", name)
+    if match:
+        return f"{match.group(1)}-{match.group(2)}-{match.group(3)}"
+    raise ValueError(f"{wave}: no day of recording in its name")
+
+
+def split_canary_songs(waves, test_split=0.2, seed=CANARY_SPLIT_SEED, by_day=None):
     """
-    Train/test split of the canary songs (GroupShuffleSplit by song: test_split of the songs in the test set).
+    Train/test split of the canary songs: by song (GroupShuffleSplit: test_split of the songs in the test set), or, with
+    by_day (default SPLIT_BY_DAY), by day of recording (recording_day): the days, in a random order (seed), go to the
+    test set as long as each one brings it closer to test_split of the songs, the songs of a day all in the same set
+    (canopy.studies.next_phrase.analysis.splits: the reservoirs and their lead over the n-grams are the same with both).
     waves: song of each instance (or the song names). Returns the sorted train and test songs.
     """
-    waves = np.asarray(waves)
-    gss = GroupShuffleSplit(n_splits=1, test_size=test_split, random_state=seed)
-    train_idx, test_idx = next(gss.split(waves, groups=waves))
-    return sorted(set(waves[train_idx])), sorted(set(waves[test_idx]))
+    if not (SPLIT_BY_DAY if by_day is None else by_day):
+        waves = np.asarray(waves)
+        train_index, test_index = next(GroupShuffleSplit(n_splits=1, test_size=test_split, random_state=seed).split(waves, groups=waves))
+        return sorted(set(waves[train_index])), sorted(set(waves[test_index]))
+    songs = sorted(set(np.asarray(waves).tolist()))
+    days = pd.Series({wave: recording_day(wave) for wave in songs})
+    counts = days.value_counts().sort_index()
+    target, test_days, n = test_split * len(songs), [], 0
+    for day in np.random.default_rng(seed).permutation(counts.index.to_numpy()):
+        if n >= target or (test_days and abs(n + counts[day] - target) >= abs(n - target)):
+            break
+        test_days.append(day)
+        n += counts[day]
+    test = set(days[days.isin(test_days)].index)
+    return sorted(set(songs) - test), sorted(test)
+
+
+def cv_folds(train_songs, n_folds, seed):
+    """Folds of the cross-validation of the studies on the train songs: by song (KFold shuffled with seed), or, with
+    SPLIT_BY_DAY, by day of recording (GroupKFold: the songs of a day in the same fold, the folds about as large).
+    Returns [(indices of the fit songs, indices of the validation songs)] into train_songs."""
+    if SPLIT_BY_DAY:
+        return list(GroupKFold(n_folds).split(train_songs, groups=[recording_day(wave) for wave in train_songs]))
+    return list(KFold(n_folds, shuffle=True, random_state=seed).split(train_songs))
 
 
 def load_canary_dataset(test_split=0.2, seed=CANARY_SPLIT_SEED, target_sampling_rate=16000, ignored_labels=("SIL", "TRASH"),

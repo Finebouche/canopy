@@ -27,8 +27,8 @@ Usage: CANOPY_WITH_CALLS=1 python -m canopy.studies.next_phrase.syllables.ngrams
 """
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import KFold
 
+from canopy.datasets.songs import cv_folds
 from canopy.settings import CALLS, DATASET_PREFIX, FOLD_SEED, N_FOLDS, outputs_dir
 from canopy.studies.next_phrase.labels.ngrams import fit, phrase_sequence, predict
 from canopy.studies.next_phrase.syllables.task import START, changed, load_task_dataset
@@ -70,7 +70,7 @@ def accuracy(songs, fit_songs, eval_songs, kind, order, max_order, classes):
 
 if __name__ == "__main__":
     songs, train_songs, test_songs, classes = load_task_dataset()
-    folds = list(KFold(N_FOLDS, shuffle=True, random_state=FOLD_SEED).split(train_songs))
+    folds = list(cv_folds(train_songs, N_FOLDS, FOLD_SEED))
     rows = []
     for kind in INPUTS:
         for order, max_order in CONFIGURATIONS:

@@ -18,9 +18,9 @@ Usage: python -m canopy.studies.phrase_boundaries.study <model> <size>   (CANOPY
 import sys
 
 import numpy as np
-from sklearn.model_selection import KFold
 
 from canopy.common import RIDGES, pretrain_phrases
+from canopy.datasets.songs import cv_folds
 from canopy.studies.common import longest_phrase, reservoir_params, run_study
 from canopy.models.reservoirs import build, normal_equations, readout_outputs, ridge_readout
 from canopy.settings import CV_SEED, FOLD_SEED, N_FOLDS
@@ -32,7 +32,7 @@ from canopy.studies.phrase_boundaries.task import THRESHOLDS, load_task_dataset,
 # the studies, and those of the conditions without study in canopy.studies.phrase_boundaries.evaluation.
 def cross_validate(model, params, size, songs, train_songs, frame):
     """(out-of-fold F1, ridge, threshold) of the model on the train songs, see the docstring of the module."""
-    folds = KFold(n_splits=N_FOLDS, shuffle=True, random_state=FOLD_SEED).split(train_songs)
+    folds = cv_folds(train_songs, N_FOLDS, FOLD_SEED)
     outputs = {}  # (ridge index, wave) -> readout output
     for k, (fit_index, val_index) in enumerate(folds):
         fit = [train_songs[i] for i in fit_index]

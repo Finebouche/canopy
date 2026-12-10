@@ -22,9 +22,9 @@ Usage: python -m canopy.studies.next_phrase.labels.study <model> <size>   (CANOP
 import sys
 
 import numpy as np
-from sklearn.model_selection import KFold
 
 from canopy.common import RIDGES
+from canopy.datasets.songs import cv_folds
 from canopy.models.reservoirs import build
 from canopy.settings import CV_SEED, FOLD_SEED, LEAK, N_FOLDS
 from canopy.studies.common import reservoir_params, run_study
@@ -52,7 +52,7 @@ def choose_ridge(model, params, size, songs, train_songs, classes):
     train songs."""
     correct = np.zeros(len(RIDGES))
     total = 0
-    for k, (fit_index, val_index) in enumerate(KFold(N_FOLDS, shuffle=True, random_state=FOLD_SEED).split(train_songs)):
+    for k, (fit_index, val_index) in enumerate(cv_folds(train_songs, N_FOLDS, FOLD_SEED)):
         np.random.seed(CV_SEED + k)
         fit, val = [train_songs[i] for i in fit_index], [train_songs[i] for i in val_index]
         reservoirs = build(model, params, size, pretrain_songs(songs, fit))
