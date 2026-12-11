@@ -205,7 +205,7 @@ document.getElementById('intro').innerHTML = `Le réservoir <code>${D.model}</co
 
 // ---- one phrase (D.focus, D.focus_denoised for the denoised songs, D.focus_day_gain with the floor and the gain of the day by band): its states against its two next phrases
 // (the version chosen, shown when the phrase has it, and the colour of the 3D figure: kept when the phrase or the version changes)
-let drawn3d = null, drawnReadout = null, showBefore = true, hiddenNext = new Set(), chosenVersion = 'focus_day_gain', focusVersion = chosenVersion, colourBy = 'next', decisionView = '3d', pcaSpace = 'pc', focusPhrase = D.focus[D.focus_default] ? D.focus_default : Object.keys(D.focus)[0];
+let drawn3d = null, drawnReadout = null, showBefore = true, hiddenNext = new Set(), chosenVersion = 'focus_day_gain', focusVersion = chosenVersion, colourBy = 'next', decisionView = '3d', pcaSpace = 'end', focusPhrase = D.focus[D.focus_default] ? D.focus_default : Object.keys(D.focus)[0];
 const renderFocus = () => {
   focusVersion = D[chosenVersion][focusPhrase] ? chosenVersion : 'focus';
   document.querySelectorAll('#focus-version button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.view === focusVersion); b.disabled = !D[b.dataset.view][focusPhrase]; b.style.opacity = b.disabled ? 0.4 : 1; b.style.display = Object.keys(D[b.dataset.view]).length ? '' : 'none'; });
