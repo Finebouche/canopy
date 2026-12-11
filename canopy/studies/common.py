@@ -80,8 +80,14 @@ def longest_phrase(songs, train_songs, frame):
     return max(int(end / frame) + 1 - int(start / frame) for w in train_songs for start, end, _ in songs[w]["phrases"])
 
 
+# (the default sampler of run_study: TPE with TPE_STARTUP_TRIALS random trials first, instead of Optuna's 10, and the
+# parameters modelled together (multivariate) instead of one by one: the studies of next_phrase before 2026-12-11 had
+# Optuna's defaults and narrowed down to one region of the leak rate after about 60 trials)
+TPE_STARTUP_TRIALS = 20
+
+
 def _worker(study, name, make_objective, make_sampler, model, size, worker_index):
-    sampler = make_sampler(worker_index) if make_sampler else TPESampler(constant_liar=True, seed=worker_index)
+    sampler = make_sampler(worker_index) if make_sampler else TPESampler(constant_liar=True, seed=worker_index, n_startup_trials=TPE_STARTUP_TRIALS, multivariate=True)
     optuna_study = optuna.load_study(study_name=name, storage=storage(studies_database(study)), sampler=sampler)
     optuna_study.optimize(make_objective(model, size), gc_after_trial=True, catch=(Exception,),
                           callbacks=[MaxTrialsCallback(N_TRIALS, states=(TrialState.COMPLETE,)), stop_after_failures()])
@@ -90,7 +96,8 @@ def _worker(study, name, make_objective, make_sampler, model, size, worker_index
 def run_study(study, model, size, make_objective, make_sampler=None):
     """Optimizes the Optuna study of the model and size of the study (N_TRIALS complete trials, WORKERS processes),
     resumed where it stopped; make_objective(model, size): the objective of a worker (its data loaded in the worker);
-    make_sampler(worker_index): the Optuna sampler of a worker (default: TPE with the constant liar, seed worker_index).
+    make_sampler(worker_index): the Optuna sampler of a worker (default: TPE with the constant liar, TPE_STARTUP_TRIALS
+    random trials first and the parameters modelled together, seed worker_index).
     In a job (CANOPY_JOB_STUDIES_DIR), it starts from the Optuna study of the database of the dataset if it is there and
     not in the database of the job."""
     if DATASET_NAME != "marron1" and study not in DATASET_STUDIES:

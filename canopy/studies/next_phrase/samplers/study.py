@@ -6,7 +6,8 @@ search and by CMA-ES, each one repeated with several seeds. The objective is det
 are drawn with the seed CV_SEED + k): the studies of a sampler differ by the seeds of the sampler only.
 
 Samplers (CANOPY_SAMPLER; the worker w of the repetition r, CANOPY_SAMPLER_REPEAT, has the seed 1000 r + w):
-  - "tpe": optuna.samplers.TPESampler(constant_liar=True), as canopy.studies.common.run_study (10 random trials first);
+  - "tpe": optuna.samplers.TPESampler(constant_liar=True), Optuna's defaults (10 random trials first, the parameters
+    one by one), as canopy.studies.common.run_study before 2026-12-11;
   - "random": optuna.samplers.RandomSampler;
   - "cmaes": optuna.samplers.CmaEsSampler with its defaults (first trial random, mean at the middle of the ranges,
     standard deviation a sixth of the smallest range, population 4 + floor(3 ln n) for n parameters). CMA-ES samples
