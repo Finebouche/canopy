@@ -32,7 +32,13 @@ BEFORE_START s before its start to its end) and readout_map.csv (the readout on 
 the others at the centre of the states: for each class, the score offset + pc1 * pc1_coefficient + ..., columns label,
 offset, pc1, pc2, pc3). The same on the principal components of all the states of all the songs (every frame, train and
 test): the columns all1, all2, all3 of pca_paths.csv, explained_all of pca.csv, and offset_all, all1, all2, all3 of
-readout_map.csv.
+readout_map.csv. The same on the principal components of the states at the end of the phrase (one per occurrence, where
+the readout predicts): the columns end1, end2, end3 of pca_paths.csv, explained_end of pca.csv, and offset_end, end1,
+end2, end3 of readout_map.csv.
+The frames of the first WARM_UP s of each song are left out of the three principal component analyses (the reservoir starts
+from a null state and reaches its usual states after about 1 s: in llb16, whose songs start without calls, they took
+one of the first three components of most phrases); they are projected all the same, and the column warm_up of
+pca_paths.csv marks them.
 With --denoised: the songs denoised (canopy.common.load_dataset with denoise=True), the same reservoir (optimized on
 the songs as recorded) and its readout trained on the denoised train songs; the files end in _denoised_<name>.csv.
 With --background-mean: the MFCC of each song minus the mean of its background (load_task_dataset with
@@ -71,6 +77,7 @@ PHRASE, MODEL, SIZE = "N", "random_ei", 500
 SEED = 0
 WINDOW_BEFORE_END, BEFORE_START, AFTER_START = 2.0, 0.5, 1.5  # (s)
 STEP, BIN, MFCC_FRAMES = 2, 4, 8  # (frames)
+WARM_UP = 1.0  # (s, the start of each song left out of the principal component analyses)
 PATH_COMPONENTS = 6  # (the principal components of each occurrence in pca_paths.csv)
 FOLDS = 5
 MIN_NEXT = 20  # (occurrences of each of the two next phrases compared, at least, for a phrase to be studied)
@@ -117,7 +124,7 @@ if __name__ == "__main__":
             batches.append([])
         batches[-1].append(phrase)
 
-    window, before, after = (int(round(s / frame)) for s in (WINDOW_BEFORE_END, BEFORE_START, AFTER_START))
+    window, before, after, warm = (int(round(s / frame)) for s in (WINDOW_BEFORE_END, BEFORE_START, AFTER_START, WARM_UP))
     # (the principal components of all the states of all the songs: number, sum and Gram matrix of every frame, gathered
     # while the reservoir runs for the first batch)
     count_all, sum_all, gram_all = 0, 0.0, 0.0
@@ -128,7 +135,7 @@ if __name__ == "__main__":
         for part, part_states in state_chunks(reservoirs, songs, waves):
             for x, w in zip(part_states, part):
                 if b == 0:
-                    x64 = np.asarray(x, dtype=np.float64)
+                    x64 = np.asarray(x[warm:], dtype=np.float64)
                     count_all, sum_all, gram_all = count_all + len(x64), sum_all + x64.sum(axis=0), gram_all + x64.T @ x64
                 s = songs[w]
                 for k in range(1, len(s["points"])):
@@ -240,24 +247,32 @@ if __name__ == "__main__":
                 units = pd.DataFrame(rows)
 
             # ---- the principal components of the states during the phrase (all the frames from its start to its end, the two
-            # next phrases compared), and each occurrence from BEFORE_START s before its start to its end on the first PATH_COMPONENTS
-            during = np.vstack([x[start - first:] for x, w, first, start, end in chosen]).astype(np.float64)
+            # next phrases compared, after the first WARM_UP s of the song), and each occurrence from BEFORE_START s before its start to its end on the first PATH_COMPONENTS
+            during = np.vstack([x[max(start, warm) - first:] for x, w, first, start, end in chosen]).astype(np.float64)
             center = during.mean(axis=0)
             _, singular, V = np.linalg.svd(during - center, full_matrices=False)
             explained = singular ** 2 / (singular ** 2).sum()
+            # (the same on the states at the end of the phrase, one per occurrence)
+            settled_ends = ends[[end >= warm for x, w, first, start, end in chosen]].astype(np.float64)
+            center_end = settled_ends.mean(axis=0)
+            _, singular_end, V_end = np.linalg.svd(settled_ends - center_end, full_matrices=False)
+            explained_end = singular_end ** 2 / (singular_end ** 2).sum()
             rows = []
             for i, (x, w, first, start, end) in enumerate(chosen):
                 for f in range(max(first, start - before), end + 1, STEP):
-                    pc, pc_all = (x[f - first] - center) @ V[:PATH_COMPONENTS].T, (x[f - first] - center_all) @ V_all[:3].T
+                    pc, pc_all, pc_end = ((x[f - first] - center) @ V[:PATH_COMPONENTS].T, (x[f - first] - center_all) @ V_all[:3].T,
+                                          (x[f - first] - center_end) @ V_end[:3].T)
                     rows.append(dict(occurrence=i, wave=w, next=labels[i], time=(f - start) * frame, to_end=(f - end) * frame,
-                                     relative=(f - start) / max(end - start, 1), **{f"pc{k + 1}": pc[k] for k in range(PATH_COMPONENTS)},
-                                     **{f"all{k + 1}": pc_all[k] for k in range(3)}))
+                                     relative=(f - start) / max(end - start, 1), warm_up=f < warm, **{f"pc{k + 1}": pc[k] for k in range(PATH_COMPONENTS)},
+                                     **{f"all{k + 1}": pc_all[k] for k in range(3)}, **{f"end{k + 1}": pc_end[k] for k in range(3)}))
             pca_paths = pd.DataFrame(rows).round(4)
             # (the readout on the space of the first three components: the state centre + pc1 V1 + pc2 V2 + pc3 V3, the other
             # components at the centre, gives to each class the score offset + pc1 a1 + pc2 a2 + pc3 a3)
             readout_map = pd.DataFrame(dict(label=[str(c) for c in classes], offset=center @ Wout + bout, **{f"pc{k + 1}": V[k] @ Wout for k in range(3)},
-                                            offset_all=center_all @ Wout + bout, **{f"all{k + 1}": V_all[k] @ Wout for k in range(3)}))
-            pca_explained = pd.DataFrame(dict(component=np.arange(1, 11), explained=explained[:10], explained_all=explained_all[:10]))
+                                            offset_all=center_all @ Wout + bout, **{f"all{k + 1}": V_all[k] @ Wout for k in range(3)},
+                                            offset_end=center_end @ Wout + bout, **{f"end{k + 1}": V_end[k] @ Wout for k in range(3)}))
+            pca_explained = pd.DataFrame(dict(component=np.arange(1, 11), explained=explained[:10], explained_all=explained_all[:10],
+                                               explained_end=explained_end[:10]))
             # (the next phrase on each of the first ten components at the end of the phrase: balanced accuracy, cross-validated,
             # over the next phrases with FOLDS occurrences at least; none with fewer than two such next phrases)
             ends_pc = (ends - center) @ V[:10].T

@@ -85,12 +85,18 @@ for canary, page in available.items():
             if not (folder / f"{variant}_{MODEL}_{SIZE}_phrase_{phrase}{tag}_occurrences.csv").exists():
                 continue
             occurrences, paths = read(f"phrase_{phrase}{tag}_occurrences"), read(f"phrase_{phrase}{tag}_pca_paths")
+            # (without the frames of the first second of each song, left out of the principal components: the reservoir
+            # starts there from a null state, far from its usual states; listed: the next phrases of the occurrences in the
+            # paths, those numbered by occurrence)
+            listed = paths.next.unique()
+            paths = paths[~paths.warm_up.astype(bool)] if "warm_up" in paths else paths
             # (the same orientation for all the versions: the three components of each other version are rotated together
             # (orthogonal Procrustes, on the frames of the phrase) onto those of the songs as recorded; axes: the share of
             # variance along each axis shown, that of the components for the songs as recorded)
-            # (the same for the components of all the states of all the songs, all1 to all3, when computed: rotations[space])
+            # (the same for the components of all the states of all the songs, all1 to all3, and for those of the states at the
+            # end of the phrase, end1 to end3, when computed: rotations[space])
             explained = read(f"phrase_{phrase}{tag}_pca")
-            spaces = [("pc", "explained")] + ([("all", "explained_all")] if "all1" in paths else [])
+            spaces = [("pc", "explained")] + [(space, f"explained_{space}") for space in ("all", "end") if f"{space}1" in paths]
             rotations, axes = {}, {}
             for space, column in spaces:
                 keys, axes[space] = [f"{space}{k}" for k in (1, 2, 3)], explained[column].to_numpy()[:3]
@@ -117,7 +123,7 @@ for canary, page in available.items():
             occurrences["day"] = (dates - dates.min()).dt.days
             occurrences["date"] = dates.dt.strftime("%d/%m")
             # (the occurrences of the next phrases shown, indexed by their number in the paths)
-            compared_occurrences = occurrences[occurrences.next.isin(counts.index)].reset_index(drop=True)
+            compared_occurrences = occurrences[occurrences.next.isin(listed)].reset_index(drop=True)
             compared_occurrences = compared_occurrences[compared_occurrences.next.isin(compared)]
             # (two groups of paths: two clusters (k-means) of the mean of each occurrence on the first three components
             # during the phrase, the group 1 the larger one)
@@ -127,19 +133,19 @@ for canary, page in available.items():
             # (the readout on the space of the three components, the other components at the centre of the states: the score
             # of each class, offset + pc @ coefficients; with the components of another version rotated by R, pc' = pc R, the
             # coefficients become coefficients R; absent without readout_map.csv)
-            readout, readout_all = None, None
+            readout, readouts = None, {}
             if (folder / f"{variant}_{MODEL}_{SIZE}_phrase_{phrase}{tag}_readout_map.csv").exists():
                 scores = read(f"phrase_{phrase}{tag}_readout_map")
                 readout = dict(labels=scores.label.astype(str).tolist(), offset=scores.offset.round(5).tolist(),
                                coefficients=(scores[["pc1", "pc2", "pc3"]].to_numpy() @ rotations["pc"]).round(5).tolist())
-                if "all" in rotations and "offset_all" in scores:
-                    readout_all = dict(labels=readout["labels"], offset=scores.offset_all.round(5).tolist(),
-                                       coefficients=(scores[["all1", "all2", "all3"]].to_numpy() @ rotations["all"]).round(5).tolist())
-            keys = ["pc1", "pc2", "pc3"] + (["all1", "all2", "all3"] if "all" in rotations else [])
-            data[version][phrase] = dict(readout=readout, readout_all=readout_all,
+                readouts = {f"readout_{space}": dict(labels=readout["labels"], offset=scores[f"offset_{space}"].round(5).tolist(),
+                                                     coefficients=(scores[[f"{space}{k}" for k in (1, 2, 3)]].to_numpy() @ rotations[space]).round(5).tolist())
+                            for space in rotations if space != "pc" and f"offset_{space}" in scores}
+            keys = [f"{space}{k}" for space in rotations for k in (1, 2, 3)]
+            data[version][phrase] = dict(readout=readout, **readouts,
                 phrase=phrase, compared=compared, first_day=str(dates.min().date()), axes=axes["pc"].round(4).tolist(),
-                axes_all=axes["all"].round(4).tolist() if "all" in axes else None,
-                occurrences=records(compared_occurrences[["next", "duration", "syllables", "gap", "before", "day", "date", "variant"]]),
+                **{f"axes_{space}": axes[space].round(4).tolist() for space in axes if space != "pc"},
+                occurrences=records(compared_occurrences[["next", "duration", "syllables", "before", "day", "date", "variant"]]),
                 # (the separability and the references, absent for the phrases run with --pca-only)
                 separability=optional(f"phrase_{phrase}{tag}_separability"), baselines=optional(f"phrase_{phrase}{tag}_baselines"),
                 pca=records(read(f"phrase_{phrase}{tag}_pca")),
