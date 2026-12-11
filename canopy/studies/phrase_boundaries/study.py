@@ -7,7 +7,7 @@ in each fold, the reservoirs are built (HAG learning on phrases of the fold's tr
 canopy.studies.phrase_boundaries.task is trained for every coefficient of RIDGES on the fold's training songs; the ridge
 coefficient and the peak threshold are then chosen on the out-of-fold outputs of all the train songs, stored in the
 trial (user attributes "ridge" and "threshold") for the final evaluation; they are not hyperparameters of the search.
-Search space: canopy.studies.common.reservoir_params, without leak.
+Search space: reservoir_params (below), without leak.
 
 Studies: "<model>_<size>" of the pure models (canopy.models.reservoirs.PURE_MODELS), all in the SQLite database of the
 dataset, outputs/phrase_boundaries/hpo/marron1_db.sqlite3 (canopy.settings.database).
@@ -21,8 +21,8 @@ import numpy as np
 
 from canopy.common import RIDGES, pretrain_phrases
 from canopy.datasets.songs import cv_folds
-from canopy.studies.common import longest_phrase, reservoir_params, run_study
-from canopy.models.reservoirs import build, normal_equations, readout_outputs, ridge_readout
+from canopy.studies.common import longest_phrase, run_study
+from canopy.models.reservoirs import ESN_MODELS, HAG_MODELS, build, normal_equations, parts, readout_outputs, ridge_readout
 from canopy.settings import CV_SEED, FOLD_SEED, N_FOLDS
 from canopy.studies.phrase_boundaries.task import THRESHOLDS, load_task_dataset, scores
 
@@ -56,6 +56,39 @@ def cross_validate(model, params, size, songs, train_songs, frame):
 
 
 # ---- study
+def reservoir_params(trial, model, max_length):
+    """
+    Search space of the reservoirs: the parameters of each part of the model (prefix "<part>:" in a hybrid), the ranges
+    of hag.hpo.hpo_esn. max_length: the number of frames of the longest phrase of the train songs (bounds of the
+    increments of HAG). Without leak rate (leaky reservoirs: 1).
+    """
+    params = {}
+    for part, p in parts(model):
+        params[p + "input_scaling"] = trial.suggest_float(p + "input_scaling", 0.01, 0.2, step=0.005)
+        params[p + "bias_scaling"] = trial.suggest_float(p + "bias_scaling", 0, 0.2, step=0.005)
+        if part in HAG_MODELS:
+            params[p + "weight_increment"] = trial.suggest_float(p + "weight_increment", 0.001, 0.1, step=0.001)
+            params[p + "use_full_instance"] = trial.suggest_categorical(p + "use_full_instance", [True, False])
+            params[p + "min_increment"] = trial.suggest_int(p + "min_increment", 3, max_length)
+            params[p + "max_increment"] = trial.suggest_int(p + "max_increment", params[p + "min_increment"],
+                                                            max_length * 5)
+            if part == "mean_hag":
+                params[p + "target_rate"] = trial.suggest_float(p + "target_rate", 0.5, 1, step=0.01)
+                params[p + "rate_spread"] = trial.suggest_float(p + "rate_spread", 0.01, 0.4, step=0.005)
+            else:
+                params[p + "variance_target"] = trial.suggest_float(p + "variance_target", 0.001, 0.02, step=0.001)
+                params[p + "variance_spread"] = trial.suggest_float(p + "variance_spread", 0.001, 0.05, step=0.002)
+                params[p + "intrinsic_saturation"] = trial.suggest_float(p + "intrinsic_saturation", 0.8, 0.98,
+                                                                         step=0.02)
+                params[p + "intrinsic_coef"] = trial.suggest_float(p + "intrinsic_coef", 0.8, 0.98, step=0.02)
+        elif part in ESN_MODELS:
+            params[p + "connectivity"] = trial.suggest_float(p + "connectivity", 0, 1)
+            params[p + "spectral_radius"] = trial.suggest_float(p + "spectral_radius", 0.4, 1.6, step=0.01)
+        else:
+            raise ValueError(f"Unknown model {part}")
+    return params
+
+
 def make_objective(model, size):
     songs, train_songs, _, frame = load_task_dataset()
     max_length = longest_phrase(songs, train_songs, frame)

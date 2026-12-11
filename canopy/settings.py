@@ -11,6 +11,9 @@ their names, their storage, the cross-validation.
   CANOPY_DELTAS_ONLY=1: the reservoirs of the next phrase hear the deltas and delta-deltas of the MFCC, not the MFCC,
       each group with its own input gain in the search ("next_phrase_..._deltas_"): a constant level of the song, which
       only shifts the MFCC, leaves the deltas unchanged;
+  CANOPY_MFCC_AND_DELTAS=1: the reservoirs of the next phrase hear the MFCC, their deltas and their delta-deltas (the
+      deltas delayed, as with CANOPY_DELTAS_ONLY), each of the three groups with its own input gain in the search
+      (mfcc_scaling, delta_scaling, delta2_scaling; "next_phrase_..._mfcc_deltas_");
   CANOPY_RESET_EACH_PHRASE=1: the reservoirs hear the current phrase only, from a zero state (next phrase;
       "next_phrase_reset_");
   CANOPY_SEARCH_INPUT_GAINS=1: the gain of each group of input features in the search (syllables; "syllables_gains_");
@@ -48,7 +51,7 @@ outputs/next_phrase/syllables and outputs/next_phrase/samplers): hpo/ (one Optun
 database), performances/ (the results of the final evaluations), analysis/, figures/; the generations, in
 outputs/syllable_generation and outputs/song_generation.
 Optuna studies: PREFIXES[study] + "<model>_<size>" (study_name): the phrase boundaries without prefix,
-"next_phrase_[calls_][deltas_][floor_gain_][reset_][leak_]", "next_phrase_labels_[calls_][durations_][leak_]",
+"next_phrase_[calls_][deltas_|mfcc_deltas_][floor_gain_][reset_][leak_]", "next_phrase_labels_[calls_][durations_][leak_]",
 "next_syllable_calls_[phrases_][change_][leak_]", "next_phrase_[calls_][reset_][leak_]<sampler>_r<repetition>_" and
 "syllables_[gains_][leak_]".
 """
@@ -60,6 +63,9 @@ from canopy.common import OUTPUTS
 LEAK = os.environ.get("CANOPY_LEAKY_RESERVOIRS") == "1"
 CALLS = os.environ.get("CANOPY_WITH_CALLS") == "1"
 DELTAS_ONLY = os.environ.get("CANOPY_DELTAS_ONLY") == "1"
+MFCC_AND_DELTAS = os.environ.get("CANOPY_MFCC_AND_DELTAS") == "1"
+if DELTAS_ONLY and MFCC_AND_DELTAS:
+    raise ValueError("CANOPY_DELTAS_ONLY=1 and CANOPY_MFCC_AND_DELTAS=1: the deltas without or with the MFCC, not both")
 FLOOR_BAND_GAIN = os.environ.get("CANOPY_FLOOR_BAND_GAIN") == "1"
 RESET = os.environ.get("CANOPY_RESET_EACH_PHRASE") == "1"
 INPUT_GAINS = os.environ.get("CANOPY_SEARCH_INPUT_GAINS") == "1"
@@ -98,7 +104,7 @@ FOLD_SEED = 0
 CV_SEED = 1000  # (the matrices of fold k drawn with np.random.seed(CV_SEED + k), the same for all the trials)
 
 PREFIXES = {"phrase_boundaries": "",  # (the boundary studies have no variant: no leak)
-            "next_phrase": "next_phrase_" + "calls_" * CALLS + "deltas_" * DELTAS_ONLY + "floor_gain_" * FLOOR_BAND_GAIN + "reset_" * RESET + "leak_" * LEAK,
+            "next_phrase": "next_phrase_" + "calls_" * CALLS + "deltas_" * DELTAS_ONLY + "mfcc_deltas_" * MFCC_AND_DELTAS + "floor_gain_" * FLOOR_BAND_GAIN + "reset_" * RESET + "leak_" * LEAK,
             "next_phrase_labels": ("next_phrase_labels_" + "calls_" * CALLS + "durations_" * LABELS_WITH_DURATIONS
                                    + "leak_" * LEAK),
             "next_syllable": ("next_syllable_" + "calls_" * CALLS + "phrases_" * (SYLLABLE_READOUT == "phrases")

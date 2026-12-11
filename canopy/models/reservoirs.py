@@ -54,9 +54,14 @@ def build(model, params, size, pretrain):
         # gain of each feature: 1 for the MFCC, delta_gain and delta2_gain for their deltas (the three groups of equal
         # size of the MFCC + delta + delta-delta features); without the MFCC (the two groups of equal size of the delta +
         # delta-delta features), delta_scaling and delta2_scaling, the whole input gain of each group (input_scaling 1:
-        # the input matrix of each group, its own block of neurons, scaled by its gain alone); None without these
+        # the input matrix of each group, its own block of neurons, scaled by its gain alone); with the MFCC too (three
+        # groups of equal size), mfcc_scaling, delta_scaling and delta2_scaling in the same way; None without these
         gains = None
-        if "delta_scaling" in hyperparams:
+        if "mfcc_scaling" in hyperparams:
+            group = original_pretrain[0].shape[1] // 3
+            gains = np.concatenate([np.full(group, hyperparams[key]) for key in ("mfcc_scaling", "delta_scaling", "delta2_scaling")])
+            hyperparams["input_scaling"] = 1.0
+        elif "delta_scaling" in hyperparams:
             group = original_pretrain[0].shape[1] // 2
             gains = np.concatenate([np.full(group, hyperparams["delta_scaling"]), np.full(group, hyperparams["delta2_scaling"])])
             hyperparams["input_scaling"] = 1.0

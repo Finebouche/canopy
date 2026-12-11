@@ -9,7 +9,7 @@ inputs of the fold's training songs) and the ridge readout is solved for every c
 value decomposition of the centered states of the fold's training songs (the solution of the "svd" solver of the
 readout of the final evaluation); the ridge coefficient is chosen on the out-of-fold points, stored in the trial
 (user attribute "ridge"); it is not a hyperparameter of the search. Search space:
-canopy.studies.common.reservoir_params, with the leak rate of each reservoir with CANOPY_LEAKY_RESERVOIRS=1 and an
+reservoir_params (below), with the leak rate of each reservoir with CANOPY_LEAKY_RESERVOIRS=1 and an
 input scaling up to INPUT_SCALING_MAX (the inputs are one-hot vectors, not MFCC).
 
 Studies: "next_phrase_labels_[calls_][durations_][leak_]<model>_<size>" (canopy.settings: CANOPY_WITH_CALLS=1,
@@ -25,9 +25,9 @@ import numpy as np
 
 from canopy.common import RIDGES
 from canopy.datasets.songs import cv_folds
-from canopy.models.reservoirs import build
+from canopy.models.reservoirs import ESN_MODELS, HAG_MODELS, build, parts
 from canopy.settings import CV_SEED, FOLD_SEED, LEAK, N_FOLDS
-from canopy.studies.common import reservoir_params, run_study
+from canopy.studies.common import run_study
 from canopy.studies.next_phrase.task import one_hot
 from canopy.studies.next_phrase.labels.task import load_task_dataset, point_states, pretrain_songs
 
@@ -67,12 +67,49 @@ def choose_ridge(model, params, size, songs, train_songs, classes):
 
 
 # ---- study
+def reservoir_params(trial, model, max_length):
+    """
+    Search space of the reservoirs: the parameters of each part of the model (prefix "<part>:" in a hybrid), the ranges
+    of hag.hpo.hpo_esn. max_length: the number of frames of the longest phrase of the train songs (bounds of the
+    increments of HAG). The input scaling goes up to INPUT_SCALING_MAX (one-hot inputs, not MFCC). With
+    CANOPY_LEAKY_RESERVOIRS=1 (LEAK), the leak rate of each reservoir (1 otherwise; canapy: 0.1), used by the HAG
+    learning too.
+    """
+    params = {}
+    for part, p in parts(model):
+        params[p + "input_scaling"] = trial.suggest_float(p + "input_scaling", 0.01, INPUT_SCALING_MAX, step=0.005)
+        if LEAK:
+            params[p + "leaky_rate"] = trial.suggest_float(p + "leaky_rate", 0.01, 1, log=True)
+        params[p + "bias_scaling"] = trial.suggest_float(p + "bias_scaling", 0, 0.2, step=0.005)
+        if part in HAG_MODELS:
+            params[p + "weight_increment"] = trial.suggest_float(p + "weight_increment", 0.001, 0.1, step=0.001)
+            params[p + "use_full_instance"] = trial.suggest_categorical(p + "use_full_instance", [True, False])
+            params[p + "min_increment"] = trial.suggest_int(p + "min_increment", 3, max_length)
+            params[p + "max_increment"] = trial.suggest_int(p + "max_increment", params[p + "min_increment"],
+                                                            max_length * 5)
+            if part == "mean_hag":
+                params[p + "target_rate"] = trial.suggest_float(p + "target_rate", 0.5, 1, step=0.01)
+                params[p + "rate_spread"] = trial.suggest_float(p + "rate_spread", 0.01, 0.4, step=0.005)
+            else:
+                params[p + "variance_target"] = trial.suggest_float(p + "variance_target", 0.001, 0.02, step=0.001)
+                params[p + "variance_spread"] = trial.suggest_float(p + "variance_spread", 0.001, 0.05, step=0.002)
+                params[p + "intrinsic_saturation"] = trial.suggest_float(p + "intrinsic_saturation", 0.8, 0.98,
+                                                                         step=0.02)
+                params[p + "intrinsic_coef"] = trial.suggest_float(p + "intrinsic_coef", 0.8, 0.98, step=0.02)
+        elif part in ESN_MODELS:
+            params[p + "connectivity"] = trial.suggest_float(p + "connectivity", 0, 1)
+            params[p + "spectral_radius"] = trial.suggest_float(p + "spectral_radius", 0.4, 1.6, step=0.01)
+        else:
+            raise ValueError(f"Unknown model {part}")
+    return params
+
+
 def make_objective(model, size):
     songs, train_songs, _, classes = load_task_dataset()
     max_length = max(len(songs[w]["labels_input"]) for w in train_songs)  # (steps of the longest train song)
 
     def objective(trial):
-        params = reservoir_params(trial, model, max_length, leak=LEAK, input_scaling_max=INPUT_SCALING_MAX)
+        params = reservoir_params(trial, model, max_length)
         ridge, accuracy = choose_ridge(model, params, size, songs, train_songs, classes)
         trial.set_user_attr("ridge", ridge)
         return accuracy

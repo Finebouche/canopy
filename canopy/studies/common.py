@@ -8,7 +8,7 @@ Shared parts of the studies of canopy.studies (phrase_boundaries, next_phrase, s
     to its part, outputs/<study>/hpo/parts/<dataset>/<Optuna study>/: python -m canopy.studies.common part <study>
     <model> <size>), started from the Optuna study of the database of the dataset if there is one; the parts are merged
     into the databases of the datasets afterwards (python -m canopy.studies.common merge [studies]);
-  - search space of the reservoirs (reservoir_params) and run of a study by several workers (run_study);
+  - run of a study by several workers (run_study; the search space of the reservoirs is in the study.py of each study);
   - conditions of the final evaluations, for each size (number of neurons in all), from the best trials of the
     studies: the pure models (canopy.models.reservoirs.PURE_MODELS) with the best parameters of their study,
     "<hag>_proj" (the parameters of the study of "<hag>" without the HAG learning) and "<hag>+<esn>" (hybrid of the
@@ -73,56 +73,6 @@ def stop_after_failures(max_failures=10):
         if len(last) == max_failures and all(state == TrialState.FAIL for state in last):
             study.stop()
     return callback
-
-
-DELTA_SCALING = (0.005, 5.0)  # (range of the input gain of the deltas and of the delta-deltas, reservoir_params with deltas_only)
-
-
-def reservoir_params(trial, model, max_length, leak=False, input_gains=False, input_scaling_max=0.2, deltas_only=False):
-    """
-    Parameters of each part of the model (prefix "<part>:" in a hybrid), the ranges of hag.hpo.hpo_esn. With
-    input_gains, a gain for each group of input features: the MFCC (input_scaling) and, relative to them, their deltas
-    (delta_gain) and delta-deltas (delta2_gain), as canapy (input scaling per group of its ESN). With leak, the leak
-    rate of each reservoir (1 otherwise; canapy: 0.1), used by the HAG learning too. max_length: the number of frames of
-    the longest phrase of the train songs (bounds of the increments of HAG). input_scaling_max: the largest input
-    scaling of the search (0.2 for the MFCC, in (0, 1)). deltas_only: the inputs are the deltas and the delta-deltas of
-    the MFCC, without the MFCC; each group has its own input gain, delta_scaling and delta2_scaling, in place of
-    input_scaling (canopy.models.reservoirs.build), searched over DELTA_SCALING on a log scale.
-    """
-    params = {}
-    for part, p in parts(model):
-        if deltas_only:
-            params[p + "delta_scaling"] = trial.suggest_float(p + "delta_scaling", *DELTA_SCALING, log=True)
-            params[p + "delta2_scaling"] = trial.suggest_float(p + "delta2_scaling", *DELTA_SCALING, log=True)
-        else:
-            params[p + "input_scaling"] = trial.suggest_float(p + "input_scaling", 0.01, input_scaling_max, step=0.005)
-        if input_gains:
-            params[p + "delta_gain"] = trial.suggest_float(p + "delta_gain", 0.01, 100, log=True)
-            params[p + "delta2_gain"] = trial.suggest_float(p + "delta2_gain", 0.01, 100, log=True)
-        if leak:
-            params[p + "leaky_rate"] = trial.suggest_float(p + "leaky_rate", 0.01, 1, log=True)
-        params[p + "bias_scaling"] = trial.suggest_float(p + "bias_scaling", 0, 0.2, step=0.005)
-        if part in HAG_MODELS:
-            params[p + "weight_increment"] = trial.suggest_float(p + "weight_increment", 0.001, 0.1, step=0.001)
-            params[p + "use_full_instance"] = trial.suggest_categorical(p + "use_full_instance", [True, False])
-            params[p + "min_increment"] = trial.suggest_int(p + "min_increment", 3, max_length)
-            params[p + "max_increment"] = trial.suggest_int(p + "max_increment", params[p + "min_increment"],
-                                                            max_length * 5)
-            if part == "mean_hag":
-                params[p + "target_rate"] = trial.suggest_float(p + "target_rate", 0.5, 1, step=0.01)
-                params[p + "rate_spread"] = trial.suggest_float(p + "rate_spread", 0.01, 0.4, step=0.005)
-            else:
-                params[p + "variance_target"] = trial.suggest_float(p + "variance_target", 0.001, 0.02, step=0.001)
-                params[p + "variance_spread"] = trial.suggest_float(p + "variance_spread", 0.001, 0.05, step=0.002)
-                params[p + "intrinsic_saturation"] = trial.suggest_float(p + "intrinsic_saturation", 0.8, 0.98,
-                                                                         step=0.02)
-                params[p + "intrinsic_coef"] = trial.suggest_float(p + "intrinsic_coef", 0.8, 0.98, step=0.02)
-        elif part in ESN_MODELS:
-            params[p + "connectivity"] = trial.suggest_float(p + "connectivity", 0, 1)
-            params[p + "spectral_radius"] = trial.suggest_float(p + "spectral_radius", 0.4, 1.6, step=0.01)
-        else:
-            raise ValueError(f"Unknown model {part}")
-    return params
 
 
 def longest_phrase(songs, train_songs, frame):
