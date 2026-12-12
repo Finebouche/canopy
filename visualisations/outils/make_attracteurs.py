@@ -48,6 +48,7 @@ SIZE = int(sys.argv[2]) if len(sys.argv) > 2 else 500
 LABELS = ("before", "heard", "next", "predicted", "label", "cycle_predicted", "usual")  # (columns of labels: read as text, the labels of llb16 are numbers)
 PATHS, MEAN_BIN = 30, 0.05  # (the paths drawn per next phrase, bins of the mean paths (s))
 MIN_MEAN = 10  # (occurrences of a next phrase, at least, for its mean path)
+QUARTILE_WINDOW = 0.8  # (the last seconds of the phrase over which the quartiles of each next phrase are given, frame by frame)
 MIN_SHARE = 0.1  # (share of the occurrences of a phrase, at least, for a next phrase to be shown)
 ROOT = Path(__file__).resolve().parents[2]
 folder = ROOT / "outputs" / "next_phrase" / "analysis"
@@ -94,9 +95,10 @@ for canary, page in available.items():
             # (orthogonal Procrustes, on the frames of the phrase) onto those of the songs as recorded; axes: the share of
             # variance along each axis shown, that of the components for the songs as recorded)
             # (the same for the components of all the states of all the songs, all1 to all3, and for those of the states at the
-            # end of the phrase, end1 to end3, when computed: rotations[space])
+            # end of the phrase, end1 to end3, in the subspace of the readout, wout1 to wout3, and for the demixed components,
+            # dpca1 to dpca3, whose axes are only flipped, when computed: rotations[space])
             explained = read(f"phrase_{phrase}{tag}_pca")
-            spaces = [("pc", "explained")] + [(space, f"explained_{space}") for space in ("all", "end") if f"{space}1" in paths]
+            spaces = [("pc", "explained")] + [(space, f"explained_{space}") for space in ("all", "end", "wout", "dpca") if f"{space}1" in paths]
             rotations, axes = {}, {}
             for space, column in spaces:
                 keys, axes[space] = [f"{space}{k}" for k in (1, 2, 3)], explained[column].to_numpy()[:3]
@@ -106,6 +108,8 @@ for canary, page in available.items():
                 elif space in reference:
                     matched = reference[space].merge(paths[paths.time >= 0], on=["occurrence", "time"], suffixes=("_reference", ""))
                     rotations[space] = orthogonal_procrustes(matched[keys].to_numpy(), matched[[f"{k}_reference" for k in keys]].to_numpy())[0]
+                    if space == "dpca":  # (the demixed axes have a meaning, time or next phrase: their signs only)
+                        rotations[space] = np.diag(np.sign(np.diag(rotations[space])) + (np.diag(rotations[space]) == 0))
                     paths[keys] = paths[keys].to_numpy() @ rotations[space]
                     axes[space] = (rotations[space] ** 2 * axes[space][:, None]).sum(axis=0)
                 else:
@@ -142,6 +146,16 @@ for canary, page in available.items():
                                                      coefficients=(scores[[f"{space}{k}" for k in (1, 2, 3)]].to_numpy() @ rotations[space]).round(5).tolist())
                             for space in rotations if space != "pc" and f"offset_{space}" in scores}
             keys = [f"{space}{k}" for space in rotations for k in (1, 2, 3)]
+            # (the quartiles of each next phrase on each axis, frame by frame over the last QUARTILE_WINDOW seconds of the
+            # phrase, on all its occurrences: to_end the time before the end, q25, q50 and q75 by axis)
+            step = paths.groupby("occurrence").time.diff().median()
+            last = paths[(paths.time >= 0) & (paths.to_end >= -QUARTILE_WINDOW - step / 2)].assign(frame=lambda f: (f.to_end / step).round().astype(int))
+            quartiles = {}
+            for g in compared:
+                if last[last.next == g].occurrence.nunique() >= MIN_MEAN:
+                    by_frame = last[last.next == g].groupby("frame")[keys]
+                    quartiles[g] = dict(to_end=(by_frame.size().index.to_numpy() * step).round(4).tolist(),
+                                        **{f"q{round(100 * q)}": by_frame.quantile(q).round(3).to_dict("list") for q in (0.25, 0.5, 0.75)})
             data[version][phrase] = dict(readout=readout, **readouts,
                 phrase=phrase, compared=compared, first_day=str(dates.min().date()), axes=axes["pc"].round(4).tolist(),
                 **{f"axes_{space}": axes[space].round(4).tolist() for space in axes if space != "pc"},
@@ -149,11 +163,13 @@ for canary, page in available.items():
                 # (the separability and the references, absent for the phrases run with --pca-only)
                 separability=optional(f"phrase_{phrase}{tag}_separability"), baselines=optional(f"phrase_{phrase}{tag}_baselines"),
                 pca=records(read(f"phrase_{phrase}{tag}_pca")),
+                # (one frame in two, counted from the end, so that the last frame, where the readout predicts, is kept)
                 paths=[dict(next=g, day=int(compared_occurrences.day[i]), date=compared_occurrences.date[i], predicted=str(compared_occurrences.predicted[i]),
-                            **{c: paths[paths.occurrence == i].iloc[::2][c].round(3).tolist() for c in keys + ["time"]})
+                            **{c: paths[paths.occurrence == i].iloc[::-2].iloc[::-1][c].round(3).tolist() for c in keys + ["time"]})
                        for g in compared for i in drawn[g]],
                 means={g: paths[(paths.next == g) & (paths.time >= 0) & (paths.to_end >= -1.2)].groupby("bin")[keys].mean()
-                       .round(4).reset_index().to_dict("list") for g in compared if paths[paths.next == g].occurrence.nunique() >= MIN_MEAN})
+                       .round(4).reset_index().to_dict("list") for g in compared if paths[paths.next == g].occurrence.nunique() >= MIN_MEAN},
+                quartiles=quartiles)
     (ROOT / "visualisations" / "résultats" / page).write_text(Path(__file__).with_name("attracteurs_template.html").read_text()
                                                              .replace("/*DATA*/", json.dumps(data, ensure_ascii=False, separators=(",", ":"))))
     print(f"{page}: {len(points)} test points, {len(transitions)} transitions, {len(slow)} phrases, {len(data['focus'])} with their states")

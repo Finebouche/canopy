@@ -110,8 +110,10 @@ table.t th{font-weight:500;color:var(--ink2)}
 
 <h2 id="focus-title"></h2>
 <p class="note" id="focus-note"></p>
-<div class="focus-controls"><span class="note">Phrase</span><div><select id="focus-phrase" style="font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:6px;padding:2px 6px"></select></div><span class="note">Données</span><div><span class="switch" id="focus-version"><button type="button" data-view="focus">chants enregistrés</button><button type="button" data-view="focus_denoised">chants débruités</button><button type="button" data-view="focus_day_gain">plancher + gain par bande</button></span></div><span class="note">ACP</span><div><span class="switch" id="focus-space"><button type="button" data-view="pc">ACP des états de la phrase</button><button type="button" data-view="all">ACP de tous les états des chants</button><button type="button" data-view="end">ACP des fins de la phrase</button></span></div><span class="note">Couleur</span><div><span class="switch" id="focus-colour"><button type="button" data-view="next">phrase suivante</button><button type="button" data-view="day">jour d'enregistrement</button></span></div></div>
+<div class="focus-controls"><span class="note">Phrase</span><div><select id="focus-phrase" style="font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:6px;padding:2px 6px"></select></div><span class="note">Données</span><div><span class="switch" id="focus-version"><button type="button" data-view="focus">chants enregistrés</button><button type="button" data-view="focus_denoised">chants débruités</button><button type="button" data-view="focus_day_gain">plancher + gain par bande</button></span></div><span class="note">ACP</span><div><span class="switch" id="focus-space"><button type="button" data-view="pc">ACP des états de la phrase</button><button type="button" data-view="all">ACP de tous les états des chants</button><button type="button" data-view="end">ACP des fins de la phrase</button><button type="button" data-view="wout">sous-espace du readout</button><button type="button" data-view="dpca">dPCA</button></span></div><span class="note">Couleur</span><div><span class="switch" id="focus-colour"><button type="button" data-view="next">phrase suivante</button><button type="button" data-view="day">jour d'enregistrement</button></span></div><span class="note">Trajets</span><div><span class="switch" id="focus-paths"><button type="button" data-view="all">tous les trajets tirés</button><button type="button" data-view="light">moyennes et 8 trajets par suite</button></span></div></div>
 <div class="withside"><div><div class="key" id="focus-key"></div><div id="focus-3d" style="height:600px"></div></div><p class="side" id="focus-3d-text"></p></div>
+<p class="note" id="focus-time-note"></p>
+<div class="withside"><div><div id="focus-time" style="height:320px"></div></div><p class="side" id="focus-time-text"></p></div>
 <div style="max-width:620px">
   <figure><figcaption id="focus-sep-caption"></figcaption><div class="key" id="focus-sep-key"></div><svg id="focus-sep" viewBox="0 0 500 300" role="img"></svg></figure>
 </div>
@@ -119,7 +121,7 @@ table.t th{font-weight:500;color:var(--ink2)}
 
 <h2>Ce que décide le readout dans l'espace des états de la phrase</h2>
 <p class="note" id="decision-note"></p>
-<div class="withside"><div><span class="switch" id="decision-view"><button type="button" data-view="3d">en 3D</button><button type="button" data-view="2d">dans le plan</button></span> <label class="note">PC3 = <b id="decision-pc3-value"></b> <input type="range" id="decision-pc3" style="vertical-align:middle;width:260px"></label><div class="key" id="decision-key"></div><div id="decision-map" style="height:600px"></div></div><p class="side" id="decision-text"></p></div>
+<div class="withside"><div><span class="switch" id="decision-view"><button type="button" data-view="3d">en 3D</button><button type="button" data-view="2d">dans le plan</button></span> <label class="note"><span id="decision-pc3-name">PC3</span> = <b id="decision-pc3-value"></b> <input type="range" id="decision-pc3" style="vertical-align:middle;width:260px"></label><div class="key" id="decision-key"></div><div id="decision-map" style="height:600px"></div></div><p class="side" id="decision-text"></p></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
 <script>
@@ -205,7 +207,7 @@ document.getElementById('intro').innerHTML = `Le réservoir <code>${D.model}</co
 
 // ---- one phrase (D.focus, D.focus_denoised for the denoised songs, D.focus_day_gain with the floor and the gain of the day by band): its states against its two next phrases
 // (the version chosen, shown when the phrase has it, and the colour of the 3D figure: kept when the phrase or the version changes)
-let drawn3d = null, drawnReadout = null, showBefore = true, hiddenNext = new Set(), chosenVersion = 'focus_day_gain', focusVersion = chosenVersion, colourBy = 'next', decisionView = '3d', pcaSpace = 'end', focusPhrase = D.focus[D.focus_default] ? D.focus_default : Object.keys(D.focus)[0];
+let drawn3d = null, drawnReadout = null, drawnTime = null, pathsShown = 'all', showBefore = true, hiddenNext = new Set(), chosenVersion = 'focus_day_gain', focusVersion = chosenVersion, colourBy = 'next', decisionView = '3d', pcaSpace = 'end', focusPhrase = D.focus[D.focus_default] ? D.focus_default : Object.keys(D.focus)[0];
 const renderFocus = () => {
   focusVersion = D[chosenVersion][focusPhrase] ? chosenVersion : 'focus';
   document.querySelectorAll('#focus-version button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.view === focusVersion); b.disabled = !D[b.dataset.view][focusPhrase]; b.style.opacity = b.disabled ? 0.4 : 1; b.style.display = Object.keys(D[b.dataset.view]).length ? '' : 'none'; });
@@ -214,12 +216,20 @@ const renderFocus = () => {
   // states of all the songs (all1 to all3), when computed)
   // (the occurrences drawn: those of the next phrases not hidden in the key, with the colour by next phrase)
   const visible = p => colourBy !== 'next' || !hiddenNext.has(p.next);
+  // (the occurrences drawn in light mode: the first LIGHT of each next phrase, already drawn at random; each path then goes
+  // from grey at the start of the phrase to the colour of its next phrase at its end)
+  const LIGHT = 8;
+  const kept = paths => { const seen = {}; return paths.filter(p => pathsShown === 'all' || (seen[p.next] = (seen[p.next] ?? 0) + 1) <= LIGHT); };
   const space = pcaSpace !== 'pc' && F['axes_' + pcaSpace] ? pcaSpace : 'pc', [K1, K2, K3] = [1, 2, 3].map(k => space + k), AX = space === 'pc' ? F.axes : F['axes_' + space];
+  // (the names of the axes: the principal components, those of the scores of the readout, or the demixed components)
+  const axisName = k => ({wout: ['PC1 des scores', 'PC2 des scores', 'PC3 des scores'], dpca: ['dPC temps', 'dPC suite 1', 'dPC suite 2']}[space] ?? ['PC1', 'PC2', 'PC3'])[k];
   document.querySelectorAll('#focus-space button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.view === space); b.disabled = b.dataset.view !== 'pc' && !F['axes_' + b.dataset.view]; b.style.opacity = b.disabled ? 0.4 : 1; });
   const occ = F.occurrences.filter(o => F.compared.includes(o.next)), count = g => occ.filter(o => o.next === g).length;
   const shown = F.compared.filter(g => count(g) >= 5), list = gs => gs.map(g => `${name(g)} (${count(g)})`).join(', ');
   document.getElementById('focus-title').textContent = `Les états pendant une phrase, selon la phrase qui la suit`;
-  document.getElementById('focus-note').textContent = (version === 'focus_day_gain' ? `MFCC avec le plancher fixe par bande mel, puis le chant, les cases au-dessus du plancher, corrigé du gain de son jour dans chaque bande. Ce gain compare, bande par bande, le niveau des phrases des chants d'entraînement du jour au niveau habituel de leur classe (jusqu'à 10 dB de moins entre 1 et 2 kHz fin mai). Le fond reste au plancher. Le réservoir est le même, optimisé sur les MFCC enregistrés, et son readout est réentraîné. ` : '') + (version === 'focus_denoised' ? `Chants débruités par soustraction spectrale, comme sur la page du débruitage. Le réservoir est le même, optimisé sur les chants enregistrés, et son readout est réentraîné. ` : '') + `Les ${occ.length} occurrences de ${N} suivies de ${list(F.compared)}, dans tous les chants : les suites sous 10 % des occurrences sont écartées. Les états pendant ${N} sont projetés sur ${{all: `les trois premières composantes principales de tous les états de tous les chants (${pct(AX[0] + AX[1] + AX[2], 0)} de leur variance)`, end: `les trois premières composantes principales des états à la fin de ${N}, un par occurrence, là où le readout prédit (${pct(AX[0] + AX[1] + AX[2], 0)} de leur variance) : ces axes décrivent les états de décision, et le reste du trajet y est projeté`}[space] ?? 'leurs trois premières composantes principales'}. La première seconde de chaque chant est retirée de l'ACP et de la figure : le réservoir y part d'un état nul et met environ 1 s à rejoindre ses états habituels, ce qui écrasait les autres états sur un axe pour les premières phrases des chants.${version === 'focus' ? '' : ` Ces composantes sont tournées ensemble vers celles des chants enregistrés, pour garder l'orientation de la figure : les axes PC1, PC2 et PC3 sont donc des combinaisons des trois premières composantes de cette version.`} Un trait fin est une occurrence tirée au hasard (jusqu'à ${Math.max(...F.compared.map(g => F.paths.filter(p => p.next === g).length))} par suite), grise pendant les 0,5 s avant ${N}, puis colorée. Un losange marque la fin de ${N}, où le readout prédit. Un trait épais est la moyenne d'une suite sur sa dernière 1,2 s. La figure tourne à la souris.`;
+  document.getElementById('focus-note').textContent = (version === 'focus_day_gain' ? `MFCC avec le plancher fixe par bande mel, puis le chant, les cases au-dessus du plancher, corrigé du gain de son jour dans chaque bande. Ce gain compare, bande par bande, le niveau des phrases des chants d'entraînement du jour au niveau habituel de leur classe (jusqu'à 10 dB de moins entre 1 et 2 kHz fin mai). Le fond reste au plancher. Le réservoir est le même, optimisé sur les MFCC enregistrés, et son readout est réentraîné. ` : '') + (version === 'focus_denoised' ? `Chants débruités par soustraction spectrale, comme sur la page du débruitage. Le réservoir est le même, optimisé sur les chants enregistrés, et son readout est réentraîné. ` : '') + `Les ${occ.length} occurrences de ${N} suivies de ${list(F.compared)}, dans tous les chants : les suites sous 10 % des occurrences sont écartées. Les états pendant ${N} sont projetés sur ${{all: `les trois premières composantes principales de tous les états de tous les chants (${pct(AX[0] + AX[1] + AX[2], 0)} de leur variance)`, end: `les trois premières composantes principales des états à la fin de ${N}, un par occurrence, là où le readout prédit (${pct(AX[0] + AX[1] + AX[2], 0)} de leur variance) : ces axes décrivent les états de décision, et le reste du trajet y est projeté`,
+    wout: `les trois premières composantes principales des scores du readout sur les états à la fin de ${N} (${pct(AX[0] + AX[1] + AX[2], 0)} de la variance de ces scores). Chaque axe est la direction des états qui fait varier les scores selon une composante, d'après les motifs de Haufe et al. (2014) : ce sont les directions que le readout utilise pour décider, même quand les états y varient peu`,
+    dpca: `trois composantes démêlées (dPCA, Kobak et al. 2016) des états moyens de chaque suite sur la fin de ${N}, alignés sur sa fin. La première suit l'évolution commune à toutes les suites, les deux autres l'écart entre les suites (${pct(AX[0] + AX[1] + AX[2], 0)} de la variance de ces moyennes). Les axes sont cherchés dans les 50 premières composantes principales de la phrase, avec une régression ridge forte : plus faible, elle ajustait le bruit des moyennes`}[space] ?? 'leurs trois premières composantes principales'}. La première seconde de chaque chant est retirée de l'ACP et de la figure : le réservoir y part d'un état nul et met environ 1 s à rejoindre ses états habituels, ce qui écrasait les autres états sur un axe pour les premières phrases des chants.${version === 'focus' ? '' : ` Ces composantes sont tournées ensemble vers celles des chants enregistrés, pour garder l'orientation de la figure : les axes PC1, PC2 et PC3 sont donc des combinaisons des trois premières composantes de cette version${space === 'dpca' ? ', sauf pour la dPCA, dont les axes sont seulement retournés' : ''}.`} Un trait fin est une occurrence tirée au hasard (jusqu'à ${Math.max(...F.compared.map(g => F.paths.filter(p => p.next === g).length))} par suite), grise pendant les 0,5 s avant ${N}, puis colorée, et de plus en plus épaisse du début à la fin de ${N}. Un losange marque la fin de ${N}, où le readout prédit. Un trait épais est la moyenne d'une suite sur sa dernière 1,2 s. La figure tourne à la souris.`;
   // (the colour of the paths: the next phrase, or the day of recording from light (first) to dark (last))
   const days = F.paths.map(p => p.day), [d0, d1] = [Math.min(...days), Math.max(...days)];
   const ramp = t => `rgb(${[[212, 11], [227, 58], [246, 117]].map(([a, b]) => Math.round(a + (b - a) * t)).join(',')})`;
@@ -236,17 +246,31 @@ const renderFocus = () => {
     // (a few WebGL traces rather than three per occurrence: the paths of one colour joined in one trace, cut by null
     // points, the parts before the phrase in one grey trace, the ends of one colour in one trace of diamonds)
     const groups = new Map();
-    F.paths.filter(visible).forEach(p => { const c = colourOf(p); groups.has(c) || groups.set(c, []); groups.get(c).push(p); });
+    document.querySelectorAll('#focus-paths button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === pathsShown));
+    kept(F.paths.filter(visible)).forEach(p => { const c = colourOf(p); groups.has(c) || groups.set(c, []); groups.get(c).push(p); });
+    // (the width of a path grows along the phrase, thin at its start and full at its end: Plotly gives one width per trace,
+    // so each path is cut in segments, grouped in LEVELS traces by the share of the phrase elapsed at their end, c)
+    const LEVELS = 5;
+    const segments = (paths, level) => {
+      const part = {x: [], y: [], z: [], c: []};
+      paths.forEach(p => { const during = p.time.flatMap((t, i) => t >= 0 ? [i] : []);
+        during.slice(1).forEach((j, n) => { const i = during[n], share = p.time[j] / p.time.at(-1);
+          if (Math.min(LEVELS - 1, Math.floor(share * LEVELS)) !== level) return;
+          [X, Y, Z].forEach((k, a) => part['xyz'[a]].push(p[k][i], p[k][j], null)); part.c.push(share, share, share); }); });
+      return part;
+    };
     const joined = (paths, keep) => Object.fromEntries([X, Y, Z].map((k, a) => ['xyz'[a], paths.flatMap(p => [...p[k].filter((_, i) => keep(p.time[i])), null])]));
     const traces = [
       ...(showBefore ? [{type: 'scatter3d', mode: 'lines', ...joined([...groups.values()].flat(), t => t <= 0), line: {color: css('--muted'), width: 1.5}, opacity: 0.25, hoverinfo: 'skip', showlegend: false}] : []),
       ...[...groups].flatMap(([colour, paths]) => [
-        {type: 'scatter3d', mode: 'lines', ...joined(paths, t => t >= 0), line: {color: colour, width: 2}, opacity: 0.5, hoverinfo: 'skip', showlegend: false},
+        ...[...Array(LEVELS).keys()].map(level => { const part = segments(paths, level), width = (pathsShown === 'light' ? 4 : 2) * (level + 1) / LEVELS;
+          return {type: 'scatter3d', mode: 'lines', x: part.x, y: part.y, z: part.z, hoverinfo: 'skip', showlegend: false, ...(pathsShown === 'light' && colourBy === 'next'
+            ? {line: {color: part.c, colorscale: [[0, css('--grid')], [1, colour]], cmin: 0, cmax: 1, width}, opacity: 0.9} : {line: {color: colour, width}, opacity: 0.5})}; }),
         {type: 'scatter3d', mode: 'markers', x: paths.map(p => p[X].at(-1)), y: paths.map(p => p[Y].at(-1)), z: paths.map(p => p[Z].at(-1)),
          marker: {symbol: 'diamond', size: 3, color: colour}, text: paths.map(p => `${N} → ${name(p.next)}, ${p.date}`), hovertemplate: '%{text}<extra></extra>', showlegend: false}])
     ].concat(colourBy === 'next' ? F.compared.filter(g => F.means[g] && !hiddenNext.has(g)).map(g => ({type: 'scatter3d', mode: 'lines', name: `moyenne ${N} → ${g}`, x: F.means[g][X], y: F.means[g][Y], z: F.means[g][Z],
       line: {color: shade(g), width: 9}, hovertemplate: `moyenne ${N} → ${g}<extra></extra>`})) : []);
-    const axis = k => ({title: {text: `PC${k + 1} (${pct(AX[k], 0)})`}, gridcolor: css('--grid'), zerolinecolor: css('--grid'), showspikes: false});
+    const axis = k => ({title: {text: `${axisName(k)} (${pct(AX[k], 0)})`}, gridcolor: css('--grid'), zerolinecolor: css('--grid'), showspikes: false});
     // (the view kept from one drawing to the next: the camera actually shown, read from the full layout and passed on, so
     // that the scene and the mouse start from the same one)
     // (a new scene for another phrase, version or space: Plotly.react keeps the old one, whose mouse then starts from a
@@ -255,6 +279,43 @@ const renderFocus = () => {
     if (drawing !== drawn3d) { Plotly.purge('focus-3d'); drawn3d = drawing; }
     Plotly.react('focus-3d', traces, {margin: {l: 0, r: 0, t: 0, b: 0}, paper_bgcolor: 'rgba(0,0,0,0)', font: {color: css('--ink2'), size: 11}, showlegend: false,
       scene: {xaxis: axis(0), yaxis: axis(1), zaxis: axis(2), camera: shownCamera ? structuredClone(shownCamera) : {eye: {x: 1.5, y: 1.3, z: 0.9}}}}, {displaylogo: false, responsive: true});
+  };
+  // (each axis against the time before the end of the phrase: the median of each next phrase (thick line) and its quartiles
+  // (band), frame by frame on all its occurrences, and the occurrences drawn in the 3D figure (thin lines))
+  const drawTime = () => {
+    const Q = F.quartiles ?? {}, groups = F.compared.filter(g => Q[g] && !hiddenNext.has(g)), axisKeys = [K1, K2, K3];
+    document.getElementById('focus-time').closest('.withside').style.display = groups.length ? '' : 'none';
+    document.getElementById('focus-time-note').style.display = groups.length ? '' : 'none';
+    if (!groups.length) return;
+    const span = -Math.min(...groups.map(g => Q[g].to_end[0]));
+    const traces = axisKeys.flatMap((key, a) => {
+      const axes = {xaxis: 'x' + (a ? a + 1 : ''), yaxis: 'y' + (a ? a + 1 : '')};
+      return groups.flatMap(g => [
+        {type: 'scatter', mode: 'lines', x: kept(F.paths.filter(p => p.next === g)).flatMap(p => [...p.time.filter(t => t >= 0 && t - p.time.at(-1) >= -span).map(t => t - p.time.at(-1)), null]),
+         y: kept(F.paths.filter(p => p.next === g)).flatMap(p => [...p[key].filter((_, i) => p.time[i] >= 0 && p.time[i] - p.time.at(-1) >= -span), null]),
+         line: {color: shade(g), width: 1}, opacity: 0.3, hoverinfo: 'skip', showlegend: false, ...axes},
+        {type: 'scatter', mode: 'lines', x: Q[g].to_end, y: Q[g].q75[key], line: {width: 0}, hoverinfo: 'skip', showlegend: false, ...axes},
+        {type: 'scatter', mode: 'lines', x: Q[g].to_end, y: Q[g].q25[key], line: {width: 0}, fill: 'tonexty', fillcolor: shade(g) + '40', hoverinfo: 'skip', showlegend: false, ...axes},
+        {type: 'scatter', mode: 'lines', x: Q[g].to_end, y: Q[g].q50[key], line: {color: shade(g), width: 2.5}, name: `${N} → ${name(g)}`,
+         hovertemplate: `${N} → ${name(g)}, médiane %{y:.2f} à %{x:.2f} s<extra></extra>`, showlegend: false, ...axes}]);
+    });
+    const axis = a => ({['xaxis' + (a ? a + 1 : '')]: {title: {text: 'temps avant la fin (s)'}, range: [-span, 0], gridcolor: css('--grid'), zeroline: false},
+                        ['yaxis' + (a ? a + 1 : '')]: {title: {text: `${axisName(a)} (${pct(AX[a], 0)})`}, gridcolor: css('--grid'), zerolinecolor: css('--grid')}});
+    const drawing = [focusVersion, focusPhrase, space].join('/');
+    if (drawing !== drawnTime) { Plotly.purge('focus-time'); drawnTime = drawing; }
+    Plotly.react('focus-time', traces, {margin: {l: 50, r: 10, t: 10, b: 45}, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: css('--ink2'), size: 11},
+      grid: {rows: 1, columns: 3, pattern: 'independent', xgap: 0.2}, ...axis(0), ...axis(1), ...axis(2)}, {displaylogo: false, responsive: true});
+    // (when the medians of the two most frequent next phrases shown move apart for good on the first axis, the first axis of
+    // the next phrase for the dPCA: their gap above the mean of their interquartile ranges, from that frame to the end)
+    document.getElementById('focus-time-note').textContent = `Chaque panneau donne un axe de l'espace choisi plus haut, selon le temps avant la fin de ${N}. Le trait épais est la médiane d'une suite et la bande va du premier au troisième quartile, trame par trame sur toutes ses occurrences (la première seconde des chants exceptée). Les traits fins sont les occurrences tracées en 3D. Le bouton des trajets et la légende de la figure 3D s'appliquent aussi ici.`;
+    if (groups.length < 2) { document.getElementById('focus-time-text').innerHTML = ''; return; }
+    const [a, b] = groups.slice(0, 2), at = space === 'dpca' ? 1 : 0, KA = axisKeys[at], shared = Q[a].to_end.filter(t => Q[b].to_end.includes(t));
+    const apart = shared.map(t => { const i = Q[a].to_end.indexOf(t), j = Q[b].to_end.indexOf(t);
+      return Math.abs(Q[a].q50[KA][i] - Q[b].q50[KA][j]) > ((Q[a].q75[KA][i] - Q[a].q25[KA][i]) + (Q[b].q75[KA][j] - Q[b].q25[KA][j])) / 2; });
+    const from = apart.lastIndexOf(false) + 1;
+    document.getElementById('focus-time-text').innerHTML = `Sur ${axisName(at)}, les médianes de ${N} → ${name(a)} et de ${N} → ${name(b)} ` +
+      (from >= shared.length ? `ne s'écartent pas de plus d'un intervalle interquartile à la fin de la phrase.` : `s'écartent de plus d'un intervalle interquartile à partir de ${fr(-shared[from], 2)} s avant la fin, et jusqu'à la fin.`) +
+      `<b>${from >= shared.length ? `Les suites de ${N} se recouvrent sur cet axe jusqu'à la fin.` : -shared[from] <= 0.1 ? `Les suites de ${N} ne se séparent sur cet axe qu'aux toutes dernières trames.` : `Les suites de ${N} se séparent sur cet axe avant la fin de la phrase.`}</b>`;
   };
   // (the decision of the readout in the plane of the first two components, at the value of the third chosen by the slider,
   // the other components at the centre of the states: the class of the largest score offset + pc @ coefficients; the end of
@@ -266,7 +327,7 @@ const renderFocus = () => {
   const slider = document.getElementById('decision-pc3');
   document.getElementById('decision-pc3').closest('.withside').style.display = Rmap ? '' : 'none';
   document.getElementById('decision-note').textContent = Rmap
-    ? `La phrase ${N} et la version (${{focus: 'chants enregistrés', focus_denoised: 'chants débruités', focus_day_gain: 'plancher + gain par bande'}[version]}) choisies plus haut. Le plan coloré donne la phrase que choisit le readout en chaque point du plan des deux premières composantes, à la valeur de la troisième que fixe le curseur, les autres composantes au centre des états (${{all: "l'ACP de tous les états des chants, choisie plus haut : son centre est la moyenne de tous les états", end: "l'ACP des états à la fin de la phrase, choisie plus haut : son centre est la moyenne de ces états"}[space] ?? "l'ACP des états de la phrase, choisie plus haut : son centre est la moyenne des états pendant la phrase"}). En 3D, le curseur déplace ce plan le long de PC3 et la figure tourne à la souris. Le score d'une classe est linéaire dans l'état, donc les frontières sont droites. Les points sont les fins des occurrences tracées plus haut : leur remplissage donne la phrase que le readout prédit de leur état complet, leur bordure la vraie suite.`
+    ? `La phrase ${N} et la version (${{focus: 'chants enregistrés', focus_denoised: 'chants débruités', focus_day_gain: 'plancher + gain par bande'}[version]}) choisies plus haut. Le plan coloré donne la phrase que choisit le readout en chaque point du plan des deux premières composantes, à la valeur de la troisième que fixe le curseur, les autres composantes au centre des états (${{all: "l'ACP de tous les états des chants, choisie plus haut : son centre est la moyenne de tous les états", end: "l'ACP des états à la fin de la phrase, choisie plus haut : son centre est la moyenne de ces états", wout: "le sous-espace du readout, choisi plus haut : son centre est la moyenne des états à la fin de la phrase", dpca: "la dPCA, choisie plus haut : son centre est la moyenne des états moyens des suites"}[space] ?? "l'ACP des états de la phrase, choisie plus haut : son centre est la moyenne des états pendant la phrase"}). En 3D, le curseur déplace ce plan le long de PC3 et la figure tourne à la souris. Le score d'une classe est linéaire dans l'état, donc les frontières sont droites. Les points sont les fins des occurrences tracées plus haut : leur remplissage donne la phrase que le readout prédit de leur état complet, leur bordure la vraie suite.`
     : `Le readout n'est pas enregistré pour cette phrase.`;
   if (Rmap) {
     const [z0, z1] = range(K3), middle = [...ends.map(e => e.z)].sort((a, b) => a - b)[Math.floor(ends.length / 2)];
@@ -278,18 +339,19 @@ const renderFocus = () => {
     if (drawing !== drawnReadout) { Plotly.purge('decision-map'); drawnReadout = drawing; }
     const R = Rmap, z = +slider.value, [x0, x1] = range(K1), [y0, y1] = range(K2), [z0, z1] = range(K3), flat = decisionView === '2d', n = flat ? 140 : 90;
     document.getElementById('decision-pc3-value').textContent = fr(z, 2);
+    document.getElementById('decision-pc3-name').textContent = axisName(2);
     document.querySelectorAll('#decision-view button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === decisionView));
     const xs = Array.from({length: n}, (_, i) => x0 + (x1 - x0) * i / (n - 1)), ys = Array.from({length: n}, (_, j) => y0 + (y1 - y0) * j / (n - 1));
     const decided = ys.map(y => xs.map(x => { let best = 0, top = -Infinity; R.offset.forEach((o, c) => { const s = o + R.coefficients[c][0] * x + R.coefficients[c][1] * y + R.coefficients[c][2] * z; if (s > top) { top = s; best = c; } }); return best; }));
     const present = [...new Set(decided.flat())].sort((a, b) => a - b), index = new Map(present.map((c, i) => [c, i])), k = present.length;
     const colorscale = present.flatMap((c, i) => [[i / k, shade(R.labels[c])], [(i + 1) / k, shade(R.labels[c])]]);
     const level = decided.map(row => row.map(c => index.get(c) + 0.5)), text = decided.map(row => row.map(c => name(R.labels[c])));
-    const label = e => `${N} → ${name(e.next)}, ${e.date} ; prédit : ${name(e.predicted)} ; PC3 = ${fr(e.z, 2)}`;
+    const label = e => `${N} → ${name(e.next)}, ${e.date} ; prédit : ${name(e.predicted)} ; ${axisName(2)} = ${fr(e.z, 2)}`;
     // (the classes of the plane and of the points, in the order of the readout)
     const keyLabels = R.labels.filter((l, c) => present.includes(c) || ends.some(e => e.predicted === l || e.next === l));
     document.getElementById('decision-key').innerHTML = keyLabels.map(l => `<span><i style="background:${shade(l)}"></i>${name(l)}</span>`).join('') +
-      (flat ? '' : `<span>points pâles : à plus de ${fr(0.08 * (z1 - z0), 2)} du plan sur PC3</span>`);
-    const title = k => `PC${k + 1} (${pct(AX[k], 0)})`;
+      (flat ? '' : `<span>points pâles : à plus de ${fr(0.08 * (z1 - z0), 2)} du plan sur ${axisName(2)}</span>`);
+    const title = k => `${axisName(k)} (${pct(AX[k], 0)})`;
     const layout = {paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: css('--ink2'), size: 11}, showlegend: false, uirevision: decisionView};
     if (flat) {
       const axis = k => ({title: {text: title(k)}, gridcolor: css('--grid'), zeroline: false});
@@ -313,6 +375,7 @@ const renderFocus = () => {
   slider.oninput = drawReadout;
   document.querySelectorAll('#focus-colour button').forEach(b => { b.onclick = () => { colourBy = b.dataset.view; draw3d(); }; });
   draw3d();
+  drawTime();
   if (Rmap) {
     drawReadout();
     // (the ends of the occurrences: how often the readout predicts the true next phrase, and its most frequent error)
@@ -368,6 +431,7 @@ const phrases = Object.keys(D.focus).sort(byName);
 document.getElementById('focus-phrase').innerHTML = phrases.map(p => `<option value="${p}"${p === focusPhrase ? ' selected' : ''}>${name(p)} → ${D.focus[p].compared.slice(0, 3).map(name).join(', ')}${D.focus[p].compared.length > 3 ? '…' : ''}</option>`).join('');
 document.getElementById('focus-phrase').onchange = event => { focusPhrase = event.target.value; renderFocus(); };
 document.querySelectorAll('#focus-space button').forEach(b => { b.onclick = () => { if (!b.disabled) { pcaSpace = b.dataset.view; Plotly.purge('focus-3d'); Plotly.purge('decision-map'); renderFocus(); } }; });
+document.querySelectorAll('#focus-paths button').forEach(b => { b.onclick = () => { pathsShown = b.dataset.view; renderFocus(); }; });
 document.querySelectorAll('#focus-version button').forEach(b => { b.onclick = () => { if (!b.disabled) { chosenVersion = b.dataset.view; renderFocus(); } }; });
 renderFocus();
 </script>

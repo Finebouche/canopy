@@ -7,7 +7,10 @@ As in their Methods ("Seeking ROIs with sequence correlations", step 2): the sig
 mean state over the frames of the phrase (they sum the fluorescence of a neuron over the phrase), is compared between
 the occurrences of a phrase type (the target) that differ by the identity of the k-th phrase before it (past) or after
 it (future), with a one-way ANOVA. For k >= 2, the phrases in between are fixed: one test per sequence of intermediate
-phrases found in at least 10 % of the occurrences of the target. A test needs 10 occurrences, in contexts of 2
+phrases found in at least 10 % of the occurrences of the target. A third direction, "future given past", tests the
+future with the phrase sung just before the target fixed as well: the next phrase depends on the previous one (the
+syntax), so a signal that differs with the next phrase could otherwise reflect the previous phrase only. A test needs
+10 occurrences, in contexts of 2
 occurrences at least (theirs: 10 repeats, no context of a single song). START and END count as contexts. Their control
 of the durations is repeated ("controlled": the ANOVA on the residuals of a linear regression of the signal on the
 duration of the target, its time in the song and the durations of the intermediate phrases).
@@ -107,14 +110,15 @@ if __name__ == "__main__":
     labels_of = {w: [START] + [label for _, _, label in songs[w]["next_phrases"]] + [END] for w in test_songs}
     rng = np.random.default_rng(SEED)
     tests = []
-    for direction, step in (("past", -1), ("future", 1)):
+    for direction, step, past_fixed in (("past", -1, False), ("future", 1, False), ("future given past", 1, True)):
         for order in ORDERS:
             for target, occurrences in phrases.groupby("label"):
                 found = []  # ((row, intermediate phrases, context, row of the context phrase or None for START and END))
                 for row, w, k in zip(occurrences.index, occurrences["wave"], occurrences["index"]):
                     position = k + 1 + step * order  # (in labels_of: the phrase k is at k + 1)
                     if 0 <= position < len(labels_of[w]):
-                        between = tuple(labels_of[w][k + 1 + step * j] for j in range(1, order))
+                        # (the intermediate phrases, then the previous phrase if it is fixed too)
+                        between = tuple(labels_of[w][k + 1 + step * j] for j in range(1, order)) + (labels_of[w][k],) * past_fixed
                         found.append((row, between, labels_of[w][position], row + step * order if 0 < position < len(labels_of[w]) - 1 else None))
                 for between, share in Counter(b for _, b, _, _ in found).items():
                     kept = [(row, context, other) for row, b, context, other in found if b == between]

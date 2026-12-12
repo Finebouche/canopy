@@ -1,11 +1,12 @@
 """
-Data of the transition matrices of Figure 2 of the abstract (abstract.tex): for the train songs and the test songs of
+Data of the transition matrices of the figure "The training and test songs of marron1 have the same syntax" of the
+article (article.tex): for the train songs and the test songs of
 marron1 (with calls), the probability of each next phrase knowing the current label, P(next | current), and their
 difference (test - train). Rows: the start of the song, then the phrases and the call; columns: the next phrases, the
 call and the end of the song, both sorted by their frequency as targets in the train songs.
 
 Results: data/transitions_{train,test,difference}.dat (x: column, y: row, p: value) and data/transitions_labels.tex
-(the labels of the rows and of the columns, as \\def's read by abstract.tex), in this folder.
+(the labels of the rows and of the columns, as \\def's read by article.tex), in this folder.
 Usage (from the root of the repository): CANOPY_WITH_CALLS=1 python articles/article2_groove/transition_matrices.py
 """
 from pathlib import Path

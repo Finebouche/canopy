@@ -34,7 +34,12 @@ offset, pc1, pc2, pc3). The same on the principal components of all the states o
 test): the columns all1, all2, all3 of pca_paths.csv, explained_all of pca.csv, and offset_all, all1, all2, all3 of
 readout_map.csv. The same on the principal components of the states at the end of the phrase (one per occurrence, where
 the readout predicts): the columns end1, end2, end3 of pca_paths.csv, explained_end of pca.csv, and offset_end, end1,
-end2, end3 of readout_map.csv.
+end2, end3 of readout_map.csv. The same in the subspace of the readout: the principal components of the scores of the
+readout on the states at the end of the phrase, brought back to the space of the states by their patterns (Haufe et
+al. 2014), the columns wout1, wout2, wout3, explained_wout (share of the variance of the scores) and offset_wout. And the
+demixed principal components (dPCA, Kobak et al. 2016) of the mean states of the next phrases over the last frames of
+the phrase: dpca1 the first component of the time, dpca2 and dpca3 the first two of the next phrase (the columns
+dpca1 to dpca3, explained_dpca, offset_dpca; absent with fewer than two next phrases heard DPCA_MIN times at least).
 The frames of the first WARM_UP s of each song are left out of the three principal component analyses (the reservoir starts
 from a null state and reaches its usual states after about 1 s: in llb16, whose songs start without calls, they took
 one of the first three components of most phrases); they are projected all the same, and the column warm_up of
@@ -81,6 +86,11 @@ WARM_UP = 1.0  # (s, the start of each song left out of the principal component 
 PATH_COMPONENTS = 6  # (the principal components of each occurrence in pca_paths.csv)
 FOLDS = 5
 MIN_NEXT = 20  # (occurrences of each of the two next phrases compared, at least, for a phrase to be studied)
+DPCA_DIMENSIONS = 50  # (principal components of the states during the phrase in which the demixed components are searched)
+DPCA_MIN = 10  # (occurrences of a next phrase, at least, for its mean to enter the demixed principal components)
+DPCA_RIDGE = 1.0  # (ridge of the regressions of the demixed principal components, times the mean variance: on N, with the
+# songs split in two halves, the share of the variance of the held-out states at the end that the next phrase explains on
+# dpca2 and dpca3 is 0.30 with 1.0 against 0.02 with 1e-3, which fits the noise of the means)
 BATCH_OCCURRENCES = 3000  # (occurrences compared whose windows are kept in memory together: the phrases run by batches)
 
 if __name__ == "__main__":
@@ -257,22 +267,71 @@ if __name__ == "__main__":
             center_end = settled_ends.mean(axis=0)
             _, singular_end, V_end = np.linalg.svd(settled_ends - center_end, full_matrices=False)
             explained_end = singular_end ** 2 / (singular_end ** 2).sum()
+            # (the subspace of the readout: the principal components of the scores (x - centre) @ Wout of the states at the end
+            # of the phrase, u_k with variance l_k; the coordinate of a state on component k, z_k = (x - centre) @ Wout u_k,
+            # and its direction in the space of the states, the pattern a_k = C Wout u_k / l_k (Haufe et al. 2014, C the
+            # covariance of these states), so that the scores of centre + sum z_k a_k are those of the components,
+            # a_k @ Wout = u_k; their share of the variance of the scores. Not the principal components of the states in
+            # the span of the columns of Wout: the ridge puts the weights on the directions of small variance, and this
+            # span holds 0.1 % of the variance of the states at the end of N)
+            scores_end = (settled_ends - center_end) @ Wout
+            _, singular_wout, U_wout = np.linalg.svd(scores_end, full_matrices=False)
+            decoder_wout = (Wout @ U_wout[:3].T).T
+            pattern_wout = ((settled_ends - center_end).T @ (scores_end @ U_wout[:3].T) / (singular_wout[:3] ** 2)).T
+            explained_wout = singular_wout ** 2 / (singular_wout ** 2).sum()
+            # (the demixed principal components, Kobak et al. 2016, aligned on the end: the mean state of each next phrase
+            # with DPCA_MIN occurrences at least over the last frames of the phrase (its median duration, WINDOW_BEFORE_END
+            # s at most, the occurrences reaching the first WARM_UP s of the song left out), in the space of the first
+            # DPCA_DIMENSIONS principal components of the states during the phrase; two marginalizations, the time (the
+            # mean over the next phrases, minus the grand mean) and the next phrase (the rest, its interaction with the
+            # time included); for each one, a reduced-rank ridge regression of the marginalization on the means gives a
+            # decoder (the components of a state) and an encoder (the state of given components); dpca1 is the first
+            # component of the time, dpca2 and dpca3 the first two of the next phrase; their share of the variance of the
+            # means: 1 - |X - f d X|^2 / |X|^2; none with fewer than two such next phrases)
+            length = int(min(window, np.median([end - start + 1 for x, w, first, start, end in chosen])))
+            settled = np.array([end - length + 1 >= warm for x, w, first, start, end in chosen])
+            demixed = [g for g in groups if (settled & (labels == g)).sum() >= DPCA_MIN]
+            if len(demixed) >= 2:
+                Vk = V[:DPCA_DIMENSIONS]
+                means = np.stack([np.mean([(x[end - length + 1 - first:end + 1 - first] - center) @ Vk.T
+                                           for (x, w, first, start, end), ok, label in zip(chosen, settled, labels) if ok and label == g], axis=0)
+                                  for g in demixed])  # (next phrase, time, component)
+                grand = means.mean(axis=(0, 1))
+                X = (means - grand).reshape(-1, len(Vk)).T
+                X_time = np.broadcast_to(means.mean(axis=0, keepdims=True) - grand, means.shape).reshape(-1, len(Vk)).T
+                inverse = np.linalg.inv(X @ X.T + DPCA_RIDGE * np.trace(X @ X.T) / len(Vk) * np.eye(len(Vk)))
+                encoders, decoders = [], []
+                for X_part, q in [(X_time, 1), (X - X_time, 2)]:
+                    B = X_part @ X.T @ inverse
+                    U = np.linalg.svd(B @ X, full_matrices=False)[0][:, :q]
+                    encoders.append(U)
+                    decoders.append(U.T @ B)
+                encoder, decoder = np.hstack(encoders), np.vstack(decoders)
+                explained_dpca = np.array([1 - ((X - encoder[:, [k]] @ decoder[[k]] @ X) ** 2).sum() / (X ** 2).sum() for k in range(3)])
+                encoder_dpca, decoder_dpca, center_dpca = Vk.T @ encoder, decoder @ Vk, center + grand @ Vk
             rows = []
             for i, (x, w, first, start, end) in enumerate(chosen):
                 for f in range(max(first, start - before), end + 1, STEP):
                     pc, pc_all, pc_end = ((x[f - first] - center) @ V[:PATH_COMPONENTS].T, (x[f - first] - center_all) @ V_all[:3].T,
                                           (x[f - first] - center_end) @ V_end[:3].T)
+                    pc_wout = decoder_wout @ (x[f - first] - center_end)
+                    pc_dpca = decoder_dpca @ (x[f - first] - center_dpca) if len(demixed) >= 2 else None
                     rows.append(dict(occurrence=i, wave=w, next=labels[i], time=(f - start) * frame, to_end=(f - end) * frame,
                                      relative=(f - start) / max(end - start, 1), warm_up=f < warm, **{f"pc{k + 1}": pc[k] for k in range(PATH_COMPONENTS)},
-                                     **{f"all{k + 1}": pc_all[k] for k in range(3)}, **{f"end{k + 1}": pc_end[k] for k in range(3)}))
+                                     **{f"all{k + 1}": pc_all[k] for k in range(3)}, **{f"end{k + 1}": pc_end[k] for k in range(3)},
+                                     **{f"wout{k + 1}": pc_wout[k] for k in range(3)}, **({f"dpca{k + 1}": pc_dpca[k] for k in range(3)} if pc_dpca is not None else {})))
             pca_paths = pd.DataFrame(rows).round(4)
             # (the readout on the space of the first three components: the state centre + pc1 V1 + pc2 V2 + pc3 V3, the other
             # components at the centre, gives to each class the score offset + pc1 a1 + pc2 a2 + pc3 a3)
             readout_map = pd.DataFrame(dict(label=[str(c) for c in classes], offset=center @ Wout + bout, **{f"pc{k + 1}": V[k] @ Wout for k in range(3)},
                                             offset_all=center_all @ Wout + bout, **{f"all{k + 1}": V_all[k] @ Wout for k in range(3)},
-                                            offset_end=center_end @ Wout + bout, **{f"end{k + 1}": V_end[k] @ Wout for k in range(3)}))
+                                            offset_end=center_end @ Wout + bout, **{f"end{k + 1}": V_end[k] @ Wout for k in range(3)},
+                                            offset_wout=center_end @ Wout + bout, **{f"wout{k + 1}": pattern_wout[k] @ Wout for k in range(3)},
+                                            **(dict(offset_dpca=center_dpca @ Wout + bout, **{f"dpca{k + 1}": encoder_dpca[:, k] @ Wout for k in range(3)})
+                                               if len(demixed) >= 2 else {})))
             pca_explained = pd.DataFrame(dict(component=np.arange(1, 11), explained=explained[:10], explained_all=explained_all[:10],
-                                               explained_end=explained_end[:10]))
+                                               explained_end=explained_end[:10], explained_wout=np.pad(explained_wout[:10], (0, max(0, 10 - len(explained_wout))), constant_values=np.nan),
+                                               **(dict(explained_dpca=np.pad(explained_dpca, (0, 7), constant_values=np.nan)) if len(demixed) >= 2 else {})))
             # (the next phrase on each of the first ten components at the end of the phrase: balanced accuracy, cross-validated,
             # over the next phrases with FOLDS occurrences at least; none with fewer than two such next phrases)
             ends_pc = (ends - center) @ V[:10].T
