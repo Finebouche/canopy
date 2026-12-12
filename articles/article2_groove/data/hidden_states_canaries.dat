@@ -1,0 +1,11 @@
+x canary past_whole past_current past_mfcc past_shuffled future_whole future_current future_mfcc future_shuffled
+0 marron1 63.9 31.4 43.2 7.0 17.9 24.2 18.6 7.6
+1 llb3 86.2 45.1 42.7 14.4 19.9 32.1 22.8 4.9
+2 llb11 74.4 49.5 43.8 9.9 26.0 42.6 20.6 6.4
+3 llb16 76.6 28.5 30.8 8.1 15.2 24.0 16.1 5.2
+4 markowitz1 46.8 20.6 25.8 4.6 13.9 12.8 14.0 5.8
+5 markowitz2 45.9 24.7 26.2 5.1 12.4 15.5 13.8 5.7
+6 markowitz3 41.5 24.1 28.4 5.1 16.5 20.5 17.3 8.6
+7 markowitz4 61.0 40.0 40.0 4.1 15.7 16.9 15.7 4.4
+8 markowitz5 40.9 27.4 20.0 6.4 17.1 28.1 15.0 5.2
+9 markowitz6 60.1 30.2 21.2 6.2 12.5 15.5 15.4 3.8
