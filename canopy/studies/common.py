@@ -181,6 +181,16 @@ def conditions(size, study):
 
 
 # ---- paired comparisons of the results
+def save_comparisons(comparisons, path):
+    """Writes the paired comparisons in the CSV file path, unless there is none (a single condition evaluated, or
+    without the reference condition: nothing to pair)."""
+    if comparisons.empty:
+        print(f"No paired comparison ({path.name} not written)")
+        return
+    comparisons.to_csv(path, index=False)
+    print("Comparisons saved to", path)
+
+
 def compare(results, metric, reference, nb_bootstrap=10000):
     """Paired comparisons by seed of the metric (condition A - condition B), for each size: each condition with the
     reference condition, the HAG models with their projections and the hybrids with their parts."""

@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 from canopy.settings import PREFIXES, SYLLABLE_SCORE, outputs_dir
-from canopy.studies.common import compare, conditions
+from canopy.studies.common import compare, conditions, save_comparisons
 from canopy.studies.next_phrase.syllables.study import choose_ridge
 from canopy.studies.next_phrase.syllables.task import evaluate, load_task_dataset
 
@@ -63,5 +63,5 @@ if __name__ == "__main__":
     print(comparisons.round(4).to_string(index=False))
     PERFORMANCES.mkdir(parents=True, exist_ok=True)
     results.to_csv(PERFORMANCES / f"{NAME}.csv", index=False)
-    comparisons.to_csv(PERFORMANCES / f"{NAME}_comparisons.csv", index=False)
-    print("Saved to", PERFORMANCES / f"{NAME}.csv", "and", PERFORMANCES / f"{NAME}_comparisons.csv")
+    print("Saved to", PERFORMANCES / f"{NAME}.csv")
+    save_comparisons(comparisons, PERFORMANCES / f"{NAME}_comparisons.csv")

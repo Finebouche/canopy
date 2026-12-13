@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 
 from canopy.settings import outputs_dir
-from canopy.studies.common import compare, conditions
+from canopy.studies.common import compare, conditions, save_comparisons
 from canopy.studies.phrase_boundaries.study import cross_validate
 from canopy.studies.phrase_boundaries.task import evaluate, load_task_dataset
 
@@ -53,4 +53,4 @@ if __name__ == "__main__":
     print(comparisons.round(4).to_string(index=False))
     PERFORMANCES.mkdir(parents=True, exist_ok=True)
     results.to_csv(PERFORMANCES / "evaluation.csv", index=False)
-    comparisons.to_csv(PERFORMANCES / "comparisons.csv", index=False)
+    save_comparisons(comparisons, PERFORMANCES / "comparisons.csv")
