@@ -2,13 +2,14 @@
 Writes visualisations/résultats/comparaison_canaris.html: the prediction of the next phrase on the ten canaries (marron1
 with its calls, llb3, llb11 and llb16, markowitz1 to 6), by the reservoirs random_ei of 500 and 1000 neurons, with and
 without leak, on each input (audio, labels of the phrases with and without their durations, labels of the syllables in
-three variants; on marron1 with leak only, the deltas and delta-deltas of the MFCC without the MFCC, CANOPY_DELTAS_ONLY, and
-the MFCC with a fixed floor per band and the gain of the day per band on the song, CANOPY_FLOOR_BAND_GAIN),
+three variants; on marron1 with leak only, the deltas and delta-deltas of the MFCC without the MFCC, CANOPY_DELTAS_ONLY, the
+MFCC with a fixed floor per band and the gain of the day per band on the song, CANOPY_FLOOR_BAND_GAIN, and on these
+corrected MFCC their deltas alone or the MFCC with their deltas, CANOPY_MFCC_AND_DELTAS),
 and by the n-grams of the same labels (the configuration chosen by the cross-validation of
 canopy.studies.next_phrase.syllables.ngrams). The results missing (campaign slurm/submit_canaries.sh not finished) are
 printed; rerun this script once they are in outputs/.
 
-Read: outputs/next_phrase/performances/<prefix>next_phrase_[calls_][deltas_|floor_gain_][leak_]hpo.csv (audio, deltas, floor_gain),
+Read: outputs/next_phrase/performances/<prefix>next_phrase_[calls_][deltas_|mfcc_deltas_][floor_gain_][leak_]hpo.csv (audio and its variants),
 outputs/next_phrase/labels/performances/<prefix>next_phrase_labels_[calls_][durations_][leak_]hpo.csv (labels),
 outputs/next_phrase/syllables/performances/<prefix>next_syllable_[calls_][phrases_][change_][leak_]hpo.csv (syllables) and
 <prefix>next_syllable_[calls_]ngrams.csv (n-grams), outputs/next_phrase/syllables/analysis/<prefix>syllable_counts.csv
@@ -26,9 +27,11 @@ PERFORMANCES = ROOT / "outputs" / "next_phrase"
 CANARIES = ["marron1", "llb3", "llb11", "llb16", *(f"markowitz{bird}" for bird in range(1, 7))]
 MODEL, SIZES = "random_ei", (500, 1000)
 # (input key, label, folder, name of the results: <prefix><study>[calls_]<variant>[leak_]hpo.csv, column of the accuracy)
-RESERVOIRS = [("audio", "audio", "performances", "next_phrase_", "", "accuracy"),
-              ("floor_gain", "audio, plancher + gain par bande", "performances", "next_phrase_", "floor_gain_", "accuracy"),
-              ("deltas", "deltas de l'audio, sans les MFCC", "performances", "next_phrase_", "deltas_", "accuracy"),
+RESERVOIRS = [("audio", "audio, MFCC bruts", "performances", "next_phrase_", "", "accuracy"),
+              ("floor_gain", "audio, MFCC corrigés", "performances", "next_phrase_", "floor_gain_", "accuracy"),
+              ("mfcc_deltas_floor_gain", "audio, MFCC corrigés + deltas", "performances", "next_phrase_", "mfcc_deltas_floor_gain_", "accuracy"),
+              ("deltas_floor_gain", "audio, deltas seuls des MFCC corrigés", "performances", "next_phrase_", "deltas_floor_gain_", "accuracy"),
+              ("deltas", "audio, deltas seuls des MFCC bruts", "performances", "next_phrase_", "deltas_", "accuracy"),
               ("syllables_phrases", "syllabes, readout des phrases", "syllables/performances", "next_syllable_", "phrases_", "accuracy"),
               ("syllables_change", "syllabes, changement connu", "syllables/performances", "next_syllable_", "change_", "accuracy_change_known"),
               ("syllables", "syllabes, tel quel", "syllables/performances", "next_syllable_", "", "accuracy"),
@@ -53,7 +56,7 @@ for canary in CANARIES:
             for size in SIZES:
                 rows = None if results is None else results[(results.condition == MODEL) & (results.network_size == size)]
                 if rows is None or rows.empty:
-                    if key in ("floor_gain", "deltas"):  # (studied on marron1 with leak only)
+                    if key in ("floor_gain", "mfcc_deltas_floor_gain", "deltas_floor_gain", "deltas"):  # (studied on marron1 with leak only)
                         continue
                     missing.append(f"{canary} : {dict((k, l) for k, l, *_ in RESERVOIRS)[key]}, {size} neurones, {'avec' if leak else 'sans'} fuite")
                     continue

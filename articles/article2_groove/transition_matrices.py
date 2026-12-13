@@ -5,8 +5,9 @@ marron1 (with calls), the probability of each next phrase knowing the current la
 difference (test - train). Rows: the start of the song, then the phrases and the call; columns: the next phrases, the
 call and the end of the song, both sorted by their frequency as targets in the train songs.
 
-Results: data/transitions_{train,test,difference}.dat (x: column, y: row, p: value) and data/transitions_labels.tex
-(the labels of the rows and of the columns, as \\def's read by article.tex), in this folder.
+Results: data/transitions_{train,test,difference}.dat (x: column, y: row, p: value), data/transitions_labels.tex
+(the labels of the rows and of the columns, read by figures.py) and data/targets.dat (the share of each target among
+the prediction points of the train songs and of the test songs, in %), in this folder.
 Usage (from the root of the repository): CANOPY_WITH_CALLS=1 python articles/article2_groove/transition_matrices.py
 """
 from pathlib import Path
@@ -38,6 +39,9 @@ for name, matrix in probabilities.items():
     # one line per cell, row by row (pgfplots matrix plot*, mesh/cols = number of columns)
     lines = [f"{x} {y} {matrix.iat[y, x]:.4f}" for y in range(len(row_labels)) for x in range(len(columns))]
     (folder / f"transitions_{name}.dat").write_text("x y p\n" + "\n".join(lines) + "\n")
+# the share of each target (next label) among the prediction points of the train songs and of the test songs, in %
+shares = pd.crosstab(data["next"], data.split, normalize="columns").reindex(columns)[["train", "test"]] * 100
+shares.rename_axis("label").reset_index().to_csv(folder / "targets.dat", sep=" ", index=False, float_format="%.2f")
 (folder / "transitions_labels.tex").write_text(
     f"\\def\\transitionrows{{{','.join(row_labels)}}}\n\\def\\transitioncolumns{{{','.join(columns)}}}\n"
     f"\\def\\transitionnrows{{{len(row_labels)}}}\n\\def\\transitionncolumns{{{len(columns)}}}\n")

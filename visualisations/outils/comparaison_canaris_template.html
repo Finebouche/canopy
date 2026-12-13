@@ -48,10 +48,10 @@ details{margin-top:18px;font-size:13px;color:var(--ink2)}details ul{columns:2;ma
 </div>
 
 <h2>Exactitude en test de chaque modèle, canari par canari</h2>
-<p>Ronds : réservoirs ; losanges : n-grammes. Cliquer sur un modèle l'affiche ou le cache. Les syllabes lues telles quelles sont cachées au départ, car leur exactitude est bien plus basse. Deux variantes de l'audio ne sont mesurées que sur marron1 avec fuite, chacune avec sa propre HPO. Dans « plancher + gain par bande », les MFCC sont calculés après un plancher fixe par bande et la correction du niveau du chant, jour par jour et bande par bande (page sur le débruitage des canaris). Dans « deltas de l'audio », le réservoir ne reçoit que les deltas et delta-deltas, retardés de 4 et 8 trames pour ne dépendre que du passé, avec un gain d'entrée par groupe.</p>
+<p>Ronds : réservoirs ; losanges : n-grammes. Cliquer sur un modèle l'affiche ou le cache. Les syllabes lues telles quelles sont cachées au départ, car leur exactitude est bien plus basse. L'audio est donné au réservoir sous forme de MFCC. Les MFCC bruts sont calculés sur l'enregistrement tel quel : c'est la seule entrée audio mesurée sur les dix canaris. Quatre variantes ne sont mesurées que sur marron1 avec fuite, chacune avec sa propre HPO. Les MFCC corrigés sont calculés après un plancher fixe par bande et la correction du niveau du chant, jour par jour et bande par bande (« plancher + gain par bande », page sur le débruitage des canaris). Avec « + deltas », le réservoir reçoit aussi les deltas et delta-deltas de ces MFCC, retardés de 4 et 8 trames pour ne dépendre que du passé, avec un gain d'entrée par groupe. Avec « deltas seuls », il ne reçoit que ces deltas et delta-deltas, ceux des MFCC corrigés ou ceux des MFCC bruts. Les trois variantes sur les MFCC corrigés ont été cherchées avec le TPE à 20 essais au hasard et paramètres modélisés ensemble ; les MFCC bruts et leurs deltas seuls, avec l'ancien TPE.</p>
 <div class="legend" id="legend"></div>
 <div class="card"><div class="box" style="height:560px"><canvas id="dots" role="img" aria-label="Exactitude en test de chaque modèle pour chacun des dix canaris, avec le gain de l'audio sur le meilleur autre modèle"></canvas></div></div>
-<p class="note"><span class="bar"></span>Ce que l'audio ajoute : la barre verte va du meilleur des autres modèles affichés (étiquettes, syllabes, n-grammes) au réservoir sur l'audio, et son chiffre donne l'écart en points d'exactitude.</p>
+<p class="note"><span class="bar"></span>Ce que l'audio ajoute : la barre verte va du meilleur des autres modèles affichés (étiquettes, syllabes, n-grammes) au réservoir sur les MFCC bruts, et son chiffre donne l'écart en points d'exactitude. Pour marron1 avec fuite, elle va jusqu'au réservoir sur les MFCC corrigés, cherché avec le nouveau TPE alors que les autres modèles l'ont été avec l'ancien.</p>
 
 <h2>Les données de chaque canari</h2>
 <p>Chants, phrases et syllabes annotés, et nombre de classes à prédire (les types de phrase, les calls de marron1 et la fin du chant). 20 % des chants servent au test. Les syllabes viennent des annotations pour llb3, llb11 et llb16, et de l'audio pour marron1 et les waterslagers (seuil sur la puissance du chant).</p>
@@ -63,7 +63,7 @@ details{margin-top:18px;font-size:13px;color:var(--ink2)}details ul{columns:2;ma
 const DATA = /*DATA*/;
 const SERIES = /*SERIES*/;
 const CANARIES = Object.keys(DATA);
-const COLORS = {audio:'#008300', floor_gain:'#009e9e', deltas:'#7cc576', syllables_phrases:'#c62f2e', syllables_change:'#f0997b', syllables:'#eb6834', durations:'#a86f00', labels:'#e8b100',
+const COLORS = {audio:'#008300', floor_gain:'#009e9e', mfcc_deltas_floor_gain:'#00607a', deltas_floor_gain:'#7fd1d1', deltas:'#7cc576', syllables_phrases:'#c62f2e', syllables_change:'#f0997b', syllables:'#eb6834', durations:'#a86f00', labels:'#e8b100',
   ng_phrases:'#2a78d6', ng_syllables_phrases:'#534ab7', ng_syllables_change:'#9f97e8', ng_syllables:'#26215c'};
 const id = s => (s.kind === 'ngram' ? 'ng_' : '') + s.key;
 const shown = new Set(SERIES.map(id).filter(k => k !== 'syllables' && k !== 'ng_syllables'));
@@ -102,7 +102,7 @@ const dots = new Chart(document.getElementById('dots'), {type: 'scatter', data: 
     c.save();
     // one faint band every other canary, to follow a row across the plot
     CANARIES.forEach((_, i) => { if (i % 2 === 0) { c.fillStyle = band; c.fillRect(area.left, y.getPixelForValue(i) - h / 2, area.right - area.left, h); } });
-    // the gain of the audio: a thin green bar from the best other model to the audio
+    // the gain of the audio: a thin green bar from the best other model to the audio (gap)
     c.fillStyle = gain; c.globalAlpha = 0.45;
     gap.forEach((g, i) => { if (g && g[0] > g[1]) { const a = x.getPixelForValue(g[1]), b = x.getPixelForValue(g[0]); c.beginPath(); c.roundRect(a, y.getPixelForValue(i) - 2, b - a, 4, 2); c.fill(); } });
     c.restore();
@@ -122,14 +122,15 @@ function draw() {
     backgroundColor: COLORS[id(s)], borderColor: card, borderWidth: 1.5,
     data: CANARIES.map((c, i) => { const v = value(s, c); return v && {x: v[0], y: i, std: v[1], note: v[2], serie: (s.kind === 'ngram' ? '' : 'réservoir sur ') + s.label}; }).filter(Boolean)
   }));
-  // gap: audio minus the best visible model on the labels or the syllables
+  // gap: the audio minus the best visible model on the labels or the syllables; the audio is the corrected MFCC where
+  // they are measured and shown (marron1 with leak), the raw MFCC otherwise
   const best = CANARIES.map(c => {
     let top = null;
-    visible.filter(s => !['audio', 'floor_gain', 'deltas'].includes(id(s))).forEach(s => { const v = value(s, c); if (v && (!top || v[0] > top[0])) top = [v[0], (s.kind === 'ngram' ? '' : 'réservoir sur ') + s.label]; });
+    visible.filter(s => !['audio', 'floor_gain', 'mfcc_deltas_floor_gain', 'deltas_floor_gain', 'deltas'].includes(id(s))).forEach(s => { const v = value(s, c); if (v && (!top || v[0] > top[0])) top = [v[0], (s.kind === 'ngram' ? '' : 'réservoir sur ') + s.label]; });
     return top;
   });
-  const audio = SERIES.find(s => id(s) === 'audio');
-  gap = CANARIES.map((c, i) => { const a = shown.has('audio') && value(audio, c); return a && best[i] ? [a[0], best[i][0], best[i][1]] : null; });
+  const audio = SERIES.find(s => id(s) === 'audio'), corrected = SERIES.find(s => id(s) === 'floor_gain');
+  gap = CANARIES.map((c, i) => { const a = (shown.has('floor_gain') && value(corrected, c)) || (shown.has('audio') && value(audio, c)); return a && best[i] ? [a[0], best[i][0], best[i][1]] : null; });
   // the same scale for both sizes and both leaks: the range of the visible models over all of them, to the nearest 5 %
   const all = visible.flatMap(s => CANARIES.flatMap(c => s.kind === 'ngram' ? [(DATA[c].ngrams[s.key] || [])[0]]
     : Object.values(DATA[c].reservoirs[s.key] || {}).map(v => v[0]))).filter(v => v != null);
