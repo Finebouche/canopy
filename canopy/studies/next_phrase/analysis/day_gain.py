@@ -46,8 +46,8 @@ from joblib import Parallel, delayed
 from canopy.datasets.denoising import (BACKGROUND_MARGIN, BAND_FLOOR_SPLIT, DAY_GAIN_PERCENTILE, DENOISE_LOW_BAND,
                                        DENOISE_OVER, DENOISE_WINDOW, MIN_BACKGROUND, day_band_gains, day_gains,
                                        denoised, noise_profile)
-from canopy.datasets.load import (SONGS_SAMPLING_RATE, annotations_of_songs, canary_mfcc_config, load_songs,
-                                  recording_day, song_phrases)
+from canopy.datasets.load import annotations_of_songs, load_songs
+from canopy.datasets.preprocessing import SONGS_SAMPLING_RATE, canary_mfcc_config, recording_day, song_phrases
 from canopy.settings import outputs_dir
 
 BAND_GAIN_BAND = (500, 10000)  # (Hz: the band of the gain by mel band)
@@ -86,15 +86,15 @@ if __name__ == "__main__":
         return clean, np.median(S[:, outside], axis=1) if outside.sum() >= MIN_BACKGROUND else None, peaks, int((S.max(axis=0) <= S.min()).sum()) if S.min() <= -100 else 0
 
     measured = dict(zip(songs, Parallel(n_jobs=-1)(delayed(measure)(wave) for wave in songs)))
-    gains, phrases = day_gains({wave: clean for wave, (clean, *_) in measured.items()}, config)
-    recorded, _ = day_gains({wave: songs[wave]["audio"] for wave in songs}, config)
-    train, _ = day_gains({wave: songs[wave]["audio"] for wave in train_songs}, config)
+    gains, phrases = day_gains({wave: clean for wave, (clean, *_) in measured.items()}, config, annotations_of_songs())
+    recorded, _ = day_gains({wave: songs[wave]["audio"] for wave in songs}, config, annotations_of_songs())
+    train, _ = day_gains({wave: songs[wave]["audio"] for wave in train_songs}, config, annotations_of_songs())
     backgrounds = pd.DataFrame([(recording_day(wave), background[centres < BAND_FLOOR_SPLIT].mean(), background[centres >= BAND_FLOOR_SPLIT].mean())
                                 for wave, (_, background, *_) in measured.items() if background is not None], columns=["day", "background_low", "background_high"])
     backgrounds = backgrounds.groupby("day").median()
 
     # ---- the gain of each day by mel band, from the train songs as recorded
-    bands = day_band_gains({wave: songs[wave]["audio"] for wave in train_songs}, dict(config, fmin=BAND_GAIN_BAND[0], fmax=BAND_GAIN_BAND[1]))
+    bands = day_band_gains({wave: songs[wave]["audio"] for wave in train_songs}, dict(config, fmin=BAND_GAIN_BAND[0], fmax=BAND_GAIN_BAND[1]), annotations_of_songs())
     band_centres = librosa.mel_frequencies(n_mels=bands.shape[1] + 2, fmin=BAND_GAIN_BAND[0], fmax=BAND_GAIN_BAND[1])[1:-1]
     bands.columns = band_centres.round(1)
 

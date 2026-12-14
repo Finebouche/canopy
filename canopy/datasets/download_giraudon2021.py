@@ -31,7 +31,7 @@ def download(audio_dir):
 
 
 if __name__ == "__main__":
-    from canopy.datasets.load import download_canary_if_needed  # (here only: canopy.datasets.load imports this module)
+    from canopy.datasets.load import download_canary_if_needed# (here only: canopy.datasets.load imports this module)
 
     _, audio_dir = download_canary_if_needed()
     print(f"{len(list(audio_dir.rglob('*.wav')))} recordings in {audio_dir}")

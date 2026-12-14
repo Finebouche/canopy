@@ -6,7 +6,7 @@ syllable per step (canopy.studies.next_phrase.syllables.task).
     the smoothed power of the song, the threshold relative to the level of the phrase), and a phrase where none is
     found counts one syllable;
   - llb3, llb11 and llb16 are annotated by syllable: the syllables of a phrase are its annotated segments.
-Phrases: those of the next phrase (canopy.datasets.load.song_phrases: the ignored labels removed, SIL and TRASH for
+Phrases: those of the next phrase (canopy.datasets.preprocessing.song_phrases: the ignored labels removed, SIL and TRASH for
 marron1 with its calls, those of canopy.datasets.load for the others, and the repeated labels merged), in
 their order in the song.
 
@@ -23,7 +23,8 @@ from joblib import Parallel, delayed
 from scipy.signal import resample_poly
 
 from canopy.datasets.load import (DATASETS as VOCALIZATIONS, DATASETS_DIR, annotations_of_songs,
-                                  download_canary_if_needed, song_phrases)
+                                  download_canary_if_needed)
+from canopy.datasets.preprocessing import song_phrases
 from canopy.settings import DATASET_NAME
 from canopy.studies.next_phrase.syllables.task import COUNTS
 from canopy.studies.syllable_generation.syllables import SAMPLING_RATE, smoothed_power, syllable_bounds

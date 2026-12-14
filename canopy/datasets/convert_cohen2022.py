@@ -16,7 +16,8 @@ from pathlib import Path, PurePosixPath
 import pandas as pd
 import soundfile as sf
 
-from canopy.datasets.load import DATASETS_DIR, SONGS_SAMPLING_RATE
+from canopy.datasets.load import DATASETS_DIR
+from canopy.datasets.preprocessing import SONGS_SAMPLING_RATE
 
 
 def convert(archive, bird):

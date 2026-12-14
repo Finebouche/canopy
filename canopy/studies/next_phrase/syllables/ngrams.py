@@ -28,7 +28,7 @@ Usage: CANOPY_WITH_CALLS=1 python -m canopy.studies.next_phrase.syllables.ngrams
 import numpy as np
 import pandas as pd
 
-from canopy.datasets.load import cv_folds
+from canopy.datasets.preprocessing import cv_folds
 from canopy.settings import CALLS, DATASET_PREFIX, FOLD_SEED, N_FOLDS, outputs_dir
 from canopy.studies.next_phrase.labels.ngrams import fit, phrase_sequence, predict
 from canopy.studies.next_phrase.syllables.task import START, changed, load_task_dataset

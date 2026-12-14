@@ -23,7 +23,7 @@ their names, their storage, the cross-validation.
     or "cmaes", and CANOPY_SAMPLER_REPEAT: its repetition, 0 (default), 1... (canopy.studies.next_phrase.samplers;
     studies "next_phrase_..._<sampler>_r<repetition>_"); the other studies always use TPE;
   CANOPY_SPLIT_BY_DAY=1: the train/test split and the folds of the studies by day of recording instead of by song
-    (canopy.datasets.load.split_canary_songs and cv_folds; studies "days_..."; the results are the same:
+    (canopy.datasets.preprocessing.split_canary_songs and cv_folds; studies "days_..."; the results are the same:
     canopy.studies.next_phrase.analysis.splits);
   CANOPY_N_TRIALS: trials of a study (400); CANOPY_WORKERS: processes optimizing a study (1);
   CANOPY_JOB_STUDIES_DIR: folder of the Optuna database of a job (set by slurm/canary.sbatch, in /dev/shm during the
@@ -99,7 +99,7 @@ if DATASET_NAME != "marron1" and CALLS:
 DATASET_PREFIX = "" if DATASET_NAME == "marron1" else f"{DATASET_NAME}_"  # (names of the studies and of the results)
 DATABASE_NAME = f"{DATASET_NAME}_db.sqlite3"
 
-N_FOLDS = 3  # (cross-validation by song on the train songs, by day with CANOPY_SPLIT_BY_DAY=1: canopy.datasets.load.cv_folds)
+N_FOLDS = 3  # (cross-validation by song on the train songs, by day with CANOPY_SPLIT_BY_DAY=1: canopy.datasets.preprocessing.cv_folds)
 FOLD_SEED = 0
 CV_SEED = 1000  # (the matrices of fold k drawn with np.random.seed(CV_SEED + k), the same for all the trials)
 
@@ -114,7 +114,7 @@ PREFIXES = {"phrase_boundaries": "",  # (the boundary studies have no variant: n
             "syllables_classification": "syllables_" + "gains_" * INPUT_GAINS + "leak_" * LEAK}
 
 
-# (CANOPY_SPLIT_BY_DAY=1: the split by day of recording, canopy.datasets.load.SPLIT_BY_DAY; studies "days_...")
+# (CANOPY_SPLIT_BY_DAY=1: the split by day of recording, canopy.datasets.preprocessing.SPLIT_BY_DAY; studies "days_...")
 SPLIT_BY_DAY = os.environ.get("CANOPY_SPLIT_BY_DAY") == "1"
 PREFIXES = {study: DATASET_PREFIX + "days_" * SPLIT_BY_DAY + prefix for study, prefix in PREFIXES.items()}
 

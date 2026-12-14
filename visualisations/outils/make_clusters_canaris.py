@@ -4,7 +4,7 @@ Writes visualisations/résultats/clusters_des_canaris.html: one UMAP in 3D of th
 they are or from the MFCC of their denoised recordings.
 
 Phrases: the annotated segments, silences (SIL) and noises (TRASH) ignored, the consecutive segments of the same label
-merged (canopy.datasets.load.song_phrases). JOINT_POINTS phrases of each canary, drawn at random, are reduced together
+merged (canopy.datasets.preprocessing.song_phrases). JOINT_POINTS phrases of each canary, drawn at random, are reduced together
 by one UMAP in 3D (15 neighbors, min_dist 0.1).
 
 Description of a phrase: its rhythm, without the mean of its MFCC. The trajectory x(t) of its 13 MFCC (those of
@@ -65,7 +65,8 @@ from joblib import Parallel, delayed
 from scipy.linalg import orthogonal_procrustes
 from sklearn.neighbors import NearestNeighbors
 
-from canopy.datasets.load import DATASETS, annotations_of, load_dataset, recordings_of, song_phrases, songs_mfcc
+from canopy.datasets.load import DATASETS, annotations_of, load_dataset, recordings_of
+from canopy.datasets.preprocessing import song_phrases, songs_mfcc
 from canopy.datasets.denoising import denoised, noise_profile
 
 ROOT = Path(__file__).resolve().parents[2]

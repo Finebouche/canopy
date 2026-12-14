@@ -1,6 +1,8 @@
 """
 Loading of the datasets, one call for all of them: load_dataset(dataset=...) gives the recordings of a dataset of
-DATASETS with their MFCC, their phrases and their train/test split. The data are in DATASETS_DIR
+DATASETS with their MFCC, their phrases and their train/test split. This module reads the files (annotations, audio,
+caches of the MFCC); what it computes from them is in canopy.datasets.preprocessing (MFCC, phrases, split, scaling) and
+in canopy.datasets.denoising (denoising and corrections of the drift of the recordings). The data are in DATASETS_DIR
 (canopy/datasets/data, apart from the code of this package), one folder per dataset.
 
 marron1 (CANARY_DIR): the canary M1 of Giraudon et al. 2021 (M1-2016-spring, https://zenodo.org/records/6521932). Canary
@@ -21,20 +23,14 @@ annotations (a CSV for each recording, columns "wave", "start", "end", "syll", o
     331 to 819 songs and 17 to 26 phrase types each, TRASH the unidentified phrases: canopy.datasets.convert_markowitz2013
     converts the folder shared by its authors to this format);
   - mouse_usv: ultrasonic vocalizations of mice (300 kHz, 51 recordings, a single label: no label to check).
-Their features: 13 MFCC and their deltas and delta-deltas (songs_mfcc) without floor of the dB, with a window and a band
-of frequencies suited to the species (DATASETS), cached in the folder of the dataset (mfcc_no_floor.pkl).
+Their features: 13 MFCC and their deltas and delta-deltas without floor of the dB, with a window and a band of
+frequencies suited to the species (DATASETS), cached in the folder of the dataset (mfcc_no_floor.pkl).
 
-Besides load_dataset: the annotations and the recordings of a dataset (annotations_of, recordings_of), the phrases of a
-song (song_phrases, build_phrase_sequences, phrase_boundaries), the train/test split and the folds of the studies
-(split_canary_songs, cv_folds, by song or by day of recording), the MFCC (canary_mfcc_config, songs_mfcc), and two forms of marron1 with its audio: whole songs
-(load_songs) and one instance per phrase whose target is the label of the next phrase (load_canary_dataset, the Canary
-task of hag). The denoising of the recordings and the corrections of their drift on marron1 (fixed floor per mel band,
-gain of each day): canopy.datasets.denoising.
+Besides load_dataset: the annotations and the recordings of a dataset (annotations_of, recordings_of), and two forms of
+marron1 with its audio: whole songs (load_songs) and one instance per phrase whose target is the label of the next
+phrase (load_canary_dataset, the Canary task of hag).
 """
-import os
 import pickle
-import re
-import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -42,11 +38,12 @@ import numpy as np
 import pandas as pd
 import soundfile as sf
 from joblib import Parallel, delayed
-from sklearn.model_selection import GroupKFold, GroupShuffleSplit, KFold
-from sklearn.preprocessing import LabelEncoder, MinMaxScaler, OneHotEncoder
+from sklearn.preprocessing import LabelEncoder, OneHotEncoder
 
-from canopy.datasets import download_giraudon2021
-from hag.datasets.preprocessing import scale_data
+from canopy.datasets import denoising, download_giraudon2021
+from canopy.datasets.preprocessing import (CANARY_SPLIT_SEED, SONGS_SAMPLING_RATE, SPLIT_BY_DAY, build_phrase_sequences,
+                                           canary_mfcc_config, phrase_boundaries, recording_day, scaled, song_phrases, songs_mfcc,
+                                           split_canary_songs)
 
 DATASETS_DIR = Path(__file__).resolve().parent / "data"  # (the data of all the datasets, apart from the code of this package)
 CANARY_DIR = DATASETS_DIR / "marron1"  # (tracked: the annotations only)
@@ -61,66 +58,11 @@ CANARY_DIR = DATASETS_DIR / "marron1"  # (tracked: the annotations only)
 # by hand (2026-11, mostly A -> X, J2 -> B2 and J1 -> B1; same times).
 ANNOTATIONS_DIR = CANARY_DIR / "annotations"
 
-# Fixed so that the HPO (train split) and the final evaluation (test split) always see the same songs
-CANARY_SPLIT_SEED = 0
-# CANOPY_SPLIT_BY_DAY=1: the train/test split and the folds of the studies by day of recording instead of by song
-# (split_canary_songs, cv_folds; the studies then named "days_...", canopy.settings)
-SPLIT_BY_DAY = os.environ.get("CANOPY_SPLIT_BY_DAY") == "1"
-# labels removed from the phrases of the songs by default (song_phrases): silences, noises, calls
-IGNORED_LABELS = ("SIL", "TRASH", "call")
-SILENCE_GAP = 0.005  # s, phrases further apart than this are separated by a silence (load_songs)
-# sampling rate of the whole songs of load_songs: the native one of all the recordings (not resampled), as Trouvain &
-# Hinaut (ICANN 2021), MFCC up to 8 kHz
-SONGS_SAMPLING_RATE = 44100
-
-
-def canary_mfcc_config(sampling_rate):
-    """
-    MFCC features used for canary songs by Trouvain & Hinaut (ICANN 2021, ReservoirPy tutorial 3), given at 44.1 kHz:
-    23 ms window, 11.6 ms hop, 500-8000 Hz, 13 MFCC + delta + delta-delta. Window sizes are rescaled to sampling_rate.
-    """
-    scale = sampling_rate / 44100
-    return dict(sr=sampling_rate, n_mfcc=13, win_length=round(1024 * scale), hop_length=round(512 * scale),
-                n_fft=round(2048 * scale), fmin=500, fmax=min(8000, sampling_rate / 2), lifter=40, deltas=True)
-
-
-def songs_mfcc(audios, config, nb_jobs=-1, band_gains=None):
-    """
-    (T, features) MFCC of each audio (1D) with config (canary_mfcc_config: librosa arguments of the mel spectrogram and
-    of the MFCC, "deltas" to append the delta and delta-delta features, and "top_db": floor of the dB at top_db below
-    the maximum of the whole audio, librosa's default 80, None: no floor, the maximum depending on the whole audio, its
-    future included; "band_floor": (mel bands) fixed floor of the dB of each mel band, the same for all the audios, absent:
-    none). band_gains (with "band_floor"): one (mel bands) gain in dB for each audio, taken from the cells above the floor
-    only, before the floor. (hag.datasets.spectral_decomposition.generate_multivariate_dataset of the canary branch of hag.)
-    """
-    from librosa import power_to_db
-    from librosa.feature import delta, melspectrogram, mfcc
-
-    def song_mfcc(audio, band_gain):
-        mel = dict(config)
-        add_deltas = mel.pop("deltas", False)
-        top_db, band_floor = mel.pop("top_db", 80.0), mel.pop("band_floor", None)
-        mfcc_args = {key: mel.pop(key) for key in ("sr", "n_mfcc", "dct_type", "norm", "lifter") if key in mel}
-        with warnings.catch_warnings():
-            # audios shorter than n_fft are zero-padded by librosa, which is fine: don't warn for each of them
-            warnings.filterwarnings("ignore", message="n_fft=.* is too large for input signal")
-            S = power_to_db(melspectrogram(y=audio, sr=mfcc_args.get("sr", 22050), **mel), top_db=top_db)
-        if band_floor is not None:
-            floor = band_floor[:, None].astype(S.dtype)
-            if band_gain is not None:  # (the gain on the cells above the floor only: the background stays at the floor)
-                S = np.where(S > floor, S - np.asarray(band_gain)[:, None], floor).astype(S.dtype)
-            S = np.maximum(S, floor)
-        features = mfcc(S=S, **mfcc_args)
-        if add_deltas:
-            features = np.concatenate([features, delta(features, mode="wrap"), delta(features, order=2, mode="wrap")])
-        return features.T
-
-    return Parallel(n_jobs=nb_jobs)(delayed(song_mfcc)(audio, gain) for audio, gain in zip(audios, band_gains or [None] * len(audios)))
 
 
 @dataclass(frozen=True)
 class Vocalizations:
-    """Settings of a dataset: mfcc, the librosa arguments of its MFCC (songs_mfcc, at its
+    """Settings of a dataset: mfcc, the librosa arguments of its MFCC (canopy.datasets.preprocessing.songs_mfcc, at its
     sampling rate sr); merge_repeats, whether the consecutive segments of the same label are merged (canary phrases);
     spectrogram, (n_fft, hop_length, highest frequency in Hz) of the spectrograms shown; context, seconds of silence
     played before and after a segment, at most; speed, playback speed of the audio (sped up or slowed down to be
@@ -154,11 +96,13 @@ DATASETS = {
 FEATURES_CACHE = CANARY_DIR / f"boundary_features_{SONGS_SAMPLING_RATE}.pkl"
 # MFCC without the floor at 80 dB below the maximum of the whole song (load_dataset(top_db=None))
 NO_FLOOR_FEATURES_CACHE = FEATURES_CACHE.with_name(f"boundary_features_{SONGS_SAMPLING_RATE}_no_floor.pkl")
-# the same MFCC of the recordings denoised (load_dataset(top_db=None, denoise=True)); the MFCC with a fixed floor of the
-# dB of each mel band (band_floor=True) are cached in a file named after the settings of this floor, and those with the
-# gain of each day by mel band too (day_gain=True) in the file of the floor with _band_gain after _no_floor (the settings
-# of these corrections: canopy.datasets.denoising)
+# the same MFCC of the recordings denoised (load_dataset(top_db=None, denoise=True))
 DENOISED_FEATURES_CACHE = FEATURES_CACHE.with_name(f"boundary_features_{SONGS_SAMPLING_RATE}_no_floor_denoised.pkl")
+# the same MFCC with a fixed floor of the dB of each mel band (load_dataset(top_db=None, band_floor=True)), in a file named
+# after the settings of this floor (canopy.datasets.denoising); with the gain of each day by mel band too (day_gain=True):
+# the file of the floor with _band_gain after _no_floor
+BAND_FLOOR_FEATURES_CACHE = FEATURES_CACHE.with_name(f"boundary_features_{SONGS_SAMPLING_RATE}_no_floor_band_floor_{denoising.BAND_FLOOR_FRAMES_PERCENTILE}"
+                                                     f"_{denoising.BAND_FLOOR_PERCENTILES[0]}_{denoising.BAND_FLOOR_PERCENTILES[1]}_{denoising.BAND_FLOOR_SPLIT}.pkl")
 
 
 def download_canary_if_needed():
@@ -190,119 +134,6 @@ def recordings_of(name):
     """{wave: path} of the recordings (WAV) of the dataset name (marron1: its audio, downloaded from Zenodo if needed)."""
     audio_dir = download_canary_if_needed()[1] if name == "marron1" else DATASETS_DIR / name
     return {path.name: path for path in audio_dir.rglob("*.wav")}
-
-
-def build_phrase_sequences(annotations, ignored_labels=("SIL", "TRASH"), merge_repeats=False, end_label=None):
-    """
-    Turn the phrase annotations into (current phrase, next label) pairs, song by song.
-
-    Parameters:
-    - annotations: DataFrame with columns "wave", "start", "end", "syll" (one row per annotated segment).
-    - ignored_labels: labels removed from the sequence before pairing (they are neither inputs nor targets),
-      e.g. A -> SIL -> B becomes the pair (A, B).
-    - merge_repeats: if True, consecutive segments with the same label are merged into one phrase
-      (A -> A -> B becomes A -> B). If False, A -> A is kept as a valid transition.
-    - end_label: if given (e.g. "END"), the last phrase of each song gets this target; otherwise it is dropped.
-
-    Returns a DataFrame with one row per instance: "wave", "start", "end", "current", "next".
-    """
-    pairs = []
-    for wave, song in annotations.groupby("wave", sort=True):
-        song = song.sort_values("start")
-        song = song[~song["syll"].isin(ignored_labels)]
-        phrases = list(song[["start", "end", "syll"]].itertuples(index=False, name=None))
-
-        if merge_repeats:
-            merged = []
-            for start, end, label in phrases:
-                if merged and merged[-1][2] == label:
-                    merged[-1] = (merged[-1][0], end, label)
-                else:
-                    merged.append((start, end, label))
-            phrases = merged
-
-        for k, (start, end, label) in enumerate(phrases):
-            if k + 1 < len(phrases):
-                next_label = phrases[k + 1][2]
-            elif end_label is not None:
-                next_label = end_label
-            else:
-                continue
-            pairs.append((wave, start, end, label, next_label))
-
-    return pd.DataFrame(pairs, columns=["wave", "start", "end", "current", "next"])
-
-
-def song_phrases(annotations, wave, ignored_labels=IGNORED_LABELS, merge_repeats=True):
-    """[(start, end, label)] of the phrases of a song: segments of ignored_labels removed, repeated labels merged
-    (merge_repeats False: the segments themselves, e.g. the syllables of other species)."""
-    song = annotations[annotations["wave"] == wave].sort_values("start")
-    song = song[~song["syll"].isin(ignored_labels)]
-    phrases = []
-    for start, end, label in song[["start", "end", "syll"]].itertuples(index=False, name=None):
-        if merge_repeats and phrases and phrases[-1][2] == label:
-            phrases[-1] = (phrases[-1][0], end, label)
-        else:
-            phrases.append((start, end, label))
-    return phrases
-
-
-def phrase_boundaries(phrases):
-    """[(time, silence)] of the boundaries between the phrases [(start, end, label)] of a song: end of each phrase but
-    the last, and whether a silence (more than SILENCE_GAP) separates it from the next one."""
-    return [(prev[1], nxt[0] - prev[1] > SILENCE_GAP) for prev, nxt in zip(phrases[:-1], phrases[1:])]
-
-
-# months of the names of the recordings of marron1 (..._May_27_2016_...)
-MONTHS = {name: k for k, name in enumerate(["January", "February", "March", "April", "May", "June", "July", "August",
-                                            "September", "October", "November", "December"], start=1)}
-
-
-def recording_day(wave):
-    """Day of recording of a song, "YYYY-MM-DD", from its name: ..._May_27_2016_... (marron1) or ..._2018_05_10_...
-    (the other canaries: llb3, llb11, llb16, markowitz1 to 6)."""
-    name = Path(str(wave)).name
-    match = re.search(r"_([A-Z][a-z]+)_(\d{1,2})_(\d{4})_", name)
-    if match and match.group(1) in MONTHS:
-        return f"{match.group(3)}-{MONTHS[match.group(1)]:02d}-{int(match.group(2)):02d}"
-    match = re.search(r"_((?:19|20)\d{2})_(\d{2})_(\d{2})(?=_|\.|$)", name)
-    if match:
-        return f"{match.group(1)}-{match.group(2)}-{match.group(3)}"
-    raise ValueError(f"{wave}: no day of recording in its name")
-
-
-def split_canary_songs(waves, test_split=0.2, seed=CANARY_SPLIT_SEED, by_day=None):
-    """
-    Train/test split of the canary songs: by song (GroupShuffleSplit: test_split of the songs in the test set), or, with
-    by_day (default SPLIT_BY_DAY), by day of recording (recording_day): the days, in a random order (seed), go to the
-    test set as long as each one brings it closer to test_split of the songs, the songs of a day all in the same set
-    (canopy.studies.next_phrase.analysis.splits: the reservoirs and their lead over the n-grams are the same with both).
-    waves: song of each instance (or the song names). Returns the sorted train and test songs.
-    """
-    if not (SPLIT_BY_DAY if by_day is None else by_day):
-        waves = np.asarray(waves)
-        train_index, test_index = next(GroupShuffleSplit(n_splits=1, test_size=test_split, random_state=seed).split(waves, groups=waves))
-        return sorted(set(waves[train_index])), sorted(set(waves[test_index]))
-    songs = sorted(set(np.asarray(waves).tolist()))
-    days = pd.Series({wave: recording_day(wave) for wave in songs})
-    counts = days.value_counts().sort_index()
-    target, test_days, n = test_split * len(songs), [], 0
-    for day in np.random.default_rng(seed).permutation(counts.index.to_numpy()):
-        if n >= target or (test_days and abs(n + counts[day] - target) >= abs(n - target)):
-            break
-        test_days.append(day)
-        n += counts[day]
-    test = set(days[days.isin(test_days)].index)
-    return sorted(set(songs) - test), sorted(test)
-
-
-def cv_folds(train_songs, n_folds, seed):
-    """Folds of the cross-validation of the studies on the train songs: by song (KFold shuffled with seed), or, with
-    SPLIT_BY_DAY, by day of recording (GroupKFold: the songs of a day in the same fold, the folds about as large).
-    Returns [(indices of the fit songs, indices of the validation songs)] into train_songs."""
-    if SPLIT_BY_DAY:
-        return list(GroupKFold(n_folds).split(train_songs, groups=[recording_day(wave) for wave in train_songs]))
-    return list(KFold(n_folds, shuffle=True, random_state=seed).split(train_songs))
 
 
 def recording_mfcc(path, config):
@@ -339,16 +170,6 @@ def dataset_mfcc(name):
     with open(cache, "wb") as f:
         pickle.dump((mfccs, frame), f)
     return mfccs, frame
-
-
-def scaled(songs, train_songs):
-    """The songs with their MFCC MinMax-scaled (0, 1) on the train songs."""
-    other_songs = [w for w in songs if w not in set(train_songs)]
-    train, _, other = scale_data([songs[w]["mfcc"] for w in train_songs], None,
-                                 [songs[w]["mfcc"] for w in other_songs], MinMaxScaler(feature_range=(0, 1)), True)
-    for wave, mfcc in zip(train_songs + other_songs, train + other):
-        songs[wave]["mfcc"] = mfcc
-    return songs
 
 
 def load_canary_dataset(test_split=0.2, seed=CANARY_SPLIT_SEED, target_sampling_rate=16000, ignored_labels=("SIL", "TRASH"),
@@ -454,8 +275,8 @@ def load_dataset(top_db=80.0, dataset="marron1", denoise=False, band_floor=False
     (canopy.datasets.denoising.denoised, cached in DENOISED_FEATURES_CACHE): the noise of each recording is the median
     power of its frames outside its annotated segments (SIL and TRASH are not segments), subtracted DENOISE_OVER times
     (the settings of canopy.datasets.denoising);
-    a recording without enough such frames is kept as it is. band_floor (marron1, top_db=None, not denoised, cached in a
-    file named after its settings): the dB of each mel band at least a fixed floor, just above the background of the train
+    a recording without enough such frames is kept as it is. band_floor (marron1, top_db=None, not denoised, cached in
+    BAND_FLOOR_FEATURES_CACHE): the dB of each mel band at least a fixed floor, just above the background of the train
     recordings (BAND_FLOOR_PERCENTILES, lower above BAND_FLOOR_SPLIT): the bands with the background only take the same
     value in all the recordings, whatever their noise, the song above the floor is unchanged, and no frame depends on
     its future. day_gain (marron1, top_db=None, with band_floor, not denoised, split by song only): after the floor,
@@ -483,11 +304,8 @@ def load_dataset(top_db=80.0, dataset="marron1", denoise=False, band_floor=False
                              "split by song (the gain of a day comes from its train recordings)")
         if top_db not in (80.0, None):
             raise ValueError(f"top_db={top_db}: only 80 (FEATURES_CACHE) and None (NO_FLOOR_FEATURES_CACHE) are cached")
-        from canopy.datasets import denoising  # (here, not at the top: canopy.datasets.denoising imports this module)
-        cache = DENOISED_FEATURES_CACHE if denoise else FEATURES_CACHE if top_db is not None else NO_FLOOR_FEATURES_CACHE
-        if band_floor:
-            cache = FEATURES_CACHE.with_name(f"boundary_features_{SONGS_SAMPLING_RATE}_no_floor_band_floor_{denoising.BAND_FLOOR_FRAMES_PERCENTILE}"
-                                             f"_{denoising.BAND_FLOOR_PERCENTILES[0]}_{denoising.BAND_FLOOR_PERCENTILES[1]}_{denoising.BAND_FLOOR_SPLIT}.pkl")
+        cache = (BAND_FLOOR_FEATURES_CACHE if band_floor else DENOISED_FEATURES_CACHE if denoise
+                 else FEATURES_CACHE if top_db is not None else NO_FLOOR_FEATURES_CACHE)
         if day_gain:
             cache = cache.with_name(cache.name.replace("_no_floor", "_no_floor_band_gain"))
         if cache.exists():
@@ -496,9 +314,8 @@ def load_dataset(top_db=80.0, dataset="marron1", denoise=False, band_floor=False
         else:
             songs, train_songs, test_songs = load_songs()
             config = dict(canary_mfcc_config(SONGS_SAMPLING_RATE), top_db=top_db)
-            audios = [song["audio"] for song in songs.values()]
+            audios, annotations = [song["audio"] for song in songs.values()], annotations_of_songs()
             if denoise:
-                annotations = annotations_of_songs()
                 n_fft = int(2 ** round(np.log2(SONGS_SAMPLING_RATE * denoising.DENOISE_WINDOW)))
 
                 def clean(wave, audio):
@@ -511,9 +328,9 @@ def load_dataset(top_db=80.0, dataset="marron1", denoise=False, band_floor=False
                 audios = Parallel(n_jobs=-1)(delayed(clean)(wave, audio) for wave, audio in zip(songs, audios))
             band_gains = None
             if band_floor:
-                config["band_floor"] = denoising.mel_band_floor({wave: audio for wave, audio in zip(songs, audios) if wave in set(train_songs)}, config)
+                config["band_floor"] = denoising.mel_band_floor({wave: audio for wave, audio in zip(songs, audios) if wave in set(train_songs)}, config, annotations)
             if day_gain:
-                gains = denoising.day_band_gains({wave: songs[wave]["audio"] for wave in train_songs}, config)
+                gains = denoising.day_band_gains({wave: songs[wave]["audio"] for wave in train_songs}, config, annotations)
                 missing = sorted({recording_day(wave) for wave in songs} - set(gains.index))
                 if missing:
                     raise ValueError(f"day_gain: no phrase of the train recordings on {missing}")

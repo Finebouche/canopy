@@ -84,8 +84,8 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 from canopy.datasets.denoising import BAND_FLOOR_SPLIT, day_band_gains, denoised, mel_band_floor, noise_profile
-from canopy.datasets.load import (DATASETS_DIR, SONGS_SAMPLING_RATE, annotations_of_songs, canary_mfcc_config,
-                                  download_canary_if_needed, load_songs, recording_day, song_phrases)
+from canopy.datasets.load import DATASETS_DIR, annotations_of_songs, download_canary_if_needed, load_songs
+from canopy.datasets.preprocessing import SONGS_SAMPLING_RATE, canary_mfcc_config, recording_day, song_phrases
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "visualisations" / "résultats" / "debruitage_des_canaris.html"
@@ -192,8 +192,8 @@ for canary in CANARIES:
 # (as canopy.datasets.load.load_dataset(band_floor=True, day_gain=True))
 songs, train_songs, _ = load_songs()
 config = canary_mfcc_config(SONGS_SAMPLING_RATE)
-gains = day_band_gains({wave: songs[wave]["audio"] for wave in train_songs}, config)
-floor = mel_band_floor({wave: songs[wave]["audio"] for wave in train_songs}, config)
+gains = day_band_gains({wave: songs[wave]["audio"] for wave in train_songs}, config, annotations_of_songs())
+floor = mel_band_floor({wave: songs[wave]["audio"] for wave in train_songs}, config, annotations_of_songs())
 stft_args = dict(n_fft=config["n_fft"], hop_length=config["hop_length"], win_length=config["win_length"])
 filters = librosa.filters.mel(sr=SONGS_SAMPLING_RATE, n_fft=config["n_fft"], fmin=config["fmin"], fmax=config["fmax"])
 weights = filters / np.maximum(filters.sum(axis=0), 1e-12)  # (of the bands in each bin: 0 outside the band of the MFCC)

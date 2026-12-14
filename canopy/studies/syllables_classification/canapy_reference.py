@@ -17,8 +17,8 @@ from pathlib import Path
 
 
 def split(directory):
-    from canopy.datasets.load import (annotations_of_songs, build_phrase_sequences, download_canary_if_needed,
-                                      split_canary_songs)
+    from canopy.datasets.load import annotations_of_songs, download_canary_if_needed
+    from canopy.datasets.preprocessing import build_phrase_sequences, split_canary_songs
     import pandas as pd
 
     annotations_dir, audio_dir = download_canary_if_needed()

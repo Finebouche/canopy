@@ -18,7 +18,7 @@ seconds before and after, resampled to AUDIO_RATE Hz and normalized to the same 
 canopy/datasets/data, from its start to its end: the page plays it only on this machine).
 
 Phrases: the annotated segments, silences (SIL) and noises (TRASH) ignored, the consecutive segments of the same label
-merged (canopy.datasets.load.song_phrases); the calls of marron1 are a class.
+merged (canopy.datasets.preprocessing.song_phrases); the calls of marron1 are a class.
 
 Written in visualisations/résultats/phrases_des_classes/ (not tracked: about 100 000 thumbnails): <canary>.js (the
 phrases of its classes, read by the page with a script tag: the page works opened as a file), <canary>/<class>.webp
@@ -45,7 +45,8 @@ import pandas as pd
 import soundfile as sf
 from scipy.signal import resample_poly
 
-from canopy.datasets.load import DATASETS_DIR, annotations_of_songs, download_canary_if_needed, song_phrases
+from canopy.datasets.load import DATASETS_DIR, annotations_of_songs, download_canary_if_needed
+from canopy.datasets.preprocessing import song_phrases
 from canopy.datasets.denoising import denoised, noise_profile
 
 ROOT = Path(__file__).resolve().parents[2]

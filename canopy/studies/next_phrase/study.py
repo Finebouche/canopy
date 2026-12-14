@@ -26,7 +26,7 @@ import sys
 import numpy as np
 
 from canopy.common import RIDGES, pretrain_phrases
-from canopy.datasets.load import cv_folds
+from canopy.datasets.preprocessing import cv_folds
 from canopy.studies.common import longest_phrase, run_study
 from canopy.models.reservoirs import ESN_MODELS, HAG_MODELS, build, parts
 from canopy.settings import CV_SEED, DELTAS_ONLY, FOLD_SEED, LEAK, MFCC_AND_DELTAS, N_FOLDS

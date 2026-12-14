@@ -17,7 +17,7 @@ import pandas as pd
 from joblib import Parallel, delayed
 from scipy.ndimage import maximum_filter1d, median_filter, uniform_filter, uniform_filter1d
 
-from canopy.datasets.load import SONGS_SAMPLING_RATE, annotations_of_songs, recording_day, song_phrases
+from canopy.datasets.preprocessing import SONGS_SAMPLING_RATE, recording_day, song_phrases
 
 MIN_NOISE_FRAMES = 20  # frames of the STFT without segment, at least, for a noise profile
 GAIN_FLOOR = 0.05  # lowest gain of the denoising (-26 dB: some background left, fewer artifacts)
@@ -100,14 +100,13 @@ def denoised(audio, profile, n_fft, floor=GAIN_FLOOR, smoothing=POWER_SMOOTHING,
     return librosa.istft(S * gain, hop_length=n_fft // 4, length=len(audio)).astype(np.float32)
 
 
-def mel_band_floor(audios, config):
+def mel_band_floor(audios, config, annotations):
     """(mel bands) fixed floor of the dB of each mel band of the MFCC (config: canary_mfcc_config), from the recordings
-    audios {wave: audio at SONGS_SAMPLING_RATE} of marron1 (the train songs): over those with MIN_BACKGROUND background
+    audios {wave: audio at SONGS_SAMPLING_RATE} of marron1 (the train songs) and their annotations (canopy.datasets.load.annotations_of_songs): over those with MIN_BACKGROUND background
     frames at least (outside their annotated segments, SIL and TRASH are not segments, BACKGROUND_MARGIN frames away), a
     percentile of the BAND_FLOOR_FRAMES_PERCENTILEth percentile of the dB of these frames: BAND_FLOOR_PERCENTILES[0] for the
     bands under BAND_FLOOR_SPLIT (Hz), BAND_FLOOR_PERCENTILES[1] above."""
     import librosa
-    annotations = annotations_of_songs()
     mel = {key: config[key] for key in ("win_length", "hop_length", "n_fft", "fmin", "fmax")}
     hop = config["hop_length"] / SONGS_SAMPLING_RATE
 
@@ -124,9 +123,9 @@ def mel_band_floor(audios, config):
     return np.where(centres < BAND_FLOOR_SPLIT, *(np.percentile(levels, q, axis=0) for q in BAND_FLOOR_PERCENTILES))
 
 
-def day_band_gains(audios, config):
+def day_band_gains(audios, config, annotations):
     """(days, mel bands) gain of each day of recording in each mel band (dB, DataFrame by recording_day)
-    from the recordings audios {wave: audio at SONGS_SAMPLING_RATE} of marron1 (config: canary_mfcc_config): a place of the
+    from the recordings audios {wave: audio at SONGS_SAMPLING_RATE} of marron1 and their annotations (config: canary_mfcc_config): a place of the
     microphone or of the bird changes the shape of the spectrum, not only its level. The peak of a phrase in a band (as
     day_gains: the DAY_GAIN_PERCENTILEth percentile over its frames, the classes with DAY_GAIN_MIN_PHRASES phrases at
     least) = level of its class in this band + gain of its day in this band, fitted band by band by DAY_GAIN_ITERATIONS
@@ -136,7 +135,6 @@ def day_band_gains(audios, config):
     phrases in a band takes the value interpolated from the neighbouring bands; the gains of a day are then averaged over
     DAY_BAND_GAIN_SMOOTH bands (the response of a microphone or of a room is smooth) and centred on their median over the days."""
     import librosa
-    annotations = annotations_of_songs()
     mel = {key: config[key] for key in ("win_length", "hop_length", "n_fft", "fmin", "fmax")}
     hop = config["hop_length"] / SONGS_SAMPLING_RATE
 
@@ -171,16 +169,15 @@ def day_band_gains(audios, config):
     return pd.DataFrame(gains - np.median(gains, axis=0), index=pd.Index(days, name="day"))
 
 
-def day_gains(audios, config):
+def day_gains(audios, config, annotations):
     """(gain of each day of recording (dB, by recording_day), phrases) from the recordings audios
-    {wave: audio at SONGS_SAMPLING_RATE} of marron1 (config: canary_mfcc_config). The level of a phrase (SIL and TRASH are
+    {wave: audio at SONGS_SAMPLING_RATE} of marron1 and their annotations (config: canary_mfcc_config). The level of a phrase (SIL and TRASH are
     not phrases): the DAY_GAIN_PERCENTILEth percentile over its frames of the dB of each mel band, averaged over the
     DAY_GAIN_BANDS bands where its class is the loudest; the classes with DAY_GAIN_MIN_PHRASES phrases at least. level =
     level of the class + gain of the day, fitted by DAY_GAIN_ITERATIONS alternate medians, the gains centred on their
     median. phrases (wave, day, label, level, gain): each phrase with its level over that of its class, centred likewise
     (the gain of a day is the median of those of its phrases)."""
     import librosa
-    annotations = annotations_of_songs()
     mel = {key: config[key] for key in ("win_length", "hop_length", "n_fft", "fmin", "fmax")}
     hop = config["hop_length"] / SONGS_SAMPLING_RATE
 

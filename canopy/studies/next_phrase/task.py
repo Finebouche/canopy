@@ -28,14 +28,14 @@ from reservoirpy.nodes import Ridge
 from sklearn.metrics import f1_score
 
 from canopy.common import pretrain_phrases
-from canopy.datasets.load import (SONGS_SAMPLING_RATE, annotations_of_songs, canary_mfcc_config, load_dataset,
-                                  song_phrases)
+from canopy.datasets.load import annotations_of_songs, load_dataset
+from canopy.datasets.preprocessing import SONGS_SAMPLING_RATE, canary_mfcc_config, song_phrases
 from canopy.models.reservoirs import CHUNK, build, state_chunks, states
 from canopy.settings import CALLS, DATASET_NAME, DELTAS_ONLY, FLOOR_BAND_GAIN, MFCC_AND_DELTAS, RESET, RIDGE_SOLVER
 
 START, END = "START", "END"
 N_STATIC = 13  # MFCC, before their deltas and delta-deltas in the cached features
-DELTA_WIDTH = 9  # (frames of the window of librosa.feature.delta, its default, in canopy.datasets.load.songs_mfcc)
+DELTA_WIDTH = 9  # (frames of the window of librosa.feature.delta, its default, in canopy.datasets.preprocessing.songs_mfcc)
 DELAY = canary_mfcc_config(SONGS_SAMPLING_RATE)["win_length"] / 2 / SONGS_SAMPLING_RATE
 BACKGROUND_MARGIN, MIN_BACKGROUND = 2, 50  # (frames: load_task_dataset with background_mean)
 

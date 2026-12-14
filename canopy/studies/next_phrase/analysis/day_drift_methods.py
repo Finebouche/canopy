@@ -72,8 +72,8 @@ from canopy.common import pretrain_phrases
 from canopy.datasets.denoising import (BACKGROUND_MARGIN, BAND_FLOOR_FRAMES_PERCENTILE, BAND_FLOOR_PERCENTILES,
                                        BAND_FLOOR_SPLIT, DENOISE_LOW_BAND, DENOISE_OVER, DENOISE_WINDOW, MIN_BACKGROUND,
                                        day_band_gains, day_gains, denoised, noise_profile)
-from canopy.datasets.load import (SONGS_SAMPLING_RATE, annotations_of_songs, canary_mfcc_config, load_songs,
-                                  recording_day, scaled)
+from canopy.datasets.load import annotations_of_songs, load_songs
+from canopy.datasets.preprocessing import SONGS_SAMPLING_RATE, canary_mfcc_config, recording_day, scaled
 from canopy.models.reservoirs import build, state_chunks
 from canopy.settings import PREFIXES, outputs_dir, study_name
 from canopy.studies.common import best_trial
@@ -117,7 +117,7 @@ def treated_spectra(steps, audios, train_songs, annotations, attenuated=(), atte
 
         audios = dict(zip(audios, Parallel(n_jobs=-1)(delayed(clean)(wave, audio) for wave, audio in audios.items())))
     if steps.get("gain") == "day":
-        gains, _ = day_gains({wave: audios[wave] for wave in train_songs}, config)
+        gains, _ = day_gains({wave: audios[wave] for wave in train_songs}, config, annotations_of_songs())
         if steps.get("floor") != "first":  # (the whole recording divided by it)
             audios = {wave: (audio / 10 ** (gains[recording_day(wave)] / 20)).astype(audio.dtype) for wave, audio in audios.items()}
 
@@ -137,7 +137,7 @@ def treated_spectra(steps, audios, train_songs, annotations, attenuated=(), atte
             outside[max(int(np.floor(start / hop)) - BACKGROUND_MARGIN, 0):int(np.ceil(end / hop)) + BACKGROUND_MARGIN + 1] = False
         outside_of[wave] = outside if outside.sum() >= MIN_BACKGROUND else None
     if steps.get("gain") == "band":
-        gains = day_band_gains({wave: audios[wave] for wave in train_songs}, config)
+        gains = day_band_gains({wave: audios[wave] for wave in train_songs}, config, annotations_of_songs())
         if steps.get("floor") != "first":
             spectra = {key: (spectrum - gains.loc[recording_day(wave_of(key))].to_numpy()[:, None]).astype(spectrum.dtype) for key, spectrum in spectra.items()}
     if steps.get("background"):

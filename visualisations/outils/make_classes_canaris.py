@@ -45,7 +45,7 @@ families of the browser are those of the file in another order, or the file chan
 names, the page takes the order and the names of the file.
 
 Phrases: the annotated segments, silences (SIL) and noises (TRASH) ignored, the consecutive segments of the same label
-merged (canopy.datasets.load.song_phrases); the calls of marron1 are a class. Examples: phrases of distinct songs whose
+merged (canopy.datasets.preprocessing.song_phrases); the calls of marron1 are a class. Examples: phrases of distinct songs whose
 durations are the closest to the median of their class, drawn with the seed SEED, cut to MAX_SECONDS and played with
 CONTEXT seconds before and after, resampled to RATE Hz and normalized to the same peak.
 
@@ -81,7 +81,8 @@ from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.signal import resample_poly
 from scipy.spatial.distance import squareform
 
-from canopy.datasets.load import DATASETS_DIR, annotations_of_songs, download_canary_if_needed, song_phrases
+from canopy.datasets.load import DATASETS_DIR, annotations_of_songs, download_canary_if_needed
+from canopy.datasets.preprocessing import song_phrases
 from canopy.datasets.denoising import denoised, noise_profile
 
 ROOT = Path(__file__).resolve().parents[2]
