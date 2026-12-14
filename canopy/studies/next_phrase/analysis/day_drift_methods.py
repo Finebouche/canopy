@@ -11,18 +11,18 @@ for it, so the gaps of accuracy do not rank the treatments.
 Treatments (TREATMENTS and treated_spectra; their MFCC: the dB of the mel bands, no floor of the dB below the maximum of
 the song, 13 coefficients, MinMax-scaled on the train songs; whatever a treatment estimates comes from the train songs):
   - those of canopy.datasets.load.load_dataset (REPOSITORY, their arguments there): raw (500-8000 Hz), denoised, floor (the
-    fixed floor of each mel band, canopy.datasets.load.mel_band_floor), floor_band_gain (below);
-  - gain_floor: the recordings divided by the single gain of their day (canopy.datasets.load.day_gains), then the floor of the
+    fixed floor of each mel band, canopy.datasets.denoising.mel_band_floor), floor_band_gain (below);
+  - gain_floor: the recordings divided by the single gain of their day (canopy.datasets.denoising.day_gains), then the floor of the
     recordings divided so;
   - highpass: the band of the MFCC from 1300 Hz, above the low noise;
   - background: the dB of each mel band minus the median of the band over the background frames of the recording
     (outside its annotated segments, BACKGROUND_MARGIN frames away; MIN_BACKGROUND frames at least, the recording left
     as it is otherwise), plus the median of these medians over the train recordings;
   - band_gain_floor: the dB of each mel band minus the gain of the day of the recording in this band
-    (canopy.datasets.load.day_band_gains), then the fixed floor of the recordings so corrected; floor_band_gain: the other
+    (canopy.datasets.denoising.day_band_gains), then the fixed floor of the recordings so corrected; floor_band_gain: the other
     order, the fixed floor of the recordings as they are, then the gain of the day in each band on the cells above the
     floor only (the song: the background, the same every day, stays at the floor); floor_gain: this order with the
-    single gain of the day (canopy.datasets.load.day_gains) in place of the gain by band.
+    single gain of the day (canopy.datasets.denoising.day_gains) in place of the gain by band.
 
 Measures:
   - accuracy of the next phrase on the test songs, SEEDS seeds (the same reservoirs for all the treatments), the ridge
@@ -69,11 +69,11 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from canopy.common import pretrain_phrases
-from canopy.datasets.load import (BACKGROUND_MARGIN, BAND_FLOOR_FRAMES_PERCENTILE, BAND_FLOOR_PERCENTILES,
-                                  BAND_FLOOR_SPLIT, DENOISE_LOW_BAND, DENOISE_OVER, DENOISE_WINDOW, MIN_BACKGROUND,
-                                  SONGS_SAMPLING_RATE, annotations_of_songs, canary_mfcc_config, day_band_gains,
-                                  day_gains, load_songs, recording_day, scaled)
-from canopy.datasets.denoising import denoised, noise_profile
+from canopy.datasets.denoising import (BACKGROUND_MARGIN, BAND_FLOOR_FRAMES_PERCENTILE, BAND_FLOOR_PERCENTILES,
+                                       BAND_FLOOR_SPLIT, DENOISE_LOW_BAND, DENOISE_OVER, DENOISE_WINDOW, MIN_BACKGROUND,
+                                       day_band_gains, day_gains, denoised, noise_profile)
+from canopy.datasets.load import (SONGS_SAMPLING_RATE, annotations_of_songs, canary_mfcc_config, load_songs,
+                                  recording_day, scaled)
 from canopy.models.reservoirs import build, state_chunks
 from canopy.settings import PREFIXES, outputs_dir, study_name
 from canopy.studies.common import best_trial
@@ -105,7 +105,7 @@ def treated_spectra(steps, audios, train_songs, annotations, attenuated=(), atte
     config["fmin"], config["fmax"] = steps.get("band", BAND)
     hop = config["hop_length"] / SONGS_SAMPLING_RATE
     wave_of = lambda key: key if isinstance(key, str) else key[0]
-    # (the annotated segments of each recording, SIL and TRASH are not segments: as canopy.datasets.load.mel_band_floor)
+    # (the annotated segments of each recording, SIL and TRASH are not segments: as canopy.datasets.denoising.mel_band_floor)
     segments = {wave: rows[["start", "end"]].to_numpy() for wave, rows in annotations[annotations.wave.isin(set(audios)) & ~annotations.syll.isin(["SIL", "TRASH"])].groupby("wave")}
     if steps.get("denoise"):  # (as canopy.datasets.load.load_dataset with denoise=True)
         n_fft = int(2 ** round(np.log2(SONGS_SAMPLING_RATE * DENOISE_WINDOW)))
@@ -144,7 +144,7 @@ def treated_spectra(steps, audios, train_songs, annotations, attenuated=(), atte
         noises = {key: np.median(spectrum[:, outside_of[wave_of(key)]], axis=1) for key, spectrum in spectra.items() if outside_of[wave_of(key)] is not None}
         reference = np.median([noises[wave] for wave in train_songs if wave in noises], axis=0)
         spectra = {key: (spectrum - (noises[key] - reference)[:, None]).astype(spectrum.dtype) if key in noises else spectrum for key, spectrum in spectra.items()}
-    if steps.get("floor"):  # (the rule of canopy.datasets.load.mel_band_floor, on the spectra of the train recordings so treated)
+    if steps.get("floor"):  # (the rule of canopy.datasets.denoising.mel_band_floor, on the spectra of the train recordings so treated)
         levels = [np.percentile(spectra[wave][:, outside_of[wave]], BAND_FLOOR_FRAMES_PERCENTILE, axis=1) for wave in train_songs if outside_of[wave] is not None]
         centres = librosa.mel_frequencies(n_mels=len(levels[0]) + 2, fmin=config["fmin"], fmax=config["fmax"])[1:-1]
         floor = np.where(centres < BAND_FLOOR_SPLIT, *(np.percentile(levels, q, axis=0) for q in BAND_FLOOR_PERCENTILES)).astype(np.float32)

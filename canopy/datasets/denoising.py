@@ -6,9 +6,18 @@ the canaries): the noise of each frequency is measured in the parts of the recor
 faint whale calls of kerguelen2014 are near the level of the noise: their band, 15-80 Hz, has the chorus of distant
 whales. The frequencies below those of the vocalizations can be removed as well (min_frequency: the hum of the canary
 recordings), and the short noises over all the frequencies subtracted (transient_bands: the knocks of the cage).
+
+Corrections of the drift of the recordings of marron1, whose noise and level change from one day of recording to the
+next (the MFCC variants of canopy.datasets.load.load_dataset): a fixed floor of the dB of each mel band, just above the
+background of the train recordings (mel_band_floor), and the gain of each day of recording, in each mel band
+(day_band_gains, taken from the song above the floor) or as a single level (day_gains, for the analyses).
 """
 import numpy as np
+import pandas as pd
+from joblib import Parallel, delayed
 from scipy.ndimage import maximum_filter1d, median_filter, uniform_filter, uniform_filter1d
+
+from canopy.datasets.load import SONGS_SAMPLING_RATE, annotations_of_songs, recording_day, song_phrases
 
 MIN_NOISE_FRAMES = 20  # frames of the STFT without segment, at least, for a noise profile
 GAIN_FLOOR = 0.05  # lowest gain of the denoising (-26 dB: some background left, fewer artifacts)
@@ -16,6 +25,25 @@ POWER_SMOOTHING = (3, 5)  # (frequency bins, frames) of the smoothing of the pow
 TRANSIENT_LEVEL = 4.0  # level below the vocalizations of a frame with a short noise, at least (1: the noise profile)
 TRANSIENT_RATIO = 0.2  # ... and its ratio to the level of the frame in the band of the vocalizations, at least
 TRANSIENT_WIDTH = 3000  # Hz of the median over the frequencies that gives the spectrum of a short noise
+# the denoising of the MFCC of load_dataset(denoise=True), with the settings of visualisations/outils/make_clusters_canaris.py:
+# window (s), noise subtracted (in mean powers), band below the song where the short noises are detected (Hz)
+DENOISE_WINDOW, DENOISE_OVER, DENOISE_LOW_BAND = 0.023, 2.0, (150, 500)
+# the fixed floor of the dB of each mel band (mel_band_floor, load_dataset(band_floor=True)): over the train recordings
+# with MIN_BACKGROUND background frames at least (outside their annotated segments, BACKGROUND_MARGIN frames away), a
+# percentile of the BAND_FLOOR_FRAMES_PERCENTILEth percentile of the dB of these frames: BAND_FLOOR_PERCENTILES[0] for the
+# bands under BAND_FLOOR_SPLIT (Hz), where the noise of some days of recording is (the level of the noisiest recordings),
+# BAND_FLOOR_PERCENTILES[1] above, where the background is the same every day (the level of a usual recording, which
+# raises the song less)
+BAND_FLOOR_FRAMES_PERCENTILE, BAND_FLOOR_PERCENTILES, BAND_FLOOR_SPLIT, BACKGROUND_MARGIN, MIN_BACKGROUND = 95, (95, 50), 1300, 2, 50
+# the single gain of a day (day_gains, for the analyses): the level of a phrase is the DAY_GAIN_PERCENTILEth percentile
+# over its frames of the dB of each mel band, averaged over the DAY_GAIN_BANDS bands where its class is the loudest; the
+# classes with DAY_GAIN_MIN_PHRASES phrases at least; level = level of the class + gain of the day, fitted by
+# DAY_GAIN_ITERATIONS alternate medians
+DAY_GAIN_PERCENTILE, DAY_GAIN_BANDS, DAY_GAIN_MIN_PHRASES, DAY_GAIN_ITERATIONS = 90, 15, 100, 20
+# (the gain of a day by mel band, day_band_gains, load_dataset(day_gain=True): dB of the mean peak of a class above the
+# median background for the class to count in a band, phrases of a day in a band for its gain there, bands its gains are
+# averaged over)
+DAY_BAND_GAIN_LOUD, DAY_BAND_GAIN_MIN_PHRASES, DAY_BAND_GAIN_SMOOTH = 15.0, 30, 9
 
 
 def noise_profile(audio, rate, segments, n_fft, median=False):
@@ -70,3 +98,107 @@ def denoised(audio, profile, n_fft, floor=GAIN_FLOOR, smoothing=POWER_SMOOTHING,
     if min_frequency > 0:
         gain[frequencies < min_frequency] = 0
     return librosa.istft(S * gain, hop_length=n_fft // 4, length=len(audio)).astype(np.float32)
+
+
+def mel_band_floor(audios, config):
+    """(mel bands) fixed floor of the dB of each mel band of the MFCC (config: canary_mfcc_config), from the recordings
+    audios {wave: audio at SONGS_SAMPLING_RATE} of marron1 (the train songs): over those with MIN_BACKGROUND background
+    frames at least (outside their annotated segments, SIL and TRASH are not segments, BACKGROUND_MARGIN frames away), a
+    percentile of the BAND_FLOOR_FRAMES_PERCENTILEth percentile of the dB of these frames: BAND_FLOOR_PERCENTILES[0] for the
+    bands under BAND_FLOOR_SPLIT (Hz), BAND_FLOOR_PERCENTILES[1] above."""
+    import librosa
+    annotations = annotations_of_songs()
+    mel = {key: config[key] for key in ("win_length", "hop_length", "n_fft", "fmin", "fmax")}
+    hop = config["hop_length"] / SONGS_SAMPLING_RATE
+
+    def background_level(wave):
+        S = librosa.power_to_db(librosa.feature.melspectrogram(y=audios[wave], sr=SONGS_SAMPLING_RATE, **mel), top_db=None)
+        outside = np.ones(S.shape[1], bool)
+        for start, end in annotations[(annotations.wave == wave) & ~annotations.syll.isin(["SIL", "TRASH"])][["start", "end"]].to_numpy():
+            outside[max(int(np.floor(start / hop)) - BACKGROUND_MARGIN, 0):int(np.ceil(end / hop)) + BACKGROUND_MARGIN + 1] = False
+        return np.percentile(S[:, outside], BAND_FLOOR_FRAMES_PERCENTILE, axis=1) if outside.sum() >= MIN_BACKGROUND else None
+
+    levels = [level for level in Parallel(n_jobs=-1)(delayed(background_level)(wave) for wave in audios) if level is not None]
+    # (the centre of each mel band: the triangular filters of librosa go from one of these frequencies to the second next one)
+    centres = librosa.mel_frequencies(n_mels=len(levels[0]) + 2, fmin=config["fmin"], fmax=config["fmax"])[1:-1]
+    return np.where(centres < BAND_FLOOR_SPLIT, *(np.percentile(levels, q, axis=0) for q in BAND_FLOOR_PERCENTILES))
+
+
+def day_band_gains(audios, config):
+    """(days, mel bands) gain of each day of recording in each mel band (dB, DataFrame by recording_day)
+    from the recordings audios {wave: audio at SONGS_SAMPLING_RATE} of marron1 (config: canary_mfcc_config): a place of the
+    microphone or of the bird changes the shape of the spectrum, not only its level. The peak of a phrase in a band (as
+    day_gains: the DAY_GAIN_PERCENTILEth percentile over its frames, the classes with DAY_GAIN_MIN_PHRASES phrases at
+    least) = level of its class in this band + gain of its day in this band, fitted band by band by DAY_GAIN_ITERATIONS
+    alternate medians over the phrases of the classes that are loud in the band (their mean peak DAY_BAND_GAIN_LOUD dB at
+    least above the background: the median over the recordings with MIN_BACKGROUND background frames, BACKGROUND_MARGIN
+    frames away from the phrases, of the median dB of these frames). A day with fewer than DAY_BAND_GAIN_MIN_PHRASES such
+    phrases in a band takes the value interpolated from the neighbouring bands; the gains of a day are then averaged over
+    DAY_BAND_GAIN_SMOOTH bands (the response of a microphone or of a room is smooth) and centred on their median over the days."""
+    import librosa
+    annotations = annotations_of_songs()
+    mel = {key: config[key] for key in ("win_length", "hop_length", "n_fft", "fmin", "fmax")}
+    hop = config["hop_length"] / SONGS_SAMPLING_RATE
+
+    def band_levels(wave):
+        # (the peak of each phrase by band, and the median background of the recording by band)
+        S = librosa.power_to_db(librosa.feature.melspectrogram(y=audios[wave], sr=SONGS_SAMPLING_RATE, **mel), top_db=None)
+        phrases = song_phrases(annotations, wave, ("SIL", "TRASH"))
+        outside = np.ones(S.shape[1], bool)
+        for start, end, _ in phrases:
+            outside[max(int(np.floor(start / hop)) - BACKGROUND_MARGIN, 0):int(np.ceil(end / hop)) + BACKGROUND_MARGIN + 1] = False
+        return ([(recording_day(wave), label, np.percentile(S[:, int(start / hop):max(int(end / hop), int(start / hop) + 1)], DAY_GAIN_PERCENTILE, axis=1))
+                 for start, end, label in phrases], np.median(S[:, outside], axis=1) if outside.sum() >= MIN_BACKGROUND else None)
+
+    by_song = Parallel(n_jobs=-1)(delayed(band_levels)(wave) for wave in audios)
+    peaks = pd.DataFrame([peak for peaks, _ in by_song for peak in peaks], columns=["day", "label", "peak"])
+    peaks = peaks[peaks.groupby("label").label.transform("size") >= DAY_GAIN_MIN_PHRASES].reset_index(drop=True)
+    spectra, quiet = np.vstack(peaks.peak), np.median([background for _, background in by_song if background is not None], axis=0)
+    loud = {label: spectra[group.index].mean(axis=0) >= quiet + DAY_BAND_GAIN_LOUD for label, group in peaks.groupby("label")}
+    days = sorted(peaks.day.unique())
+    gains = np.full((len(days), spectra.shape[1]), np.nan)
+    for band in range(spectra.shape[1]):
+        kept = peaks[peaks.label.map(lambda label: loud[label][band])]
+        if kept.label.nunique() < 2:
+            continue
+        level, gain = pd.Series(spectra[kept.index, band], index=kept.index), pd.Series(0.0, index=days)
+        for _ in range(DAY_GAIN_ITERATIONS):
+            levels = (level - kept.day.map(gain)).groupby(kept.label).median()
+            gain = (level - kept.label.map(levels)).groupby(kept.day).median().reindex(days)
+            gain = (gain - gain.median()).fillna(0.0)
+        gains[:, band] = np.where(kept.groupby("day").size().reindex(days).fillna(0) >= DAY_BAND_GAIN_MIN_PHRASES, gain, np.nan)
+    gains = uniform_filter1d(pd.DataFrame(gains).interpolate(axis=1, limit_direction="both").to_numpy(), DAY_BAND_GAIN_SMOOTH, axis=1, mode="nearest")
+    return pd.DataFrame(gains - np.median(gains, axis=0), index=pd.Index(days, name="day"))
+
+
+def day_gains(audios, config):
+    """(gain of each day of recording (dB, by recording_day), phrases) from the recordings audios
+    {wave: audio at SONGS_SAMPLING_RATE} of marron1 (config: canary_mfcc_config). The level of a phrase (SIL and TRASH are
+    not phrases): the DAY_GAIN_PERCENTILEth percentile over its frames of the dB of each mel band, averaged over the
+    DAY_GAIN_BANDS bands where its class is the loudest; the classes with DAY_GAIN_MIN_PHRASES phrases at least. level =
+    level of the class + gain of the day, fitted by DAY_GAIN_ITERATIONS alternate medians, the gains centred on their
+    median. phrases (wave, day, label, level, gain): each phrase with its level over that of its class, centred likewise
+    (the gain of a day is the median of those of its phrases)."""
+    import librosa
+    annotations = annotations_of_songs()
+    mel = {key: config[key] for key in ("win_length", "hop_length", "n_fft", "fmin", "fmax")}
+    hop = config["hop_length"] / SONGS_SAMPLING_RATE
+
+    def phrase_peaks(wave):
+        S = librosa.power_to_db(librosa.feature.melspectrogram(y=audios[wave], sr=SONGS_SAMPLING_RATE, **mel), top_db=None).T
+        return [(wave, recording_day(wave), label, np.percentile(S[int(start / hop):max(int(end / hop), int(start / hop) + 1)], DAY_GAIN_PERCENTILE, axis=0))
+                for start, end, label in song_phrases(annotations, wave, ("SIL", "TRASH"))]
+
+    phrases = pd.DataFrame([peak for peaks in Parallel(n_jobs=-1)(delayed(phrase_peaks)(wave) for wave in audios) for peak in peaks],
+                           columns=["wave", "day", "label", "peak"])
+    phrases = phrases[phrases.groupby("label").label.transform("size") >= DAY_GAIN_MIN_PHRASES].reset_index(drop=True)
+    for label, group in phrases.groupby("label"):
+        spectra = np.vstack(group.peak)
+        phrases.loc[group.index, "level"] = spectra[:, np.argsort(spectra.mean(axis=0))[-DAY_GAIN_BANDS:]].mean(axis=1)
+    gains = pd.Series(0.0, index=sorted(phrases.day.unique()))
+    for _ in range(DAY_GAIN_ITERATIONS):
+        levels = (phrases.level - phrases.day.map(gains)).groupby(phrases.label).median()
+        phrases["gain"] = phrases.level - phrases.label.map(levels)
+        phrases["gain"] -= phrases.groupby("day").gain.median().median()
+        gains = phrases.groupby("day").gain.median()
+    return gains, phrases.drop(columns="peak")
