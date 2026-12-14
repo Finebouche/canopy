@@ -1,1 +1,1 @@
-"""Canary song dataset (canopy.datasets.songs)."""
+"""Canary song dataset (canopy.datasets.load)."""

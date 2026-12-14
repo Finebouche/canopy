@@ -44,12 +44,12 @@ The frames of the first WARM_UP s of each song are left out of the three princip
 from a null state and reaches its usual states after about 1 s: in llb16, whose songs start without calls, they took
 one of the first three components of most phrases); they are projected all the same, and the column warm_up of
 pca_paths.csv marks them.
-With --denoised: the songs denoised (canopy.common.load_dataset with denoise=True), the same reservoir (optimized on
+With --denoised: the songs denoised (canopy.datasets.load.load_dataset with denoise=True), the same reservoir (optimized on
 the songs as recorded) and its readout trained on the denoised train songs; the files end in _denoised_<name>.csv.
 With --background-mean: the MFCC of each song minus the mean of its background (load_task_dataset with
 background_mean=True: a gain and a fixed response of the microphone and the room removed), the same reservoir and its
 readout trained on these MFCC; the files end in _background_mean_<name>.csv. With --band-floor: the MFCC with a fixed
-floor of the dB of each mel band (canopy.common.load_dataset with band_floor=True), in the same way (_band_floor_).
+floor of the dB of each mel band (canopy.datasets.load.load_dataset with band_floor=True), in the same way (_band_floor_).
 With --day-gain, with --band-floor only: after the floor, the gain of the day of recording in each mel band taken from
 the song (load_dataset with day_gain=True), in the same way (_day_gain_band_floor_).
 phrase: one phrase type, several separated by commas, or "all" (those whose two most frequent next phrases follow them

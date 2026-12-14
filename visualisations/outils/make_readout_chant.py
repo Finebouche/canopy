@@ -80,7 +80,7 @@ from scipy.signal import resample_poly
 from scipy.stats import gaussian_kde, mannwhitneyu, wilcoxon
 
 from canopy.common import phrase_colors, pretrain_phrases
-from canopy.datasets.songs import download_canary_if_needed
+from canopy.datasets.load import download_canary_if_needed
 from canopy.models.reservoirs import build, state_chunks, states
 from canopy.settings import PREFIXES, outputs_dir
 from canopy.studies.common import conditions

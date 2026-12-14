@@ -1,7 +1,7 @@
 """
 Songs of the six Waterslager canaries of Markowitz et al. 2013 ("Long-range order in canary song", PLoS Comput. Biol.
 9(5): e1003052), annotated by phrase, shared by Yarden Cohen (Gardner lab) on 2026-11-30, in the format of
-canopy.datasets.vocalizations: the datasets markowitz1 to markowitz6.
+canopy.datasets.load: the datasets markowitz1 to markowitz6.
 
 Source, in canopy/datasets/data/markowitz2013/ (not tracked): bird_<n>/<recording>.wav (48 kHz, mono, 16 bits) and
 phrase_level_annotations/phrase_structure_bird_<n>.mat (MATLAB: "keys", the names of the recordings, and
@@ -28,7 +28,7 @@ import scipy.io
 import soundfile as sf
 
 from canopy.datasets.annotation_corrections import apply_corrections
-from canopy.datasets.songs import DATASETS_DIR
+from canopy.datasets.load import DATASETS_DIR
 
 SOURCE = DATASETS_DIR / "markowitz2013"
 BIRDS = range(1, 7)

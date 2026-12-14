@@ -6,7 +6,7 @@ their names, their storage, the cross-validation.
       "..._leak_");
   CANOPY_WITH_CALLS=1: the calls are phrases too (next phrase; studies "next_phrase_calls_");
   CANOPY_FLOOR_BAND_GAIN=1: the MFCC of the next phrase with the fixed floor of each mel band and the gain of the day by
-      band on the song (canopy.common.load_dataset with band_floor=True and day_gain=True; "next_phrase_..._floor_gain_"):
+      band on the song (canopy.datasets.load.load_dataset with band_floor=True and day_gain=True; "next_phrase_..._floor_gain_"):
       the drift between the days of recording of marron1 removed;
   CANOPY_DELTAS_ONLY=1: the reservoirs of the next phrase hear the deltas and delta-deltas of the MFCC, not the MFCC,
       each group with its own input gain in the search ("next_phrase_..._deltas_"): a constant level of the song, which
@@ -23,7 +23,7 @@ their names, their storage, the cross-validation.
     or "cmaes", and CANOPY_SAMPLER_REPEAT: its repetition, 0 (default), 1... (canopy.studies.next_phrase.samplers;
     studies "next_phrase_..._<sampler>_r<repetition>_"); the other studies always use TPE;
   CANOPY_SPLIT_BY_DAY=1: the train/test split and the folds of the studies by day of recording instead of by song
-    (canopy.datasets.songs.split_canary_songs and cv_folds; studies "days_..."; the results are the same:
+    (canopy.datasets.load.split_canary_songs and cv_folds; studies "days_..."; the results are the same:
     canopy.studies.next_phrase.analysis.splits);
   CANOPY_N_TRIALS: trials of a study (400); CANOPY_WORKERS: processes optimizing a study (1);
   CANOPY_JOB_STUDIES_DIR: folder of the Optuna database of a job (set by slurm/canary.sbatch, in /dev/shm during the
@@ -32,7 +32,7 @@ their names, their storage, the cross-validation.
   CANOPY_RIDGE_SOLVER: solver of reservoirpy's Ridge, the readout of the next phrase ("svd": the singular value
     decomposition of the centered states, stable with the smallest coefficients);
   CANOPY_DATASET: the canary of the studies, "marron1" (default), or "llb3", "llb11" or "llb16" (three other canaries,
-    Cohen et al. 2022, eLife; canopy.common.load_dataset), or "markowitz1" to "markowitz6" (six Waterslager canaries,
+    Cohen et al. 2022, eLife; canopy.datasets.load.load_dataset), or "markowitz1" to "markowitz6" (six Waterslager canaries,
     Markowitz et al. 2013, PLoS Comput. Biol.; canopy.datasets.convert_markowitz2013). Only the next phrase from the audio, from the labels and
     from the syllables run on them (DATASET_STUDIES), without calls (they have none); their Optuna studies, in
     outputs/<study>/hpo/<dataset>_db.sqlite3, and their results are prefixed with "<dataset>_" (PREFIXES,
@@ -99,7 +99,7 @@ if DATASET_NAME != "marron1" and CALLS:
 DATASET_PREFIX = "" if DATASET_NAME == "marron1" else f"{DATASET_NAME}_"  # (names of the studies and of the results)
 DATABASE_NAME = f"{DATASET_NAME}_db.sqlite3"
 
-N_FOLDS = 3  # (cross-validation by song on the train songs, by day with CANOPY_SPLIT_BY_DAY=1: canopy.datasets.songs.cv_folds)
+N_FOLDS = 3  # (cross-validation by song on the train songs, by day with CANOPY_SPLIT_BY_DAY=1: canopy.datasets.load.cv_folds)
 FOLD_SEED = 0
 CV_SEED = 1000  # (the matrices of fold k drawn with np.random.seed(CV_SEED + k), the same for all the trials)
 
@@ -114,7 +114,7 @@ PREFIXES = {"phrase_boundaries": "",  # (the boundary studies have no variant: n
             "syllables_classification": "syllables_" + "gains_" * INPUT_GAINS + "leak_" * LEAK}
 
 
-# (CANOPY_SPLIT_BY_DAY=1: the split by day of recording, canopy.datasets.songs.SPLIT_BY_DAY; studies "days_...")
+# (CANOPY_SPLIT_BY_DAY=1: the split by day of recording, canopy.datasets.load.SPLIT_BY_DAY; studies "days_...")
 SPLIT_BY_DAY = os.environ.get("CANOPY_SPLIT_BY_DAY") == "1"
 PREFIXES = {study: DATASET_PREFIX + "days_" * SPLIT_BY_DAY + prefix for study, prefix in PREFIXES.items()}
 

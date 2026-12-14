@@ -6,8 +6,8 @@ syllable per step (canopy.studies.next_phrase.syllables.task).
     the smoothed power of the song, the threshold relative to the level of the phrase), and a phrase where none is
     found counts one syllable;
   - llb3, llb11 and llb16 are annotated by syllable: the syllables of a phrase are its annotated segments.
-Phrases: those of the next phrase (canopy.datasets.songs.song_phrases: the ignored labels removed, SIL and TRASH for
-marron1 with its calls, those of canopy.datasets.vocalizations for the others, and the repeated labels merged), in
+Phrases: those of the next phrase (canopy.datasets.load.song_phrases: the ignored labels removed, SIL and TRASH for
+marron1 with its calls, those of canopy.datasets.load for the others, and the repeated labels merged), in
 their order in the song.
 
 Result: outputs/next_phrase/syllables/analysis/syllable_counts.csv (<dataset>_syllable_counts.csv for another canary),
@@ -22,8 +22,8 @@ import soundfile as sf
 from joblib import Parallel, delayed
 from scipy.signal import resample_poly
 
-from canopy.datasets.songs import DATASETS_DIR, annotations_of_songs, download_canary_if_needed, song_phrases
-from canopy.datasets.vocalizations import DATASETS as VOCALIZATIONS
+from canopy.datasets.load import (DATASETS as VOCALIZATIONS, DATASETS_DIR, annotations_of_songs,
+                                  download_canary_if_needed, song_phrases)
 from canopy.settings import DATASET_NAME
 from canopy.studies.next_phrase.syllables.task import COUNTS
 from canopy.studies.syllable_generation.syllables import SAMPLING_RATE, smoothed_power, syllable_bounds
@@ -48,7 +48,7 @@ if __name__ == "__main__":
     if DATASET_NAME == "marron1":
         _, audio_dir = download_canary_if_needed()
         annotations, ignored = annotations_of_songs(), IGNORED
-    else:  # (another canary: its recordings and their annotations in canopy/datasets/data/<dataset>, canopy.datasets.vocalizations)
+    else:  # (another canary: its recordings and their annotations in canopy/datasets/data/<dataset>, canopy.datasets.load)
         audio_dir = DATASETS_DIR / DATASET_NAME
         annotations = pd.concat([pd.read_csv(f, usecols=["wave", "start", "end", "syll"]) for f in sorted(audio_dir.glob("*.csv"))],
                                 ignore_index=True)

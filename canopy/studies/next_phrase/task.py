@@ -3,7 +3,7 @@ Prediction of the next phrase of canary songs from their audio, in the configura
 prediction (ESN reading the phrase labels of the song, with START and END), but with the MFCC of the song as input: the
 reservoir runs over the whole song (no reset between the phrases) and, at the end of each phrase, the readout predicts
 the label of the next one (END after the last phrase); before the first phrase (Maxime's START), it predicts the first
-one. Phrases as in canopy.datasets.songs.load_songs: SIL, TRASH and call ignored, repeated labels merged; with
+one. Phrases as in canopy.datasets.load.load_songs: SIL, TRASH and call ignored, repeated labels merged; with
 CANOPY_WITH_CALLS=1 (canopy.settings.CALLS), the calls are phrases too (SIL and TRASH ignored). With
 CANOPY_RESET_EACH_PHRASE=1 (RESET), the reservoirs hear the current phrase only, from a zero state (as the Canary task
 of hag), instead of the whole song: the state of a point is the last one of a run on the frames of the phrase that ends
@@ -11,7 +11,7 @@ there (the zero state before the first phrase, or for a phrase shorter than the 
 MFCC, without their deltas (their effect, with and without leak: outputs/next_phrase/ablation_deltas_leak).
 
 No input after the prediction point: the MFCC are computed without the floor of the dB at 80 dB below the maximum of
-the whole song (librosa's default, which depends on the future of each frame: canopy.common.load_dataset(top_db=None)),
+the whole song (librosa's default, which depends on the future of each frame: canopy.datasets.load.load_dataset(top_db=None)),
 and the MFCC frames are centered (half a window, 11.6 ms, of audio after their time), so the state used to predict
 what follows the time t is the one of the last frame whose window ends before t (DELAY earlier).
 
@@ -27,14 +27,15 @@ import numpy as np
 from reservoirpy.nodes import Ridge
 from sklearn.metrics import f1_score
 
-from canopy.common import load_dataset, pretrain_phrases
-from canopy.datasets.songs import SONGS_SAMPLING_RATE, annotations_of_songs, canary_mfcc_config, song_phrases
+from canopy.common import pretrain_phrases
+from canopy.datasets.load import (SONGS_SAMPLING_RATE, annotations_of_songs, canary_mfcc_config, load_dataset,
+                                  song_phrases)
 from canopy.models.reservoirs import CHUNK, build, state_chunks, states
 from canopy.settings import CALLS, DATASET_NAME, DELTAS_ONLY, FLOOR_BAND_GAIN, MFCC_AND_DELTAS, RESET, RIDGE_SOLVER
 
 START, END = "START", "END"
 N_STATIC = 13  # MFCC, before their deltas and delta-deltas in the cached features
-DELTA_WIDTH = 9  # (frames of the window of librosa.feature.delta, its default, in canopy.datasets.songs.songs_mfcc)
+DELTA_WIDTH = 9  # (frames of the window of librosa.feature.delta, its default, in canopy.datasets.load.songs_mfcc)
 DELAY = canary_mfcc_config(SONGS_SAMPLING_RATE)["win_length"] / 2 / SONGS_SAMPLING_RATE
 BACKGROUND_MARGIN, MIN_BACKGROUND = 2, 50  # (frames: load_task_dataset with background_mean)
 
@@ -77,12 +78,12 @@ def prepare(songs, train_songs, frame):
 
 def load_task_dataset(denoise=False, background_mean=False, band_floor=FLOOR_BAND_GAIN, day_gain=FLOOR_BAND_GAIN):
     """(songs, train songs, test songs, frame, classes) of the canary CANOPY_DATASET (canopy.settings.DATASET_NAME): the
-    MFCC without the floor of the dB (canopy.common.load_dataset with top_db=None; denoise: of the denoised recordings,
+    MFCC without the floor of the dB (canopy.datasets.load.load_dataset with top_db=None; denoise: of the denoised recordings,
     marron1 only) and the prediction points (prepare). background_mean: the MFCC of each song minus the mean of its
     background (its frames outside its phrases, calls included, BACKGROUND_MARGIN frames away from them), plus the mean
     of these means over the train songs: a gain and a fixed response of the microphone and the room removed (a cepstral
     mean normalization); the songs with fewer than MIN_BACKGROUND frames of background left out. band_floor: the MFCC
-    with a fixed floor of the dB of each mel band (canopy.common.load_dataset with band_floor=True). day_gain (with band_floor):
+    with a fixed floor of the dB of each mel band (canopy.datasets.load.load_dataset with band_floor=True). day_gain (with band_floor):
     after the floor, the gain of the day of recording in each mel band taken from the song, the cells above the floor
     (load_dataset with day_gain=True). Both by default with CANOPY_FLOOR_BAND_GAIN=1 (canopy.settings.FLOOR_BAND_GAIN): the
     studies and the evaluation of the next phrase on these MFCC."""

@@ -1,6 +1,6 @@
 """
 Denoising of a recording by spectral subtraction (Wiener gain), for listening and for the MFCC of the denoised songs
-(canopy.common.load_dataset with denoise=True, the pages of visualisations/résultats on the classes and the clusters of
+(canopy.datasets.load.load_dataset with denoise=True, the pages of visualisations/résultats on the classes and the clusters of
 the canaries): the noise of each frequency is measured in the parts of the recording without annotated segment
 (noise_profile), and each bin of the spectrogram attenuated by the share of this noise in its power (denoised). The
 faint whale calls of kerguelen2014 are near the level of the noise: their band, 15-80 Hz, has the chorus of distant

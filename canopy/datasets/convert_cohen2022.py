@@ -1,7 +1,7 @@
 """
 Conversion of the songs of the canaries llb11 and llb16 (Cohen 2022, "Song recordings and annotation files of 3
 canaries used to evaluate training of TweetyNet models", https://zenodo.org/records/5956980, CC0; the dataset of llb3)
-to the format of canopy.datasets.vocalizations: in canopy/datasets/data/<bird>/ (not tracked), the annotated recordings
+to the format of canopy.datasets.load: in canopy/datasets/data/<bird>/ (not tracked), the annotated recordings
 (WAV) and one CSV of annotations per recording, columns "wave", "start", "end", "syll" (one row per syllable, the times
 in seconds from the start of the recording). The archive <bird>_data.zip holds <bird>_annot.csv (one row per
 syllable: label, onset_s, offset_s, audio_file) and <bird>_songs/*.wav; only the recordings with annotations are kept.
@@ -16,7 +16,7 @@ from pathlib import Path, PurePosixPath
 import pandas as pd
 import soundfile as sf
 
-from canopy.datasets.songs import DATASETS_DIR, SONGS_SAMPLING_RATE
+from canopy.datasets.load import DATASETS_DIR, SONGS_SAMPLING_RATE
 
 
 def convert(archive, bird):

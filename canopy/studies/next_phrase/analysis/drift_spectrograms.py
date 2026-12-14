@@ -15,7 +15,7 @@ Usage (about eight minutes): PYTHONPATH=$PWD python -m canopy.studies.next_phras
 """
 import numpy as np
 
-from canopy.datasets.songs import annotations_of_songs, load_songs
+from canopy.datasets.load import annotations_of_songs, load_songs
 from canopy.settings import outputs_dir
 from canopy.studies.next_phrase.analysis.day_drift_methods import TREATMENTS, treated_spectra
 

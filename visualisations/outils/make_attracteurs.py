@@ -17,7 +17,7 @@ of each song, from its name; two variants of the phrase, the two clusters of the
 three components; the three components of the other versions rotated together onto those of the songs as recorded,
 so that the figure keeps its orientation from one version to another), and embeds them in the page with the colors of the phrases (canopy.common.phrase_colors).
 
-The other canaries have the songs as recorded only (no denoising, floor nor gain of the day: canopy.common.load_dataset).
+The other canaries have the songs as recorded only (no denoising, floor nor gain of the day: canopy.datasets.load.load_dataset).
 
 Run from the root of canopy, after the analyses (for llb16: CANOPY_DATASET=llb16 without CANOPY_WITH_CALLS, and
 phrase_states with its phrase of CANARIES in place of N):
@@ -39,7 +39,7 @@ from scipy.linalg import orthogonal_procrustes
 from sklearn.cluster import KMeans
 
 from canopy.common import label_colors, phrase_colors
-from canopy.datasets.songs import recording_day
+from canopy.datasets.load import recording_day
 
 # (canary: the prefix of its studies, the phrase shown first, its page)
 CANARIES = dict(marron1=("next_phrase_calls_leak", "N", "attracteurs.html"), llb16=("llb16_next_phrase_leak", "8", "attracteurs_llb16.html"))

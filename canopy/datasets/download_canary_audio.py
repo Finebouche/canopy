@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
 import soundfile as sf
 
-from canopy.datasets.songs import DATASETS_DIR
+from canopy.datasets.load import DATASETS_DIR
 
 ARCHIVE_DIR = DATASETS_DIR / "canary_song_archive"
 BASE_URL = "https://dataset.canary.audio/"

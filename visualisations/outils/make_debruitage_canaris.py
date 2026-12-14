@@ -26,10 +26,10 @@ visualisations/résultats/debruitage_des_canaris/. The page gives, for the whole
 (outside the phrases) and of the song (inside), from 500 to 8000 Hz, before and after.
 
 The current treatment of the drift between the days of marron1, for the next-phrase prediction
-(canopy.common.load_dataset(band_floor=True, day_gain=True)), is heard on two recordings, the first ones in the order of
+(canopy.datasets.load.load_dataset(band_floor=True, day_gain=True)), is heard on two recordings, the first ones in the order of
 their names of each day of FLOOR_DAYS (May 26: a low noise added from May 23 to 28; June 11: without it). Each receives
-the fixed floor of each mel band of the MFCC (canopy.common.mel_band_floor on the train recordings), then, on the cells
-above the floor, the gain of its day of recording in each band (canopy.common.day_band_gains on the train recordings):
+the fixed floor of each mel band of the MFCC (canopy.datasets.load.mel_band_floor on the train recordings), then, on the cells
+above the floor, the gain of its day of recording in each band (canopy.datasets.load.day_band_gains on the train recordings):
 the same extract before and after, marron1_gain_<k>_before.ogg, _after.ogg and their spectrograms. What the reservoir receives of the floor, in the sound: the MinMax scaling of the MFCC removes a constant floor, so only
 how far each mel band is above its floor is left. In each frame of the spectrogram of the MFCC, a band at its floor is
 made silent and a band above it keeps its excess, over a floor brought to the same level in all the bands (the median of
@@ -83,9 +83,9 @@ import pandas as pd
 import soundfile as sf
 from scipy.signal import resample_poly
 
-from canopy.common import BAND_FLOOR_SPLIT, day_band_gains, mel_band_floor
-from canopy.datasets.songs import (DATASETS_DIR, SONGS_SAMPLING_RATE, annotations_of_songs, canary_mfcc_config,
-                                   download_canary_if_needed, load_songs, recording_day, song_phrases)
+from canopy.datasets.load import (BAND_FLOOR_SPLIT, DATASETS_DIR, SONGS_SAMPLING_RATE, annotations_of_songs,
+                                  canary_mfcc_config, day_band_gains, download_canary_if_needed, load_songs,
+                                  mel_band_floor, recording_day, song_phrases)
 from canopy.datasets.denoising import denoised, noise_profile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -106,7 +106,7 @@ CLASS_PERIODS, CLASS_MIN_CLASSES = dict(may_22_23="22–23 mai", may_24_28="24�
 LOW_LEVEL = 2.0  # (dB under the usual level of the song for a day to count as a day of low level)
 DAY_GAIN_MIN_PHRASES, LOW_NOISE = 10, 5.0  # (phrases of a class on a day for its line; dB of the low background of the shaded days)
 # (families of the treatments of the drift: name, colour; then each treatment: its name in day_drift_methods.csv, family,
-# name on the page, what it changes, what it is estimated from, an option of canopy.common.load_dataset or not)
+# name on the page, what it changes, what it is estimated from, an option of canopy.datasets.load.load_dataset or not)
 DRIFT_FAMILIES = [("Référence", "#111827"), ("Retirer le bruit de fond", "#f47230"), ("Bruit de fond et niveau ensemble", "#10a37f")]
 DRIFT_METHODS = [
     ("raw", 0, "MFCC bruts, 500–8 000 Hz", "rien", "rien", True),
@@ -190,7 +190,7 @@ for canary in CANARIES:
 
 # ---- the current treatment of the drift, in the sound of a recording of marron1 of each day of FLOOR_DAYS: the fixed
 # floor of each mel band of the train recordings, then the gain of the day by band on the cells above it
-# (as canopy.common.load_dataset(band_floor=True, day_gain=True))
+# (as canopy.datasets.load.load_dataset(band_floor=True, day_gain=True))
 songs, train_songs, _ = load_songs()
 config = canary_mfcc_config(SONGS_SAMPLING_RATE)
 gains = day_band_gains({wave: songs[wave]["audio"] for wave in train_songs}, config)

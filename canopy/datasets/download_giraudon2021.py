@@ -1,14 +1,14 @@
 """
 Download of the audio of the canary M1 of Giraudon, Trouvain, Cazala, Del Negro and Hinaut 2021 ("Labeled songs of
 domestic canary M1-2016-spring (Serinus canaria)", https://zenodo.org/records/6521932): the dataset marron1 of
-canopy.datasets.songs, 459 songs recorded from 24 May to 15 June 2016.
+canopy.datasets.load, 459 songs recorded from 24 May to 15 June 2016.
 
 Only the audio is downloaded (the archive M1-2016-sping_audio.zip of the record, about 855 MB): the annotations of the
-record are tracked, corrected, in canopy/datasets/data/marron1/annotations/ (canopy.datasets.songs). Written in
+record are tracked, corrected, in canopy/datasets/data/marron1/annotations/ (canopy.datasets.load). Written in
 canopy/datasets/data/marron1/audio/ (not tracked): the files of the archive, extracted; the archive is removed
 afterwards.
 
-canopy.datasets.songs.download_canary_if_needed calls download when this folder holds no recording, so the studies
+canopy.datasets.load.download_canary_if_needed calls download when this folder holds no recording, so the studies
 download the audio by themselves; the compute nodes of PlaFRIM have no internet, the audio must be copied there first.
 Usage: python -m canopy.datasets.download_giraudon2021
 """
@@ -31,7 +31,7 @@ def download(audio_dir):
 
 
 if __name__ == "__main__":
-    from canopy.datasets.songs import download_canary_if_needed  # (here only: canopy.datasets.songs imports this module)
+    from canopy.datasets.load import download_canary_if_needed  # (here only: canopy.datasets.load imports this module)
 
     _, audio_dir = download_canary_if_needed()
     print(f"{len(list(audio_dir.rglob('*.wav')))} recordings in {audio_dir}")

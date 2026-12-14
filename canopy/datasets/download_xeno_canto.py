@@ -23,7 +23,7 @@ import urllib.request
 
 import pandas as pd
 
-from canopy.datasets.songs import DATASETS_DIR
+from canopy.datasets.load import DATASETS_DIR
 from canopy.settings import XENO_CANTO_KEY
 
 XENO_CANTO_DIR = DATASETS_DIR / "xeno_canto_canaries"

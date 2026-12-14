@@ -6,7 +6,7 @@ predictions, all the frames, silence included) on our test songs, for its annota
 
 Two steps, in two environments:
   python -m canopy.studies.syllables_classification.canapy_reference split <directory>
-      (hag environment) our train and test songs (canopy.datasets.songs.load_songs) as two directories of links to
+      (hag environment) our train and test songs (canopy.datasets.load.load_songs) as two directories of links to
       their audio and annotation files: <directory>/{train,test}/{audio,annotations}
   python canopy/studies/syllables_classification/canapy_reference.py run <directory> [seeds]
       (canapy environment, no hag import) training and frame accuracy, results in <directory>/canapy_frame_accuracy.csv
@@ -17,12 +17,12 @@ from pathlib import Path
 
 
 def split(directory):
-    from canopy.datasets.songs import (annotations_of_songs, build_phrase_sequences, download_canary_if_needed,
-                                       split_canary_songs)
+    from canopy.datasets.load import (annotations_of_songs, build_phrase_sequences, download_canary_if_needed,
+                                      split_canary_songs)
     import pandas as pd
 
     annotations_dir, audio_dir = download_canary_if_needed()
-    # train and test songs of canopy.datasets.songs.load_songs, without loading the audio
+    # train and test songs of canopy.datasets.load.load_songs, without loading the audio
     train_songs, test_songs = split_canary_songs(build_phrase_sequences(annotations_of_songs())["wave"])
     wavs = {p.name: p for p in audio_dir.rglob("*.wav")}
     csvs = {}

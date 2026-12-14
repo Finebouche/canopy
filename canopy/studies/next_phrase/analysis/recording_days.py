@@ -15,7 +15,7 @@ those of the other days:
   - the background of each song: the same regression on the mean and the standard deviation of the MFCC of its frames
     outside its annotated segments (calls included as segments; SIL and TRASH are not segments), the songs with
     MIN_BACKGROUND frames at least.
-With --denoised: the same on the denoised songs (canopy.common.load_dataset with denoise=True). With --background-mean:
+With --denoised: the same on the denoised songs (canopy.datasets.load.load_dataset with denoise=True). With --background-mean:
 the MFCC of each song minus the mean of its background (load_task_dataset with background_mean=True), which removes a
 gain and a fixed response of the microphone and the room; the files then contain _background_mean. With --days FIRST LAST
 (YYYY-MM-DD): other days instead, a control (any block of days may differ from the others).

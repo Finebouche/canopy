@@ -10,7 +10,8 @@ the studies (canopy.studies.phrase_boundaries.study.cross_validate).
 import numpy as np
 from scipy.signal import find_peaks
 
-from canopy.common import load_dataset, pretrain_phrases
+from canopy.common import pretrain_phrases
+from canopy.datasets.load import load_dataset
 from canopy.models.reservoirs import build, normal_equations, readout_outputs, ridge_readout
 
 BUMP_STD = 0.025  # s
@@ -59,7 +60,7 @@ def scores(outputs, songs, waves, threshold, frame):
 
 
 def load_task_dataset():
-    """canopy.common.load_dataset, and the boundary target of each song: songs[wave]["target"]."""
+    """canopy.datasets.load.load_dataset, and the boundary target of each song: songs[wave]["target"]."""
     songs, train_songs, test_songs, frame = load_dataset()
     for song in songs.values():
         times = np.arange(len(song["mfcc"])) * frame  # librosa frames are centered

@@ -12,8 +12,8 @@ songs (evaluate).
 """
 import numpy as np
 
-from canopy.common import load_dataset, pretrain_phrases
-from canopy.datasets.songs import annotations_of_songs
+from canopy.common import pretrain_phrases
+from canopy.datasets.load import annotations_of_songs, load_dataset
 from canopy.models.reservoirs import build, normal_equations, ridge_readout, state_chunks
 
 SILENCE = "SIL"
@@ -63,7 +63,7 @@ def evaluate(model, params, size, ridge, songs, train_songs, test_songs, frame, 
 
 
 def load_task_dataset():
-    """(songs, train songs, test songs, frame, classes): canopy.common.load_dataset and the labels of the frames
+    """(songs, train songs, test songs, frame, classes): canopy.datasets.load.load_dataset and the labels of the frames
     (add_frame_labels)."""
     songs, train_songs, test_songs, frame = load_dataset()
     return songs, train_songs, test_songs, frame, add_frame_labels(songs, frame)

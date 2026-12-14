@@ -30,7 +30,7 @@ import sys
 import numpy as np
 
 from canopy.common import RIDGES
-from canopy.datasets.songs import cv_folds
+from canopy.datasets.load import cv_folds
 from canopy.models.reservoirs import ESN_MODELS, HAG_MODELS, build, parts
 from canopy.settings import CV_SEED, FOLD_SEED, LEAK, N_FOLDS, SYLLABLE_READOUT, SYLLABLE_SCORE
 from canopy.studies.common import run_study

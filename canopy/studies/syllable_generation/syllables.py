@@ -12,7 +12,7 @@ types H, A and R of the recordings). Each syllable is cut from BEFORE samples be
 its offset (their margins), within its phrase, at most up to the onset of the next one (without its first BEFORE
 samples) and from the offset of the previous one: a single syllable per sample.
 
-Syllables of the train songs (the split of canopy.datasets.songs.split_canary_songs) for the GAN, those of the test
+Syllables of the train songs (the split of canopy.datasets.load.split_canary_songs) for the GAN, those of the test
 songs to evaluate it (decoders of the syllable type), cached in CANARY_DIR (syllables_<songs>.npz, not tracked).
 
 Example:
@@ -24,8 +24,8 @@ import soundfile as sf
 from joblib import Parallel, delayed
 from scipy.signal import butter, resample_poly, sosfiltfilt
 
-from canopy.datasets.songs import (CANARY_DIR, SONGS_SAMPLING_RATE, annotations_of_songs, build_phrase_sequences,
-                                   download_canary_if_needed, song_phrases, split_canary_songs)
+from canopy.datasets.load import (CANARY_DIR, SONGS_SAMPLING_RATE, annotations_of_songs, build_phrase_sequences,
+                                  download_canary_if_needed, song_phrases, split_canary_songs)
 
 LABELS = ("A", "B1", "B2", "C", "D", "E", "H", "J1", "J2", "L", "M", "N", "O", "Q", "R", "V")
 SAMPLING_RATE = 16000

@@ -4,11 +4,11 @@ Writes visualisations/résultats/clusters_des_canaris.html: one UMAP in 3D of th
 they are or from the MFCC of their denoised recordings.
 
 Phrases: the annotated segments, silences (SIL) and noises (TRASH) ignored, the consecutive segments of the same label
-merged (canopy.datasets.songs.song_phrases). JOINT_POINTS phrases of each canary, drawn at random, are reduced together
+merged (canopy.datasets.load.song_phrases). JOINT_POINTS phrases of each canary, drawn at random, are reduced together
 by one UMAP in 3D (15 neighbors, min_dist 0.1).
 
 Description of a phrase: its rhythm, without the mean of its MFCC. The trajectory x(t) of its 13 MFCC (those of
-canopy.datasets.vocalizations without floor of the dB, with a quarter of their usual time between two frames) is nearly
+canopy.datasets.load without floor of the dB, with a quarter of their usual time between two frames) is nearly
 periodic, a syllable repeated. Its cadence f0 is the inverse of its period: the smallest lag, of at least MIN_PERIOD s
 and at most half of the phrase, where the autocorrelation of the trajectory (all the MFCC together, centered) has a
 local maximum of at least RELATIVE_PEAK times its highest one, if this maximum reaches PERIODIC; a phrase without such
@@ -65,9 +65,8 @@ from joblib import Parallel, delayed
 from scipy.linalg import orthogonal_procrustes
 from sklearn.neighbors import NearestNeighbors
 
-from canopy.datasets.songs import song_phrases, songs_mfcc
+from canopy.datasets.load import DATASETS, annotations_of, load_dataset, recordings_of, song_phrases, songs_mfcc
 from canopy.datasets.denoising import denoised, noise_profile
-from canopy.datasets.vocalizations import CANARY, load_vocalizations
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "visualisations" / "résultats" / "clusters_des_canaris.html"
@@ -154,9 +153,9 @@ if CACHE.exists() and "rebuild" not in sys.argv[1:]:
 else:
     embeddings, picks, chosen, points = {}, np.random.default_rng(SEED), [], 0
     for canary in CANARIES:
-        vocalizations = load_vocalizations(CANARY if canary == "marron1" else canary)
-        by_song, config = dict(tuple(vocalizations["annotations"].groupby("wave"))), dict(vocalizations["settings"].mfcc, deltas=False)
-        waves = sorted(vocalizations["songs"])
+        wav_paths = recordings_of(canary)
+        by_song, config = dict(tuple(annotations_of(canary).groupby("wave"))), dict(DATASETS[canary].mfcc, deltas=False)
+        waves = sorted(load_dataset(top_db=None, dataset=canary, all_recordings=True)[0])  # (its annotated recordings)
         phrases = {wave: song_phrases(by_song[wave], wave, IGNORED, True) if wave in by_song else [] for wave in waves}
         info = [(wave, index, float(start), float(end)) for wave in waves for index, (start, end, _) in enumerate(phrases[wave])]
         labels = [str(label) for wave in waves for _, _, label in phrases[wave]]
@@ -173,13 +172,13 @@ else:
         # each recording denoised and its phrases drawn described; those without frames outside the phrases, in a second
         # pass, with the estimate of their profile corrected by its median ratio to the profile in the other recordings
         # of the canary
-        results = dict(zip(waves, Parallel(n_jobs=-1)(delayed(recording_phrases)(vocalizations["wav_paths"][wave], phrases[wave], config, clips=clips[wave], spans=spans[wave]) for wave in waves)))
+        results = dict(zip(waves, Parallel(n_jobs=-1)(delayed(recording_phrases)(wav_paths[wave], phrases[wave], config, clips=clips[wave], spans=spans[wave]) for wave in waves)))
         without = [wave for wave in waves if results[wave][0] is None]
         if without:
             ratios = np.array([estimate / profile for _, estimate, profile in results.values() if profile is not None and profile.min() > 0])
             ratio = np.median(ratios, axis=0)
-            results.update(zip(without, Parallel(n_jobs=-1)(delayed(recording_phrases)(vocalizations["wav_paths"][wave], phrases[wave], config, results[wave][1] / ratio, clips[wave], spans[wave]) for wave in without)))
-        embeddings[canary] = dict(info=info, labels=np.array(labels), paths={w: str(p) for w, p in vocalizations["wav_paths"].items()}, estimated=len(without))
+            results.update(zip(without, Parallel(n_jobs=-1)(delayed(recording_phrases)(wav_paths[wave], phrases[wave], config, results[wave][1] / ratio, clips[wave], spans[wave]) for wave in without)))
+        embeddings[canary] = dict(info=info, labels=np.array(labels), paths={w: str(p) for w, p in wav_paths.items()}, estimated=len(without))
         for version in VERSIONS:
             # (the phrases drawn, in their order: the recordings in the order of waves, their phrases in the order of spans)
             means, moduli, cadences = (np.array(part) for part in zip(*(phrase for wave in waves for phrase in results[wave][0].get(version, []))))
