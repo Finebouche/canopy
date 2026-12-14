@@ -4,7 +4,7 @@ each study, the value of its completed trials in the order they finished, and th
 
 Reads outputs/next_phrase/samplers/hpo/marron1_db.sqlite3 (studies "<variant><sampler>_r<repetition>_<model>_<size>")
 and, as a reference, the studies of the campaigns of the next phrase with the same variant, model and size
-(outputs/next_phrase/hpo/marron1_db.sqlite3, sampler "campaign": TPE, one study each, with the workers of its job).
+(outputs/next_phrase/audio/hpo/marron1_db.sqlite3, sampler "campaign": TPE, one study each, with the workers of its job).
 
 Writes in outputs/next_phrase/samplers/analysis/:
   - sampler_trials.csv: one row per completed trial (variant, sampler, repeat, model, network_size, order: its rank

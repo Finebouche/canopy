@@ -22,7 +22,7 @@ phrase before it, and the three together.
 The reservoir is that of the best trial of the study of MODEL and SIZE (CANOPY_WITH_CALLS and CANOPY_LEAKY_RESERVOIRS as
 for the studies), drawn with SEED.
 
-Results, in outputs/next_phrase/analysis/, <prefix of the study><model>_<size>_phrase_<phrase>_: occurrences.csv (one row
+Results, in outputs/next_phrase/audio/analysis/, <prefix of the study><model>_<size>_phrase_<phrase>_: occurrences.csv (one row
 per occurrence: song, split, phrase before, next phrase, duration, syllables, silence before the next phrase,
 prediction of the readout, projection at the end), separability.csv (alignment, time, features, balanced accuracy, occurrences), baselines.csv,
 trajectories.csv (time, next phrase, readout outputs, projection), units.csv (unit, time, next phrase, mean), pca.csv
@@ -75,8 +75,8 @@ from canopy.common import pretrain_phrases
 from canopy.models.reservoirs import build, state_chunks
 from canopy.settings import PREFIXES, outputs_dir, study_name
 from canopy.studies.common import best_trial
-from canopy.studies.next_phrase.syllables.task import COUNTS
-from canopy.studies.next_phrase.task import fit_readout, load_task_dataset, point_states
+from canopy.studies.next_phrase.syllable_labels.task import COUNTS
+from canopy.studies.next_phrase.audio.task import fit_readout, load_task_dataset, point_states
 
 PHRASE, MODEL, SIZE = "N", "random_ei", 500
 SEED = 0

@@ -10,7 +10,7 @@ articles/article2_groove/figures/:
     current phrase, the next phrase and the position (values of readout_le_long_du_chant.html and attracteurs.html);
   - states.pdf: the states during the phrase PHRASE of marron1 by next phrase, on the principal components of the phrase
     and in the subspace of the readout, and the first component of the readout scores against the time before the end
-    (outputs/next_phrase/analysis/<STATES>_phrase_<PHRASE>_day_gain_band_floor_pca_paths.csv, written by
+    (outputs/next_phrase/audio/analysis/<STATES>_phrase_<PHRASE>_day_gain_band_floor_pca_paths.csv, written by
     canopy.studies.next_phrase.analysis.phrase_states);
   - hidden_states.pdf: the share of significant tests of the hidden states (data/hidden_states_*.dat);
   - split.pdf: the targets and the transitions of the train and test songs of marron1 (data/targets.dat and
@@ -192,9 +192,9 @@ fig.savefig(FIGURES / "errors.pdf")
 plt.close(fig)
 
 # ---- states.pdf: the states during one phrase by next phrase, and the readout score against the time before the end
-paths = pd.read_csv(ROOT / "outputs" / "next_phrase" / "analysis" / f"{STATES}_phrase_{PHRASE}_day_gain_band_floor_pca_paths.csv")
+paths = pd.read_csv(ROOT / "outputs" / "next_phrase" / "audio" / "analysis" / f"{STATES}_phrase_{PHRASE}_day_gain_band_floor_pca_paths.csv")
 paths = paths[~paths.warm_up.astype(bool) & (paths.time >= 0)].assign(next=lambda p: p.next.astype(str))
-explained = pd.read_csv(ROOT / "outputs" / "next_phrase" / "analysis" / f"{STATES}_phrase_{PHRASE}_day_gain_band_floor_pca.csv")
+explained = pd.read_csv(ROOT / "outputs" / "next_phrase" / "audio" / "analysis" / f"{STATES}_phrase_{PHRASE}_day_gain_band_floor_pca.csv")
 followers = [g for g in paths.drop_duplicates("occurrence").next.value_counts().index if g != "END"][:2]  # (the two next phrases compared)
 paths = paths[paths.next.isin(followers)]
 ends = paths[paths.to_end == 0]

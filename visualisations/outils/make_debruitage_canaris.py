@@ -37,7 +37,7 @@ the floors above BAND_FLOOR_SPLIT; the gain of a bin: the mean of those of its b
 FLOOR_PASSES passes), the bins outside the band of the MFCC are removed and the phases are kept.
 
 The level of the song of marron1 by day of recording (canopy.studies.next_phrase.analysis.day_gain, whose files
-day_gain_days.csv, day_gain_classes.csv and day_gain_recordings.csv of outputs/next_phrase/analysis/ are read): the
+day_gain_days.csv, day_gain_classes.csv and day_gain_recordings.csv of outputs/next_phrase/audio/analysis/ are read): the
 figure marron1_day_gain.webp (the level of the denoised song of each day over that of the classes of its phrases, with
 its recordings; the same class by class, those with DAY_GAIN_MIN_PHRASES phrases at least that day; the song against the
 background of the recordings as they are, under and above 1.3 kHz; the days whose background under 1.3 kHz is
@@ -50,7 +50,7 @@ the variance of these gains that the profile common to the classes carries.
 
 The treatments of the drift between the days of marron1 compared (DRIFT_METHODS, by family): the figure
 marron1_drift_methods.webp and the table of the page, from day_drift_methods.csv (one row per treatment) and
-day_drift_methods_phrases.csv (one row per treatment, phrase and block of days) of outputs/next_phrase/analysis/. For
+day_drift_methods_phrases.csv (one row per treatment, phrase and block of days) of outputs/next_phrase/audio/analysis/. For
 every treatment, the same reservoir (random_ei, 500 neurons, the best trial of its study on the MFCC as recorded) and the
 same measures: the accuracy of the ridge readout on the test songs (10 seeds, the readout trained again on the treated
 train songs; also on the songs of May 23-28 only), and, for each of 27 phrase types (seed 0, all the songs), the block
@@ -248,7 +248,7 @@ for k, day in enumerate(FLOOR_DAYS):
           f"{np.median(error):.2f} dB (median), {np.percentile(error, 95):.2f} dB (95 %)")
 
 # ---- the level of the song of marron1 by day of recording (canopy.studies.next_phrase.analysis.day_gain)
-analysis = ROOT / "outputs" / "next_phrase" / "analysis"
+analysis = ROOT / "outputs" / "next_phrase" / "audio" / "analysis"
 days, by_class, by_recording = [pd.read_csv(analysis / f"day_gain_{name}.csv") for name in ("days", "classes", "recordings")]
 position = {day: k for k, day in enumerate(days.day)}
 dates = pd.to_datetime(days.day)

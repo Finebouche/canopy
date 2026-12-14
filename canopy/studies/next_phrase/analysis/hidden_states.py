@@ -26,7 +26,7 @@ fraction of the (unit, test) pairs with P < ALPHA, for each order and direction,
 The reservoir is that of the best trial of the study of MODEL and SIZE (CANOPY_WITH_CALLS and CANOPY_LEAKY_RESERVOIRS as
 for the studies), drawn with SEED, run on the test songs only.
 
-Results, in outputs/next_phrase/analysis/: <prefix of the study><model>_<size>_hidden_states_tests.csv (one row per test
+Results, in outputs/next_phrase/audio/analysis/: <prefix of the study><model>_<size>_hidden_states_tests.csv (one row per test
 and signal: direction, order, target, intermediate phrases, occurrences, contexts, median time and syllables between the
 context phrase and the target, fraction of the units with P < ALPHA raw and controlled, their mean eta2) and
 ..._hidden_states_summary.csv (the same by signal, direction and order, weighted by the units tested).
@@ -43,8 +43,8 @@ from canopy.common import pretrain_phrases
 from canopy.models.reservoirs import build, state_chunks, states
 from canopy.settings import PREFIXES, outputs_dir, study_name
 from canopy.studies.common import best_trial
-from canopy.studies.next_phrase.syllables.task import COUNTS
-from canopy.studies.next_phrase.task import END, START, load_task_dataset
+from canopy.studies.next_phrase.syllable_labels.task import COUNTS
+from canopy.studies.next_phrase.audio.task import END, START, load_task_dataset
 
 MODEL, SIZE = "random_ei", 1000
 SEED = 0

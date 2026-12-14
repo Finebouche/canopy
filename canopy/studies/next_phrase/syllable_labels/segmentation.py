@@ -1,6 +1,6 @@
 """
 Number of syllables of each phrase of a canary (CANOPY_DATASET, default marron1), for the reservoirs that read one
-syllable per step (canopy.studies.next_phrase.syllables.task).
+syllable per step (canopy.studies.next_phrase.syllable_labels.task).
   - marron1 and markowitz1 to 6 are annotated by phrase (repetitions of a syllable): the syllables of a phrase are found
     in the audio as for the GAN of the syllables (canopy.studies.syllable_generation.syllables: threshold crossings of
     the smoothed power of the song, the threshold relative to the level of the phrase), and a phrase where none is
@@ -10,11 +10,11 @@ Phrases: those of the next phrase (canopy.datasets.preprocessing.song_phrases: t
 marron1 with its calls, those of canopy.datasets.load for the others, and the repeated labels merged), in
 their order in the song.
 
-Result: outputs/next_phrase/syllables/analysis/syllable_counts.csv (<dataset>_syllable_counts.csv for another canary),
+Result: outputs/next_phrase/syllable_labels/analysis/syllable_counts.csv (<dataset>_syllable_counts.csv for another canary),
 one row per phrase: wave, phrase (index in the song), label, start and end (s), n_syllables, detected (syllables found
 or annotated, before the minimum of one).
 
-Usage: [CANOPY_DATASET=markowitz1] python -m canopy.studies.next_phrase.syllables.segmentation
+Usage: [CANOPY_DATASET=markowitz1] python -m canopy.studies.next_phrase.syllable_labels.segmentation
 """
 import numpy as np
 import pandas as pd
@@ -26,7 +26,7 @@ from canopy.datasets.load import (DATASETS as VOCALIZATIONS, DATASETS_DIR, annot
                                   download_canary_if_needed)
 from canopy.datasets.preprocessing import song_phrases
 from canopy.settings import DATASET_NAME
-from canopy.studies.next_phrase.syllables.task import COUNTS
+from canopy.studies.next_phrase.syllable_labels.task import COUNTS
 from canopy.studies.syllable_generation.syllables import SAMPLING_RATE, smoothed_power, syllable_bounds
 
 IGNORED = ("SIL", "TRASH")  # (the phrases of the next phrase of marron1 with the calls)

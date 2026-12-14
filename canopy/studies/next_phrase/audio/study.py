@@ -1,10 +1,10 @@
 """
-Study of the reservoirs of the prediction of the next phrase (canopy.studies.next_phrase.task), on the train songs only
-(the test songs are used once, by canopy.studies.next_phrase.evaluation).
+Study of the reservoirs of the prediction of the next phrase (canopy.studies.next_phrase.audio.task), on the train songs only
+(the test songs are used once, by canopy.studies.next_phrase.audio.evaluation).
 
 Objective: out-of-fold accuracy of the next phrase, in a 3-fold cross-validation by song on the train songs
 (choose_ridge): in each fold, the reservoirs are built (HAG learning on phrases of the fold's training songs), the ridge
-readout of canopy.studies.next_phrase.task is trained on the fold's training songs for every coefficient of RIDGES and
+readout of canopy.studies.next_phrase.audio.task is trained on the fold's training songs for every coefficient of RIDGES and
 predicts the points of the fold's validation songs; the ridge coefficient is chosen on the out-of-fold points, stored in
 the trial (user attribute "ridge") for the final evaluation; it is not a hyperparameter of the search. Search space:
 reservoir_params (below), with the leak rate of each reservoir with CANOPY_LEAKY_RESERVOIRS=1, and with
@@ -15,10 +15,10 @@ Studies: "next_phrase_[calls_][deltas_|mfcc_deltas_][floor_gain_][reset_][leak_]
 are phrases too; CANOPY_DELTAS_ONLY=1, the deltas only; CANOPY_MFCC_AND_DELTAS=1, the MFCC and their deltas; CANOPY_FLOOR_BAND_GAIN=1, the MFCC with the fixed floor and the gain of
 the day by band on the song; CANOPY_RESET_EACH_PHRASE=1, the reservoirs reset at each phrase; CANOPY_LEAKY_RESERVOIRS=1) of the pure
 models (canopy.models.reservoirs.PURE_MODELS), all in the SQLite database of the dataset,
-outputs/next_phrase/hpo/marron1_db.sqlite3 (canopy.settings.database). (The campaigns with the deltas of the MFCC and
-their results: outputs/next_phrase/ablation_deltas_leak; the studies of other readouts: bachue.)
+outputs/next_phrase/audio/hpo/marron1_db.sqlite3 (canopy.settings.database). (The campaigns with the deltas of the MFCC and
+their results: outputs/next_phrase/audio/ablation_deltas_leak; the studies of other readouts: bachue.)
 
-Usage: python -m canopy.studies.next_phrase.study <model> <size>   (CANOPY_N_TRIALS trials, CANOPY_WORKERS
+Usage: python -m canopy.studies.next_phrase.audio.study <model> <size>   (CANOPY_N_TRIALS trials, CANOPY_WORKERS
   processes optimizing the same study)
 """
 import sys
@@ -30,12 +30,12 @@ from canopy.datasets.preprocessing import cv_folds
 from canopy.studies.common import longest_phrase, run_study
 from canopy.models.reservoirs import ESN_MODELS, HAG_MODELS, build, parts
 from canopy.settings import CV_SEED, DELTAS_ONLY, FOLD_SEED, LEAK, MFCC_AND_DELTAS, N_FOLDS
-from canopy.studies.next_phrase.task import fit_readout, load_task_dataset, point_states
+from canopy.studies.next_phrase.audio.task import fit_readout, load_task_dataset, point_states
 
 
 # ---- Ridge coefficient of the readout of the next phrase, chosen by the 3-fold cross-validation by song on the train
 # songs (out-of-fold accuracy; the reservoirs of fold k drawn with the seed CV_SEED + k): the objective of the studies,
-# and the coefficient of the conditions without study in canopy.studies.next_phrase.evaluation,
+# and the coefficient of the conditions without study in canopy.studies.next_phrase.audio.evaluation,
 # canopy.studies.next_phrase.analysis.certainty and canopy.studies.song_generation.generator.
 def choose_ridge(model, params, size, songs, train_songs, frame, classes):
     """(ridge coefficient of the best out-of-fold accuracy, this accuracy), in a 3-fold cross-validation by song on the

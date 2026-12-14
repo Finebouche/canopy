@@ -13,7 +13,7 @@ split) with its readout trained on the train songs (the ridge of its final evalu
 phrase after the last phrase heard (order 1) and the last two (order 2, order 1 when this pair was never heard) in the
 train songs: the accuracy on all the prediction points of the test songs.
 
-Results: outputs/next_phrase/analysis/<prefix of the study>splits.csv (split, seed, test songs and days, predictor,
+Results: outputs/next_phrase/audio/analysis/<prefix of the study>splits.csv (split, seed, test songs and days, predictor,
 accuracy).
 Usage: CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 python -m canopy.studies.next_phrase.analysis.splits
 """
@@ -28,7 +28,7 @@ from canopy.datasets.preprocessing import recording_day, split_canary_songs
 from canopy.models.reservoirs import build
 from canopy.settings import PREFIXES, outputs_dir, study_name
 from canopy.studies.common import best_trial
-from canopy.studies.next_phrase.task import fit_readout, load_task_dataset, point_states
+from canopy.studies.next_phrase.audio.task import fit_readout, load_task_dataset, point_states
 
 MODEL, SIZES, SEED = "random_ei", (500, 1000), 0
 SEEDS = range(5)

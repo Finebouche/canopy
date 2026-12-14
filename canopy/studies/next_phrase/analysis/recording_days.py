@@ -20,7 +20,7 @@ the MFCC of each song minus the mean of its background (load_task_dataset with b
 gain and a fixed response of the microphone and the room; the files then contain _background_mean. With --days FIRST LAST
 (YYYY-MM-DD): other days instead, a control (any block of days may differ from the others).
 
-Results, in outputs/next_phrase/analysis/: <prefix of the study>recording_days[_denoised][_background_mean]_classes.csv (one row per class:
+Results, in outputs/next_phrase/audio/analysis/: <prefix of the study>recording_days[_denoised][_background_mean]_classes.csv (one row per class:
 occurrences in each period, balanced accuracy, ratio of the median durations, total variation distance, p value) and
 ..._background.csv (the balanced accuracy of the period from the background, with the numbers of songs).
 Usage: CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 python -m canopy.studies.next_phrase.analysis.recording_days [--denoised] [--background-mean] [--days FIRST LAST]
@@ -37,7 +37,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from canopy.settings import PREFIXES, outputs_dir
-from canopy.studies.next_phrase.task import END, load_task_dataset
+from canopy.studies.next_phrase.audio.task import END, load_task_dataset
 
 FIRST_DAY, LAST_DAY = "2016-05-23", "2016-05-28"
 MIN_OCCURRENCES, MIN_BACKGROUND, FOLDS = 20, 50, 5

@@ -4,7 +4,7 @@ canary of CANARIES whose analyses exist: visualisations/résultats/attracteurs.h
 next_phrase_calls_leak) and attracteurs_llb16.html for llb16 (studies llb16_next_phrase_leak), each with the choice of
 the canary at its top, from the results of canopy.studies.next_phrase.analysis.slow_points.
 
-Reads, in outputs/next_phrase/analysis/, the files <variant>_<model>_<size>_ of this analysis: test_points.csv (the
+Reads, in outputs/next_phrase/audio/analysis/, the files <variant>_<model>_<size>_ of this analysis: test_points.csv (the
 transitions of the test songs, phrase heard to next phrase, right or wrong for the readout) and slow_points.csv (the
 fixed and slow points of each phrase), and those of canopy.studies.next_phrase.analysis.
 phrase_states for each phrase studied, phrase_<phrase>_: occurrences.csv, separability.csv, baselines.csv, pca.csv and
@@ -51,7 +51,7 @@ MIN_MEAN = 10  # (occurrences of a next phrase, at least, for its mean path)
 QUARTILE_WINDOW = 0.8  # (the last seconds of the phrase over which the quartiles of each next phrase are given, frame by frame)
 MIN_SHARE = 0.1  # (share of the occurrences of a phrase, at least, for a next phrase to be shown)
 ROOT = Path(__file__).resolve().parents[2]
-folder = ROOT / "outputs" / "next_phrase" / "analysis"
+folder = ROOT / "outputs" / "next_phrase" / "audio" / "analysis"
 available = {canary: page for canary, (variant, _, page) in CANARIES.items() if (folder / f"{variant}_{MODEL}_{SIZE}_test_points.csv").exists()}
 
 for canary, page in available.items():

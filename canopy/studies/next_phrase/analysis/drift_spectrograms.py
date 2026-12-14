@@ -7,7 +7,7 @@ The two recordings are the first ones, in the order of their names, of each day 
 added from May 23 to 28, and a low level of the song; June 11: neither), and the extract shown lasts SECONDS seconds
 and starts LEAD seconds before the first phrase. Every quantity that a treatment estimates comes from the train songs.
 
-Result, in outputs/next_phrase/analysis/: day_drift_spectrograms.npz, with waves (the two recordings), starts (s, of the
+Result, in outputs/next_phrase/audio/analysis/: day_drift_spectrograms.npz, with waves (the two recordings), starts (s, of the
 extracts), hop (s, of a frame) and, for each treatment, <treatment>_band (Hz, lowest and highest frequencies of its mel
 bands), <treatment>_0, <treatment>_1 (mel bands, frames; float16): the extract of each recording, and, for a treatment
 with a fixed floor, <treatment>_floor (mel bands): this floor.

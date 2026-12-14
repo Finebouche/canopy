@@ -8,13 +8,13 @@
 #     (from 0) of the file CANOPY_TASK_FILE, optionally followed by variables KEY=VALUE of the study;
 #   - CANOPY_JOB_MODE=evaluate: final evaluation of the boundaries python -m
 #     canopy.studies.phrase_boundaries.evaluation [sizes] [nb_seeds];
-#   - CANOPY_JOB_MODE=next_phrase: python -m canopy.studies.next_phrase.evaluation [sizes] [nb_seeds] (in a job
+#   - CANOPY_JOB_MODE=next_phrase: python -m canopy.studies.next_phrase.audio.evaluation [sizes] [nb_seeds] (in a job
 #     array: one condition, "<condition> <size>" of CANOPY_TASK_FILE; slurm/submit_next_phrase.sh);
 #   - CANOPY_JOB_MODE=syllables: python -m canopy.studies.syllables_classification.evaluation (the same;
 #     slurm/submit_syllables.sh);
-#   - CANOPY_JOB_MODE=next_phrase_labels: python -m canopy.studies.next_phrase.labels.evaluation [sizes] [nb_seeds]
+#   - CANOPY_JOB_MODE=next_phrase_labels: python -m canopy.studies.next_phrase.phrase_labels.evaluation [sizes] [nb_seeds]
 #     (slurm/submit_next_phrase_labels.sh);
-#   - CANOPY_JOB_MODE=next_syllable: python -m canopy.studies.next_phrase.syllables.evaluation [sizes] [nb_seeds]
+#   - CANOPY_JOB_MODE=next_syllable: python -m canopy.studies.next_phrase.syllable_labels.evaluation [sizes] [nb_seeds]
 #     (slurm/submit_next_syllable.sh, with its variables CANOPY_SYLLABLE_READOUT and CANOPY_SYLLABLE_SCORE);
 #   - CANOPY_JOB_MODE=certainty: certainty along the phrases python -m
 #     canopy.studies.syllables_classification.certainty [size] [conditions] [nb_seeds]
@@ -101,20 +101,21 @@ case "${CANOPY_JOB_MODE:-hpo}" in
         # in a job array: one condition ("<condition> <size>" of CANOPY_TASK_FILE)
         if [ -n "${CANOPY_TASK_FILE:-}" ]; then set -- run "$@"; fi
         case "$CANOPY_JOB_MODE" in
-            next_phrase) python -m canopy.studies.next_phrase.evaluation "$@" ;;
+            next_phrase) python -m canopy.studies.next_phrase.audio.evaluation "$@" ;;
             syllables) python -m canopy.studies.syllables_classification.evaluation "$@" ;;
         esac ;;
-    next_phrase_labels) python -m canopy.studies.next_phrase.labels.evaluation "$@" ;;
-    next_syllable) python -m canopy.studies.next_phrase.syllables.evaluation "$@" ;;
+    next_phrase_labels) python -m canopy.studies.next_phrase.phrase_labels.evaluation "$@" ;;
+    next_syllable) python -m canopy.studies.next_phrase.syllable_labels.evaluation "$@" ;;
     certainty)
         if [ "${CANOPY_TASK:-}" = next_phrase ]; then python -m canopy.studies.next_phrase.analysis.certainty "$@"
         else python -m canopy.studies.syllables_classification.certainty "$@"; fi ;;
     hpo)
         case "${CANOPY_TASK:-boundaries}" in
             boundaries|next_phrase|next_phrase_labels|next_syllable|next_phrase_samplers|syllables)
-                # (the controls of the next phrase and the comparison of its samplers are subpackages of canopy.studies.next_phrase)
-                case "$STUDY" in next_phrase_labels) MODULE=next_phrase.labels ;; next_syllable) MODULE=next_phrase.syllables ;;
-                    next_phrase_samplers) MODULE=next_phrase.samplers ;;
+                # (the next phrase from the audio, its controls and the comparison of its samplers are subpackages of
+                # canopy.studies.next_phrase)
+                case "$STUDY" in next_phrase) MODULE=next_phrase.audio ;; next_phrase_labels) MODULE=next_phrase.phrase_labels ;;
+                    next_syllable) MODULE=next_phrase.syllable_labels ;; next_phrase_samplers) MODULE=next_phrase.samplers ;;
                     *) MODULE=$STUDY ;; esac
                 python -m "canopy.studies.$MODULE.study" "$@" ;;
             *) echo "unknown CANOPY_TASK=$CANOPY_TASK" >&2; exit 1 ;;

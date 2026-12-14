@@ -2,7 +2,7 @@
 Recorded voice of the song generator (canopy.studies.song_generation.generator, stage 1, the loop without the GAN): a
 recorded phrase of the label in the working memory, drawn among those of the train songs, with the silence that
 preceded it in its song: the MFCC frames between two prediction points of a train song, those that the reservoir hears
-between two decisions of the readout in canopy.studies.next_phrase.task. A song starts with the frames of a train song
+between two decisions of the readout in canopy.studies.next_phrase.audio.task. A song starts with the frames of a train song
 before its first prediction point (the silence and noise before its first phrase), drawn too.
 
 Replaying the phrases of a train song in their order gives back its frames up to its last prediction point, so the

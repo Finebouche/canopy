@@ -42,7 +42,7 @@ Measures:
     accuracy of a logistic regression, each day left out in turn: a day never seen), and the two k-means groups of the
     first CLUSTER_COMPONENTS against the period (adjusted Rand index).
 
-Results, in outputs/next_phrase/analysis/ (the rows of the treatments run replace those of the files, the others stay):
+Results, in outputs/next_phrase/audio/analysis/ (the rows of the treatments run replace those of the files, the others stay):
   - day_drift_methods_songs.csv: one row per treatment, seed, attenuation (dB; 0: the test songs as they are, all the
     seeds; ATTENUATIONS: seed 0) and test song (points: its prediction points; right: those predicted right);
   - day_drift_methods_phrases.csv: one row per treatment, phrase and contrast (decoded, rand);
@@ -77,7 +77,7 @@ from canopy.datasets.preprocessing import SONGS_SAMPLING_RATE, canary_mfcc_confi
 from canopy.models.reservoirs import build, state_chunks
 from canopy.settings import PREFIXES, outputs_dir, study_name
 from canopy.studies.common import best_trial
-from canopy.studies.next_phrase.task import fit_readout, load_task_dataset, point_states
+from canopy.studies.next_phrase.audio.task import fit_readout, load_task_dataset, point_states
 
 MODEL, SIZE, SEEDS = "random_ei", 500, 10
 # (the treatments: the band of their MFCC (Hz, BAND without it) and their steps, in the order of treated_spectra)

@@ -19,7 +19,7 @@ assembles the components of canopy.studies.song_generation, each in its own file
 Comparison with marron1 (comparison.py): n-grams of the labels of the generated songs, of the train songs and of a
 Markov chain of order 1, compared with those of the test songs.
 
-Reservoirs: the studies of canopy.studies.next_phrase.study, with the calls (CANOPY_WITH_CALLS=1) and leaky
+Reservoirs: the studies of canopy.studies.next_phrase.audio.study, with the calls (CANOPY_WITH_CALLS=1) and leaky
 reservoirs (CANOPY_LEAKY_RESERVOIRS=1) by default, the studies available locally; the calls are phrases too.
 
 Results: outputs/song_generation/<prefix of the studies><model>_<size>_songs.csv (one row per phrase of the
@@ -39,7 +39,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from canopy.settings import PREFIXES, outputs_dir  # noqa: E402
-from canopy.studies.next_phrase.task import END  # noqa: E402
+from canopy.studies.next_phrase.audio.task import END  # noqa: E402
 from canopy.studies.song_generation.comparison import compare, real_sequences, sequences_of  # noqa: E402
 from canopy.studies.song_generation.predictor import Predictor, advance, choose  # noqa: E402
 from canopy.studies.song_generation.recorded_voice import RecordedVoice  # noqa: E402

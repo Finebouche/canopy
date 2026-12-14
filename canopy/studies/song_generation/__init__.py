@@ -1,5 +1,5 @@
 """
-Generation of canary songs, phrase by phrase: the predictor of the next phrase (canopy.studies.next_phrase.task) chooses
+Generation of canary songs, phrase by phrase: the predictor of the next phrase (canopy.studies.next_phrase.audio.task) chooses
 the next phrase of the song that its reservoir hears, a working memory holds this choice while the phrase is sung, and a
 voice sings it, heard in turn by the reservoir. One file per component (predictor.py, working_memory.py,
 recorded_voice.py), assembled in generator.py, and the comparison with marron1 (comparison.py). The voices, in stages:

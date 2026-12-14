@@ -1,6 +1,6 @@
 """
 Predictor of the next phrase of the song generator (canopy.studies.song_generation.generator): the reservoirs of a
-study of the next phrase (canopy.studies.next_phrase.task: the MFCC of the song in input, no reset between the phrases)
+study of the next phrase (canopy.studies.next_phrase.audio.task: the MFCC of the song in input, no reset between the phrases)
 and their ridge readout of the next phrase ("last" -> "last": the state at the end of each phrase), trained on all the
 train songs with the coefficient of the best trial of the study (seed: the draw of the reservoirs).
 
@@ -13,7 +13,7 @@ train songs with the coefficient of the best trial of the study (seed: the draw 
   - Choice of the next phrase (choose): drawn with probabilities proportional to the positive outputs of the readout
     raised to 1 / temperature (temperature 0: the largest output), among the labels the voice can sing.
 
-Reservoirs: the studies of canopy.studies.next_phrase.study, with the calls (CANOPY_WITH_CALLS=1) and leaky
+Reservoirs: the studies of canopy.studies.next_phrase.audio.study, with the calls (CANOPY_WITH_CALLS=1) and leaky
 reservoirs (CANOPY_LEAKY_RESERVOIRS=1) by default, the studies available locally; the calls are phrases too.
 
 A component of the generator: no output file, not run directly.
@@ -35,8 +35,8 @@ from canopy.datasets.preprocessing import cv_folds# noqa: E402
 from canopy.studies.common import conditions  # noqa: E402
 from canopy.models.reservoirs import build  # noqa: E402
 from canopy.settings import FOLD_SEED, N_FOLDS, PREFIXES  # noqa: E402
-from canopy.studies.next_phrase.study import choose_ridge  # noqa: E402
-from canopy.studies.next_phrase.task import END, fit_readout, load_task_dataset, point_states  # noqa: E402
+from canopy.studies.next_phrase.audio.study import choose_ridge  # noqa: E402
+from canopy.studies.next_phrase.audio.task import END, fit_readout, load_task_dataset, point_states  # noqa: E402
 
 LENGTH_BUCKET = 64  # (series padded to a multiple of this length: few shapes compiled by JAX)
 
@@ -82,7 +82,7 @@ def advance(nodes, state, inputs):
 
 class Predictor:
     """The reservoirs of the study of the model and their ridge readout of the next phrase, trained on the train
-    songs; data: the result of canopy.studies.next_phrase.task.load_task_dataset (loaded if None)."""
+    songs; data: the result of canopy.studies.next_phrase.audio.task.load_task_dataset (loaded if None)."""
 
     def __init__(self, model="random_ei", size=1000, seed=0, data=None):
         self.songs, self.train_songs, self.test_songs, self.frame, self.classes = (

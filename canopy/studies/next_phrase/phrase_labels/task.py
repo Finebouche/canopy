@@ -1,24 +1,24 @@
 """
 Control of the prediction of the next phrase (canopy.studies.next_phrase): reservoirs that read the labels of the
 phrases instead of the audio. Does the audio of a song say more about its next phrase than the sequence of its labels?
-The n-grams of the labels (canopy.studies.next_phrase.labels.ngrams) are a first reference, but they are short of data at
+The n-grams of the labels (canopy.studies.next_phrase.phrase_labels.ngrams) are a first reference, but they are short of data at
 high orders; here the same reservoirs and the same ridge readout as the task on the audio read the sequence of the
 labels, in the configuration of Maxime Canonne (ESN reading the phrase labels, with START and END).
 
-Input of a song: one step per prediction point of canopy.studies.next_phrase.task (same songs, phrases, classes and
+Input of a song: one step per prediction point of canopy.studies.next_phrase.audio.task (same songs, phrases, classes and
 split): START, then each phrase, as a one-hot vector over START and the phrase labels (songs[w]["labels_input"]). The
 state after a step is that of its prediction point: after START the readout predicts the first phrase, after the last
 phrase END. With CANOPY_LABELS_WITH_DURATIONS=1, two more inputs at each phrase: the logarithm of its duration and that
 of the silence before it (plus SILENCE_FLOOR), standardized on the train songs (zero at START); the reservoirs then
 know the labels and their timing, but nothing of the acoustics of the phrases.
 
-Readout and metrics: those of the task on the audio (canopy.studies.next_phrase.task.fit_readout, metrics).
+Readout and metrics: those of the task on the audio (canopy.studies.next_phrase.audio.task.fit_readout, metrics).
 """
 import numpy as np
 
 from canopy.models.reservoirs import build, states
 from canopy.settings import LABELS_WITH_DURATIONS
-from canopy.studies.next_phrase.task import END, START, fit_readout, load_task_dataset as load_next_phrase, metrics
+from canopy.studies.next_phrase.audio.task import END, START, fit_readout, load_task_dataset as load_next_phrase, metrics
 
 SILENCE_FLOOR = 0.01  # s, added to the silences before their logarithm (the first phrase has none)
 

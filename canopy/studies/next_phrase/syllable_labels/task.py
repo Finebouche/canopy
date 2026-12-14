@@ -1,15 +1,15 @@
 """
 Reservoirs that read the labels of the syllables, one step per syllable, and predict the next syllable: a control of
 the prediction of the next phrase (canopy.studies.next_phrase), between the reservoirs that read the audio and those
-that read one label per phrase (canopy.studies.next_phrase.labels). Inside a phrase the next syllable is the same
+that read one label per phrase (canopy.studies.next_phrase.phrase_labels). Inside a phrase the next syllable is the same
 type; at the last syllable of a phrase it is the next phrase. To predict the end of a phrase, the reservoirs must
 count its syllables (or learn the usual length of each phrase type).
 
 Input of a song: START, then each syllable of its phrases, as a one-hot vector over START and the phrase labels (a
 canary phrase repeats a single syllable type, so the label of a syllable is that of its phrase). The phrases are those
 of the next phrase, with the calls for marron1 (CANOPY_WITH_CALLS=1 only; the other canaries have none), and their
-numbers of syllables those of canopy.studies.next_phrase.syllables.segmentation
-(outputs/next_phrase/syllables/analysis/<dataset prefix>syllable_counts.csv). Arrays
+numbers of syllables those of canopy.studies.next_phrase.syllable_labels.segmentation
+(outputs/next_phrase/syllable_labels/analysis/<dataset prefix>syllable_counts.csv). Arrays
 of a song: songs[w]["syllables_input"] (steps, features), songs[w]["next_syllable"] (label of the next syllable after
 each step, END after the last one) and songs[w]["phrase_steps"] (the step of each prediction point of the next phrase:
 START, then the last syllable of each phrase; there the next syllable is songs[w]["next"]) and songs[w]["current"]
@@ -19,7 +19,7 @@ Readout (CANOPY_SYLLABLE_READOUT, canopy.settings.SYLLABLE_READOUT): ridge regre
 the states of all the steps of the train songs ("syllables", the default), or of the one-hot next phrase on their states
 at the prediction points of the next phrase only ("phrases": the reservoirs still advance one syllable per step, and the
 readout is trained and read as that of the reservoirs on the labels of the phrases). Metrics: those of the next phrase
-(canopy.studies.next_phrase.task.metrics) on the prediction points of the next phrase, the accuracy there knowing that
+(canopy.studies.next_phrase.audio.task.metrics) on the prediction points of the next phrase, the accuracy there knowing that
 the phrase changes (accuracy_change_known: the most likely class other than the current syllable type; the reservoirs on
 the labels of the phrases know the changes, one step per phrase), and, for the readout of the syllables, the accuracy of
 the next syllable on all the steps (syllable_accuracy).
@@ -30,7 +30,7 @@ from reservoirpy.nodes import Ridge
 
 from canopy.models.reservoirs import build, states
 from canopy.settings import CALLS, DATASET_NAME, DATASET_PREFIX, RIDGE_SOLVER, SYLLABLE_READOUT, outputs_dir
-from canopy.studies.next_phrase.task import END, START, load_task_dataset as load_next_phrase, metrics, one_hot
+from canopy.studies.next_phrase.audio.task import END, START, load_task_dataset as load_next_phrase, metrics, one_hot
 
 COUNTS = outputs_dir("next_syllable", "analysis") / f"{DATASET_PREFIX}syllable_counts.csv"
 
@@ -39,7 +39,7 @@ def load_task_dataset():
     """(songs, train songs, test songs, classes) of the next phrase with the calls, with the inputs, the next syllables
     and the steps of the prediction points of each song (see the docstring of the module)."""
     if not CALLS and DATASET_NAME == "marron1":  # (the other canaries have no calls)
-        raise ValueError("canopy.studies.next_phrase.syllables: the syllables are counted in the phrases with the calls "
+        raise ValueError("canopy.studies.next_phrase.syllable_labels: the syllables are counted in the phrases with the calls "
                          "(CANOPY_WITH_CALLS=1)")
     songs, train_songs, test_songs, _, classes = load_next_phrase()
     counts = pd.read_csv(COUNTS, dtype={"label": str}).sort_values(["wave", "phrase"])  # (labels as text: numbers for markowitz1 to 6)

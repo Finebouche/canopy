@@ -22,7 +22,7 @@ DAY_GAIN_PERCENTILEth percentile over its frames of the dB of the band; the gain
 in the period minus that in the reference, for the classes with CLASS_MIN_PHRASES phrases at least in both and on the
 bands where the class is loud in both (its median peak CLASS_LOUD dB at least above the median background of the period).
 
-Results, in outputs/next_phrase/analysis/:
+Results, in outputs/next_phrase/audio/analysis/:
   - day_gain_days.csv: one row per day (gain: median over its phrases of their level over that of their class, denoised;
     q25, q75: quartiles of these phrases; phrases, recordings; gain_recorded: the same as recorded; gain_train: from the
     train songs as recorded; background_low, background_high: median over its recordings, minus that over the days;

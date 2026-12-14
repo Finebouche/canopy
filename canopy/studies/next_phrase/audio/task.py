@@ -8,7 +8,7 @@ CANOPY_WITH_CALLS=1 (canopy.settings.CALLS), the calls are phrases too (SIL and 
 CANOPY_RESET_EACH_PHRASE=1 (RESET), the reservoirs hear the current phrase only, from a zero state (as the Canary task
 of hag), instead of the whole song: the state of a point is the last one of a run on the frames of the phrase that ends
 there (the zero state before the first phrase, or for a phrase shorter than the delay of the points). Input: the 13
-MFCC, without their deltas (their effect, with and without leak: outputs/next_phrase/ablation_deltas_leak).
+MFCC, without their deltas (their effect, with and without leak: outputs/next_phrase/audio/ablation_deltas_leak).
 
 No input after the prediction point: the MFCC are computed without the floor of the dB at 80 dB below the maximum of
 the whole song (librosa's default, which depends on the future of each frame: canopy.datasets.load.load_dataset(top_db=None)),
@@ -17,7 +17,7 @@ what follows the time t is the one of the last frame whose window ends before t 
 
 Readout: ridge regression on the one-hot next label at the prediction points, on the state at each point
 (reservoirpy.nodes.Ridge, solver CANOPY_RIDGE_SOLVER, default "svd"), its coefficient chosen by the 3-fold
-cross-validation by song on the train songs of the studies (canopy.studies.next_phrase.study.choose_ridge), then trained
+cross-validation by song on the train songs of the studies (canopy.studies.next_phrase.audio.study.choose_ridge), then trained
 on all the train songs and scored on the test songs (evaluate). Metrics as Maxime's (metrics): accuracy and macro F1 of
 all the points, without the last one of each song ("skip_last": its target is END), and of the phrases only ("no_end":
 points whose target is a phrase, argmax over the phrases), and the share of the ends of the songs found (end_recall).

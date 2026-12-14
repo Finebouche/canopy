@@ -1,7 +1,7 @@
 """
-Comparison of the Optuna samplers on the study of the reservoirs of the next phrase (canopy.studies.next_phrase.study):
+Comparison of the Optuna samplers on the study of the reservoirs of the next phrase (canopy.studies.next_phrase.audio.study):
 the same objective (out-of-fold accuracy of the next phrase on the train songs) and the same search space
-(reservoir_params of canopy.studies.next_phrase.study), optimized by TPE (the sampler of all the studies of canopy), by the random
+(reservoir_params of canopy.studies.next_phrase.audio.study), optimized by TPE (the sampler of all the studies of canopy), by the random
 search and by CMA-ES, each one repeated with several seeds. The objective is deterministic (the reservoirs of fold k
 are drawn with the seed CV_SEED + k): the studies of a sampler differ by the seeds of the sampler only.
 
@@ -29,7 +29,7 @@ from optuna.samplers import CmaEsSampler, RandomSampler, TPESampler
 
 from canopy.settings import SAMPLER, SAMPLER_REPEAT
 from canopy.studies.common import run_study
-from canopy.studies.next_phrase.study import make_objective
+from canopy.studies.next_phrase.audio.study import make_objective
 
 
 def make_sampler(worker_index):

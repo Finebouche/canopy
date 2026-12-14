@@ -1,37 +1,37 @@
 """
-References of the reservoirs that read the labels (canopy.studies.next_phrase.syllables and the labels of the phrases of
-canopy.studies.next_phrase.labels): n-grams of the same inputs, scored at the same prediction points of the next phrase
+References of the reservoirs that read the labels (canopy.studies.next_phrase.syllable_labels and the labels of the phrases of
+canopy.studies.next_phrase.phrase_labels): n-grams of the same inputs, scored at the same prediction points of the next phrase
 (START and the last syllable of each phrase) with the accuracy, in the 3-fold cross-validation by song on the train
 songs of the studies (out-of-fold accuracy, same folds) and on the test songs (counted on all the train songs). The
 n-gram's hyperparameters are its order and, for the adaptive one, the length of its longest context: the
 cross-validation chooses among the CONFIGURATIONS, as the studies choose the reservoirs.
 
-The n-gram is that of canopy.studies.next_phrase.labels.ngrams (context, fit: the counts, predict: the back-off and the
+The n-gram is that of canopy.studies.next_phrase.phrase_labels.ngrams (context, fit: the counts, predict: the back-off and the
 scores): fixed order n (then order 0, the most frequent label, for an unseen context) for each order of ORDERS, and
 adaptive (every order from m down to 0) for each longest context m of MAX_ORDERS. Only its inputs (sequence) and the
 reading of its scores (accuracy) are those of this study:
   - "phrases": the labels of the phrases, one token per phrase; the n-gram counts the next phrase after the n last
-    labels (canopy.studies.next_phrase.labels.ngrams, recounted here in the cross-validation);
+    labels (canopy.studies.next_phrase.phrase_labels.ngrams, recounted here in the cross-validation);
   - "syllables": the labels of the syllables, one token per syllable; the n-gram counts the next syllable after the n
     last syllables, at all the steps, and is read at the prediction points as is (the most frequent next syllable);
   - "syllables_change": the same counts, read knowing that the phrase changes (the most frequent next syllable other
-    than the current one, canopy.studies.next_phrase.syllables.task.changed);
+    than the current one, canopy.studies.next_phrase.syllable_labels.task.changed);
   - "syllables_phrases": the n last syllables, the next phrase counted at the prediction points only.
 unseen_context: the share of the points whose context was not seen (order 0 then).
 
-Results: outputs/next_phrase/syllables/performances/next_syllable_calls_ngrams.csv (<dataset>_next_syllable_ngrams.csv
+Results: outputs/next_phrase/syllable_labels/performances/next_syllable_calls_ngrams.csv (<dataset>_next_syllable_ngrams.csv
 for another canary, CANOPY_DATASET, without calls; input, order: the fixed order or
 "adaptive", max_order: the longest context of the adaptive n-gram, cv_accuracy, cv_unseen_context, test_accuracy,
 test_unseen_context).
-Usage: CANOPY_WITH_CALLS=1 python -m canopy.studies.next_phrase.syllables.ngrams (or CANOPY_DATASET=llb3 python -m ...)
+Usage: CANOPY_WITH_CALLS=1 python -m canopy.studies.next_phrase.syllable_labels.ngrams (or CANOPY_DATASET=llb3 python -m ...)
 """
 import numpy as np
 import pandas as pd
 
 from canopy.datasets.preprocessing import cv_folds
 from canopy.settings import CALLS, DATASET_PREFIX, FOLD_SEED, N_FOLDS, outputs_dir
-from canopy.studies.next_phrase.labels.ngrams import fit, phrase_sequence, predict
-from canopy.studies.next_phrase.syllables.task import START, changed, load_task_dataset
+from canopy.studies.next_phrase.phrase_labels.ngrams import fit, phrase_sequence, predict
+from canopy.studies.next_phrase.syllable_labels.task import START, changed, load_task_dataset
 
 ORDERS = [*range(1, 11), 15, 20, 30, 50]  # (the fixed orders tried)
 MAX_ORDERS = [*range(2, 11), 15, 20, 30, 50]  # (the longest contexts of the adaptive n-grams tried)

@@ -1,20 +1,20 @@
 """
-Final evaluation of the prediction of the next phrase on the test songs (canopy.studies.next_phrase.task), after the
-studies of canopy.studies.next_phrase.study (with the same variables: CANOPY_WITH_CALLS, CANOPY_RESET_EACH_PHRASE,
+Final evaluation of the prediction of the next phrase on the test songs (canopy.studies.next_phrase.audio.task), after the
+studies of canopy.studies.next_phrase.audio.study (with the same variables: CANOPY_WITH_CALLS, CANOPY_RESET_EACH_PHRASE,
 CANOPY_LEAKY_RESERVOIRS). Conditions, for each size: "mfcc" (no reservoir, once) and canopy.studies.common.conditions.
 The ridge coefficient is that of the best trial of the study, or, for the conditions without a study, chosen by the same
-cross-validation (canopy.studies.next_phrase.study.choose_ridge). For each seed (paired), the reservoirs are drawn with
+cross-validation (canopy.studies.next_phrase.audio.study.choose_ridge). For each seed (paired), the reservoirs are drawn with
 np.random.seed(seed), the readout is trained on all the train songs and scored on the test songs
-(canopy.studies.next_phrase.task.metrics); then the paired comparisons by seed of the accuracy (canopy.studies.common).
+(canopy.studies.next_phrase.audio.task.metrics); then the paired comparisons by seed of the accuracy (canopy.studies.common).
 
-Results: outputs/next_phrase/performances/<prefix of the studies>hpo.csv (e.g. next_phrase_calls_leak_hpo.csv) and
+Results: outputs/next_phrase/audio/performances/<prefix of the studies>hpo.csv (e.g. next_phrase_calls_leak_hpo.csv) and
 ..._comparisons.csv.
 Usage:
-  python -m canopy.studies.next_phrase.evaluation [sizes] [nb_seeds]   all the conditions (default 500,1000, 10 seeds)
-  python -m canopy.studies.next_phrase.evaluation run <condition> <size> [nb_seeds]   one condition (one job of
-      slurm/submit_next_phrase.sh), results in outputs/next_phrase/performances/<prefix>hpo_parts
-  python -m canopy.studies.next_phrase.evaluation merge   results of the parts and the comparisons
-  python -m canopy.studies.next_phrase.evaluation list <sizes>   "<condition> <size>" of all the conditions
+  python -m canopy.studies.next_phrase.audio.evaluation [sizes] [nb_seeds]   all the conditions (default 500,1000, 10 seeds)
+  python -m canopy.studies.next_phrase.audio.evaluation run <condition> <size> [nb_seeds]   one condition (one job of
+      slurm/submit_next_phrase.sh), results in outputs/next_phrase/audio/performances/<prefix>hpo_parts
+  python -m canopy.studies.next_phrase.audio.evaluation merge   results of the parts and the comparisons
+  python -m canopy.studies.next_phrase.audio.evaluation list <sizes>   "<condition> <size>" of all the conditions
 """
 import sys
 
@@ -23,8 +23,8 @@ import pandas as pd
 
 from canopy.studies.common import compare, conditions, save_comparisons
 from canopy.settings import PREFIXES, outputs_dir
-from canopy.studies.next_phrase.study import choose_ridge
-from canopy.studies.next_phrase.task import evaluate, load_task_dataset
+from canopy.studies.next_phrase.audio.study import choose_ridge
+from canopy.studies.next_phrase.audio.task import evaluate, load_task_dataset
 
 SIZES = [500, 1000]
 REFERENCE = "random_ee"  # (condition of the paired comparisons)

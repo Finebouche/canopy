@@ -1,11 +1,11 @@
 #!/bin/bash
 # Control of the next phrase on PlaFRIM: the reservoirs that read one syllable per step
-# (canopy.studies.next_phrase.syllables), its three variants (VARIANTS: the readout of the syllables scored raw, "raw", or
+# (canopy.studies.next_phrase.syllable_labels), its three variants (VARIANTS: the readout of the syllables scored raw, "raw", or
 # knowing that the phrase changes, "change_known", and the readout of the phrases, "phrases"), with and without leak
 # (LEAKS): one job per study of the pure models at each size (one job array, MAX_RUNNING at once), then the merge of their
-# parts into outputs/next_phrase/syllables/hpo/marron1_db.sqlite3 and the final evaluation of each variant and leak on the test
+# parts into outputs/next_phrase/syllable_labels/hpo/marron1_db.sqlite3 and the final evaluation of each variant and leak on the test
 # songs (NB_SEEDS seeds). Run from the root of a checkout of canopy with the MFCC cache, the annotations and
-# outputs/next_phrase/syllables/analysis/syllable_counts.csv (canopy.studies.next_phrase.syllables.segmentation; for another
+# outputs/next_phrase/syllable_labels/analysis/syllable_counts.csv (canopy.studies.next_phrase.syllable_labels.segmentation; for another
 # canary, CANOPY_DATASET=llb3 for example, <dataset>_syllable_counts.csv, and no calls):
 #   [CANOPY_DATASET=llb3] [VARIANTS="raw change_known phrases"] [LEAKS="0 1"] [PURE="..."] [SIZES="1000 500"]
 #       [NB_SEEDS=10] [MAX_RUNNING=12] [CONSTRAINT="zonda|suroit"] [BEGIN=20:00] bash slurm/submit_next_syllable.sh
@@ -24,7 +24,7 @@ cd "$(dirname "$0")/.."
 DATASET=${CANOPY_DATASET:-marron1}
 # (marron1: its calls are phrases; the other canaries have none, and their results are prefixed with their name)
 if [ "$DATASET" = marron1 ]; then CALLS=1; PREFIX=""; else CALLS=0; PREFIX="${DATASET}_"; fi
-COUNTS=outputs/next_phrase/syllables/analysis/${PREFIX}syllable_counts.csv
+COUNTS=outputs/next_phrase/syllable_labels/analysis/${PREFIX}syllable_counts.csv
 [ -f "$COUNTS" ] || { echo "$COUNTS missing" >&2; exit 1; }
 mkdir -p slurm/logs slurm/tasks
 

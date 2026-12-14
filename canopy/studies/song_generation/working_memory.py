@@ -7,7 +7,7 @@ A component of the generator: no output file, not run directly.
 """
 import numpy as np
 
-from canopy.studies.next_phrase.task import START
+from canopy.studies.next_phrase.audio.task import START
 
 
 class WorkingMemory:

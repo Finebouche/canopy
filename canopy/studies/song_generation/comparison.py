@@ -13,7 +13,7 @@ from collections import Counter
 import numpy as np
 import pandas as pd
 
-from canopy.studies.next_phrase.task import END, START
+from canopy.studies.next_phrase.audio.task import END, START
 
 
 def sequences_of(phrases):

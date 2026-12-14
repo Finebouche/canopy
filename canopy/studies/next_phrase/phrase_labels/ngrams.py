@@ -1,10 +1,10 @@
 """
-References of the prediction of the next phrase (canopy.studies.next_phrase.task): n-grams of the true labels of the
-previous phrases, scored at the test points with the metrics of the reservoirs (canopy.studies.next_phrase.task.metrics),
+References of the prediction of the next phrase (canopy.studies.next_phrase.audio.task): n-grams of the true labels of the
+previous phrases, scored at the test points with the metrics of the reservoirs (canopy.studies.next_phrase.audio.task.metrics),
 and the share of the points whose context was not seen in the train songs (unseen_context: the most frequent next label
 then).
 
-The n-gram, in three parts (also used by canopy.studies.next_phrase.syllables.ngrams, on other inputs):
+The n-gram, in three parts (also used by canopy.studies.next_phrase.syllable_labels.ngrams, on other inputs):
   - context: the context of order n at a position, the n last tokens up to it (START before the song);
   - fit: the training, the counts of the labels that follow each context in the train songs;
   - predict: the prediction, from the counts of the longest context seen (the back-off: shorter and shorter contexts,
@@ -12,13 +12,13 @@ The n-gram, in three parts (also used by canopy.studies.next_phrase.syllables.ng
 Fixed order n (the context of order n, then order 0 if it was not seen) for each order of ORDERS, and adaptive (every
 order from MAX_ADAPTIVE_ORDER down to 0).
 
-Results: outputs/next_phrase/labels/performances/next_phrase_ngrams.csv (next_phrase_calls_ngrams.csv with
+Results: outputs/next_phrase/phrase_labels/performances/next_phrase_ngrams.csv (next_phrase_calls_ngrams.csv with
 CANOPY_WITH_CALLS=1). With the argument "all", the n-grams are counted on all the songs and scored on these same songs
 (no train and test songs): their accuracy when they know every song, the share of the next phrases that the n previous
 labels determine in this dataset (results: ..._ngrams_all_songs.csv). With "all_test", they are counted on all the
 songs and scored on the test songs only (results: ..._ngrams_all_songs_test.csv). These two also score the long orders
 LONG_ORDERS.
-Usage: python -m canopy.studies.next_phrase.labels.ngrams [all|all_test]
+Usage: python -m canopy.studies.next_phrase.phrase_labels.ngrams [all|all_test]
 """
 import sys
 from collections import Counter
@@ -27,11 +27,11 @@ import numpy as np
 import pandas as pd
 
 from canopy.settings import CALLS, DATASET_PREFIX, outputs_dir
-from canopy.studies.next_phrase.task import START, load_task_dataset, metrics
+from canopy.studies.next_phrase.audio.task import START, load_task_dataset, metrics
 
 ORDERS = range(0, 11)  # (the fixed orders scored)
 LONG_ORDERS = (15, 20, 30, 50)  # (also scored when the n-grams are counted on all the songs)
-MAX_ADAPTIVE_ORDER = 5  # (the longest context that the adaptive n-gram tries: the one chosen on the labels of the phrases by the HPO of canopy.studies.next_phrase.syllables.ngrams)
+MAX_ADAPTIVE_ORDER = 5  # (the longest context that the adaptive n-gram tries: the one chosen on the labels of the phrases by the HPO of canopy.studies.next_phrase.syllable_labels.ngrams)
 
 
 def context(tokens, position, n):

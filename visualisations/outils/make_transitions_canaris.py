@@ -23,8 +23,8 @@ Each canary also has its transition matrix, P(next phrase | current phrase), the
 Colors: one hue per family of the page "Classes de phrases des canaris" (classes_des_canaris/groupes.json: the classes
 that sound alike from one canary to another), a shade per class of a canary in the family; END grey, START dark.
 
-Read: outputs/next_phrase/syllables/analysis/<prefix>syllable_counts.csv (the phrases of every song of each canary:
-wave, phrase, label, start, end; canopy.studies.next_phrase.syllables.segmentation).
+Read: outputs/next_phrase/syllable_labels/analysis/<prefix>syllable_counts.csv (the phrases of every song of each canary:
+wave, phrase, label, start, end; canopy.studies.next_phrase.syllable_labels.segmentation).
 Usage: python visualisations/outils/make_transitions_canaris.py
 """
 import colorsys
@@ -38,7 +38,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "visualisations" / "résultats" / "transitions_des_canaris.html"
 GROUPS = ROOT / "visualisations" / "résultats" / "classes_des_canaris" / "groupes.json"
-COUNTS = ROOT / "outputs" / "next_phrase" / "syllables" / "analysis"
+COUNTS = ROOT / "outputs" / "next_phrase" / "syllable_labels" / "analysis"
 CANARIES = ["marron1", "llb3", "llb11", "llb16", *(f"markowitz{bird}" for bird in range(1, 7))]
 START, END = "START", "END"
 MAX_ORDER, P_MIN, G_MIN, R, ALPHA = 5, 0.0073, 0.01, 1.6, 17.5  # (pst_learn.m: L = 7 in the paper)

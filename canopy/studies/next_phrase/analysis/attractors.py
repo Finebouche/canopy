@@ -22,7 +22,7 @@ apart at the end, divided by the norm of the states (0 on a limit cycle of the p
 The reservoir is that of the best trial of the study of MODEL and SIZE (CANOPY_WITH_CALLS and CANOPY_LEAKY_RESERVOIRS as
 for the studies), drawn with SEED.
 
-Results, in outputs/next_phrase/analysis/: <prefix of the study><model>_<size>_attractors_free.csv (test 1, one row per
+Results, in outputs/next_phrase/audio/analysis/: <prefix of the study><model>_<size>_attractors_free.csv (test 1, one row per
 input and attractor), ..._attractors_phrases.csv (test 2, one row per class) and ..._attractors_curves.csv (test 2,
 the relative spread of each class at each frame of the loop).
 Usage: CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 python -m canopy.studies.next_phrase.analysis.attractors [model] [size]
@@ -37,7 +37,7 @@ from canopy.common import pretrain_phrases
 from canopy.models.reservoirs import build, states
 from canopy.settings import PREFIXES, outputs_dir, study_name
 from canopy.studies.common import best_trial
-from canopy.studies.next_phrase.task import load_task_dataset
+from canopy.studies.next_phrase.audio.task import load_task_dataset
 
 MODEL, SIZE = "random_ei", 500
 SEED = 0

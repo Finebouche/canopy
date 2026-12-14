@@ -1,13 +1,13 @@
 """
 Writes visualisations/résultats/readout_le_long_du_chant.html: the output neurons of the readout of the next phrase
-(canopy.studies.next_phrase.task) along test songs of marron1, above their spectrogram and their annotated phrases, as
+(canopy.studies.next_phrase.audio.task) along test songs of marron1, above their spectrogram and their annotated phrases, as
 the cell "Activations du readout le long d'un chant" of the notebook "notebooks/1. Exploration.ipynb".
 
 The model: MODEL with SIZE neurons, studies VARIANT (by default random_ei at 500 neurons with leak: a pure reservoir, one dynamics, optimized as
 it is; the best ones at 1000 neurons are within one standard deviation of each other; on the MFCC with the fixed floor
 of each mel band and the gain of the day by band on the song, the drift between the days of recording removed), its reservoir built with the
 parameters of its studies (canopy.studies.common.conditions) and the seed SEED, its readout trained on the train songs
-with the ridge of its final evaluation (outputs/next_phrase/performances/<VARIANT>_hpo.csv). The songs shown: NB_SONGS
+with the ridge of its final evaluation (outputs/next_phrase/audio/performances/<VARIANT>_hpo.csv). The songs shown: NB_SONGS
 test songs spread from the lowest to the highest accuracy at their prediction points (the ends of their phrases). For
 each one, the output of each class at every frame of the song (the reservoir run on the whole song), the phrase
 predicted at each prediction point (the highest output) against the true next phrase, and the annotated phrases.
@@ -49,7 +49,7 @@ song) and the phrase heard last or next.
 Written in visualisations/résultats/readout_le_long_du_chant/: <k>.js (the outputs of the song k, read by the page
 with a script tag: the page works opened as a file), with its spectrogram (0 to MAX_HZ Hz, dB relative to its maximum,
 DB_RANGE dB shown, a WebP image as a data URI: some browsers do not load the images of a page opened as a file), and
-<k>.ogg (its audio, RATE Hz). The studies (outputs/next_phrase/hpo/marron1_db.sqlite3,
+<k>.ogg (its audio, RATE Hz). The studies (outputs/next_phrase/audio/hpo/marron1_db.sqlite3,
 not tracked) and the recordings of marron1 must be on this machine.
 
 Run from the root of canopy (about a minute, the reservoir and the readout are trained):
@@ -84,8 +84,8 @@ from canopy.datasets.load import download_canary_if_needed
 from canopy.models.reservoirs import build, state_chunks, states
 from canopy.settings import PREFIXES, outputs_dir
 from canopy.studies.common import conditions
-from canopy.studies.next_phrase.study import choose_ridge
-from canopy.studies.next_phrase.task import END, fit_readout, load_task_dataset, point_states
+from canopy.studies.next_phrase.audio.study import choose_ridge
+from canopy.studies.next_phrase.audio.task import END, fit_readout, load_task_dataset, point_states
 
 DONORS = 3  # (train songs whose history replaces that of the test song, per prediction point: test 3)
 MIN_SAME = 3  # (right predictions after an error with the same phrases heard and expected, to rank an error among them: test 4)
@@ -105,7 +105,7 @@ if prefix != f"{VARIANT}_":
 with contextlib.redirect_stdout(io.StringIO()):  # (the conditions without study)
     available = {condition[0]: condition for condition in conditions(SIZE, "next_phrase")}
 if MODEL not in available:
-    raise FileNotFoundError(f"No study for {MODEL} ({SIZE} neurons, {VARIANT}) in outputs/next_phrase/hpo/")
+    raise FileNotFoundError(f"No study for {MODEL} ({SIZE} neurons, {VARIANT}) in outputs/next_phrase/audio/hpo/")
 _, _, params, ridge, _ = available[MODEL]
 evaluated = pd.read_csv(outputs_dir("next_phrase", "performances") / f"{prefix}hpo.csv").query("condition == @MODEL and network_size == @SIZE")
 songs, train_songs, test_songs, frame, classes = load_task_dataset()

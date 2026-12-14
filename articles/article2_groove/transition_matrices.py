@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from canopy.studies.next_phrase.labels.ngrams import phrase_sequence
-from canopy.studies.next_phrase.syllables.task import load_task_dataset
+from canopy.studies.next_phrase.phrase_labels.ngrams import phrase_sequence
+from canopy.studies.next_phrase.syllable_labels.task import load_task_dataset
 
 songs, train_songs, test_songs, classes = load_task_dataset()
 # (split, current label, next label) at each prediction point: the start of the song and the end of each phrase

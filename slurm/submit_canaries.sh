@@ -3,8 +3,8 @@
 # DATASETS (the others than marron1, whose studies are done), the reservoirs MODEL of SIZES neurons, with and without
 # leak, on every input of the prediction of the next phrase:
 #   - the audio (canopy.studies.next_phrase);
-#   - the labels of the phrases, with and without their durations (canopy.studies.next_phrase.labels);
-#   - the labels of the syllables, in the three variants of canopy.studies.next_phrase.syllables (readout of the
+#   - the labels of the phrases, with and without their durations (canopy.studies.next_phrase.phrase_labels);
+#   - the labels of the syllables, in the three variants of canopy.studies.next_phrase.syllable_labels (readout of the
 #     syllables read as is or knowing that the phrase changes, readout of the phrases).
 # The whole campaign holds on BORA_NODES whole bora nodes and SUROIT_NODES whole suroit nodes at most (sbatch
 # --exclusive, one job array per kind of node, BORA_NODES and SUROIT_NODES jobs at once), one study per node with as
@@ -17,7 +17,7 @@
 #   4. the merges of the evaluations of the audio (one small job).
 # Run from the root of a checkout of canopy with, for each canary, its MFCC cache and its annotations
 # (canopy/datasets/data/<dataset>/mfcc_no_floor.pkl and *.csv, no audio) and its syllable counts
-# (outputs/next_phrase/syllables/analysis/<dataset>_syllable_counts.csv, canopy.studies.next_phrase.syllables.segmentation):
+# (outputs/next_phrase/syllable_labels/analysis/<dataset>_syllable_counts.csv, canopy.studies.next_phrase.syllable_labels.segmentation):
 #   [DATASETS="llb3 llb11"] [MODEL=random_ei] [SIZES="500 1000"] [NB_SEEDS=10] [BORA_NODES=4] [SUROIT_NODES=4]
 #       [BEGIN=now] bash slurm/submit_canaries.sh
 set -euo pipefail
@@ -30,7 +30,7 @@ cd "$(dirname "$0")/.."
 mkdir -p slurm/logs slurm/tasks
 for dataset in "${DATASETS[@]}"; do
     [ -f "canopy/datasets/data/$dataset/mfcc_no_floor.pkl" ] || { echo "canopy/datasets/data/$dataset/mfcc_no_floor.pkl missing" >&2; exit 1; }
-    [ -f "outputs/next_phrase/syllables/analysis/${dataset}_syllable_counts.csv" ] || { echo "${dataset}_syllable_counts.csv missing" >&2; exit 1; }
+    [ -f "outputs/next_phrase/syllable_labels/analysis/${dataset}_syllable_counts.csv" ] || { echo "${dataset}_syllable_counts.csv missing" >&2; exit 1; }
 done
 stamp=$(date +%Y%m%d_%H%M%S)
 SYLLABLE_VARIANTS=("CANOPY_SYLLABLE_READOUT=syllables CANOPY_SYLLABLE_SCORE=raw"
@@ -63,7 +63,7 @@ STUDIES=slurm/tasks/canaries_studies_$stamp.txt
         echo "$MODEL $size CANOPY_TASK=next_phrase CANOPY_DATASET=$dataset CANOPY_LEAKY_RESERVOIRS=$leak CANOPY_WORKER_MEM_GB=$memory"
     done; done; done
     for size in "${SIZES[@]}"; do for dataset in "${DATASETS[@]}"; do for variant in "${SYLLABLE_VARIANTS[@]}"; do for leak in 1 0; do
-        syllables=$(awk -F, 'NR > 1 {n += $6} END {print n}' "outputs/next_phrase/syllables/analysis/${dataset}_syllable_counts.csv")
+        syllables=$(awk -F, 'NR > 1 {n += $6} END {print n}' "outputs/next_phrase/syllable_labels/analysis/${dataset}_syllable_counts.csv")
         memory=$(( (12 * syllables + 112789) / 112790 )); [ "$memory" -ge 12 ] || memory=12
         echo "$MODEL $size CANOPY_TASK=next_syllable CANOPY_DATASET=$dataset $variant CANOPY_LEAKY_RESERVOIRS=$leak CANOPY_WORKER_MEM_GB=$memory"
     done; done; done; done
@@ -96,8 +96,8 @@ EVALUATIONS=slurm/tasks/canaries_evaluations_$stamp.txt
 evaluations=$(arrays "$EVALUATIONS" evaluations "--dependency=afterok:$merge")
 echo "evaluations: arrays ${evaluations/:/ and } ($(wc -l < "$EVALUATIONS") jobs, $EVALUATIONS)"
 
-# 4. the merges of the evaluations of the audio (one part per condition, canopy.studies.next_phrase.evaluation merge)
+# 4. the merges of the evaluations of the audio (one part per condition, canopy.studies.next_phrase.audio.evaluation merge)
 final=$(sbatch --parsable --constraint="bora|suroit" --cpus-per-task=1 --mem=8G --time=01:00:00 \
     --dependency=afterany:${evaluations/:/:} --job-name=canaries-merge-evaluations --output=slurm/logs/%x-%j.out \
-    --wrap="module load micromamba; export MAMBA_ROOT_PREFIX=\$HOME/micromamba; eval \"\$(micromamba shell hook -s bash)\"; micromamba activate hag_env; export PYTHONPATH=\$PWD:\${HAG_DIR:-\$HOME/hag_core}; for dataset in ${DATASETS[*]}; do for leak in 1 0; do CANOPY_DATASET=\$dataset CANOPY_LEAKY_RESERVOIRS=\$leak python -m canopy.studies.next_phrase.evaluation merge; done; done")
+    --wrap="module load micromamba; export MAMBA_ROOT_PREFIX=\$HOME/micromamba; eval \"\$(micromamba shell hook -s bash)\"; micromamba activate hag_env; export PYTHONPATH=\$PWD:\${HAG_DIR:-\$HOME/hag_core}; for dataset in ${DATASETS[*]}; do for leak in 1 0; do CANOPY_DATASET=\$dataset CANOPY_LEAKY_RESERVOIRS=\$leak python -m canopy.studies.next_phrase.audio.evaluation merge; done; done")
 echo "merges of the evaluations of the audio: job $final"

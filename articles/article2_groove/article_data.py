@@ -10,7 +10,7 @@ read by pgfplots:
     its time in the song and the durations of the intermediate phrases) at order 1 to 4, for each signal (reservoir
     on the whole song, reservoir on the current phrase only, mean MFCC, shuffled contexts), on marron1;
   - data/hidden_states_canaries.dat: the same at order 1 on each canary, for the past and for the future with the
-    previous phrase fixed; read from outputs/next_phrase/analysis/<prefix>random_ei_1000_hidden_states_summary.csv
+    previous phrase fixed; read from outputs/next_phrase/audio/analysis/<prefix>random_ei_1000_hidden_states_summary.csv
     (canopy.studies.next_phrase.analysis.hidden_states, run for each canary).
 Usage (from the root of the repository): python articles/article2_groove/article_data.py
 """
@@ -44,7 +44,7 @@ canaries = pd.DataFrame(rows)
 canaries.to_csv(FOLDER / "canaries.dat", sep=" ", index=False, float_format="%.2f")
 print(canaries.round(2).to_string(index=False))
 
-summaries = {canary: pd.read_csv(ROOT / "outputs" / "next_phrase" / "analysis" / f"{PREFIXES[canary]}random_ei_1000_hidden_states_summary.csv")
+summaries = {canary: pd.read_csv(ROOT / "outputs" / "next_phrase" / "audio" / "analysis" / f"{PREFIXES[canary]}random_ei_1000_hidden_states_summary.csv")
              for canary in CANARIES}
 marron1 = summaries["marron1"]
 for direction in ("past", "future", "future given past"):

@@ -1,13 +1,13 @@
 """
-Certainty of the prediction of the next phrase (canopy.studies.next_phrase.task) along the current phrase: its readout
+Certainty of the prediction of the next phrase (canopy.studies.next_phrase.audio.task) along the current phrase: its readout
 is trained at the prediction points of the train songs, then applied to every frame of each phrase of the test songs up
 to its prediction point (no frame hearing the next phrase), the true class being the next phrase (END after the last
 one); output of its unit, margin and correctness along the phrase (canopy.studies.common). With
 CANOPY_RESET_EACH_PHRASE=1, the frames of a phrase are those of a run of the reservoirs from a zero state on the phrase.
 
-Reservoirs: best parameters of the next-phrase studies (canopy.studies.next_phrase.study, with the same variables, e.g.
+Reservoirs: best parameters of the next-phrase studies (canopy.studies.next_phrase.audio.study, with the same variables, e.g.
 CANOPY_LEAKY_RESERVOIRS=1, CANOPY_RESET_EACH_PHRASE=1, CANOPY_WITH_CALLS=1), ridge of the best trial of the study.
-Results: outputs/next_phrase/analysis/<prefix of the studies>certainty_<size>.csv, ..._phrases.csv and .png (e.g.
+Results: outputs/next_phrase/audio/analysis/<prefix of the studies>certainty_<size>.csv, ..._phrases.csv and .png (e.g.
 next_phrase_leak_certainty_1000.csv).
 
 Usage: python -m canopy.studies.next_phrase.analysis.certainty [size] [conditions] [nb_seeds]
@@ -21,13 +21,13 @@ from canopy.studies.common import MIN_FRAMES, curve, evaluate_conditions, save_c
 from canopy.common import pretrain_phrases
 from canopy.models.reservoirs import CHUNK, build, state_chunks, states
 from canopy.settings import PREFIXES, RESET
-from canopy.studies.next_phrase.study import choose_ridge
-from canopy.studies.next_phrase.task import fit_readout, load_task_dataset, point_states
+from canopy.studies.next_phrase.audio.study import choose_ridge
+from canopy.studies.next_phrase.audio.task import fit_readout, load_task_dataset, point_states
 
 
 def run(condition, model, params, size, ridge, songs, train_songs, test_songs, frame, classes, seed):
     """Curves of the readout of the next phrase on the frames of each phrase of the test songs, from its onset to its
-    prediction point (canopy.studies.next_phrase.task), the phrases of fewer than MIN_FRAMES frames
+    prediction point (canopy.studies.next_phrase.audio.task), the phrases of fewer than MIN_FRAMES frames
     skipped."""
     np.random.seed(seed)
     reservoirs = build(model, params, size, pretrain_phrases(songs, train_songs, frame))

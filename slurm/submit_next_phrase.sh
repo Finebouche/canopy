@@ -1,6 +1,6 @@
 #!/bin/bash
-# Prediction of the next phrase of canary songs (canopy.studies.next_phrase.evaluation) on PlaFRIM, one job per condition
-# (reservoirs of the next-phrase studies, outputs/next_phrase/hpo), then the merge of their results and the paired
+# Prediction of the next phrase of canary songs (canopy.studies.next_phrase.audio.evaluation) on PlaFRIM, one job per condition
+# (reservoirs of the next-phrase studies, outputs/next_phrase/audio/hpo), then the merge of their results and the paired
 # comparisons. Run from the root of a checkout of canopy:
 #   [CANOPY_WITH_CALLS=1] [CANOPY_LEAKY_RESERVOIRS=1] bash slurm/submit_next_phrase.sh [sizes] [nb_seeds]   (default 500,1000 and 10 seeds)
 # (CONSTRAINT: the nodes, default zonda, suroit and bora)
@@ -20,7 +20,7 @@ micromamba activate hag_env
 set -u
 TASKS=slurm/tasks/next_phrase_$(date +%Y%m%d_%H%M%S).txt
 PYTHONPATH=$PWD:${HAG_DIR:-$HOME/hag_core} \
-    python -m canopy.studies.next_phrase.evaluation list "$SIZES" 2>/dev/null | grep -E "^[^ ]+ [0-9]+$" > "$TASKS"
+    python -m canopy.studies.next_phrase.audio.evaluation list "$SIZES" 2>/dev/null | grep -E "^[^ ]+ [0-9]+$" > "$TASKS"
 n=$(wc -l < "$TASKS")
 
 array=$(sbatch --parsable "${NODES[@]}" --array=0-$((n - 1))%$MAX_RUNNING --time=1-00:00:00 \

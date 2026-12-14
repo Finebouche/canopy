@@ -28,9 +28,9 @@ train songs (orders 1 and 2).
 
 The reservoir is that of the best trial of the study of MODEL and SIZE (CANOPY_WITH_CALLS and CANOPY_LEAKY_RESERVOIRS as
 for the studies), drawn with SEED; its readout is trained on the train songs with the ridge of its final evaluation
-(outputs/next_phrase/performances/<prefix>hpo.csv).
+(outputs/next_phrase/audio/performances/<prefix>hpo.csv).
 
-Results, in outputs/next_phrase/analysis/: <prefix of the study><model>_<size>_slow_points.csv (1: one row per class and
+Results, in outputs/next_phrase/audio/analysis/: <prefix of the study><model>_<size>_slow_points.csv (1: one row per class and
 point), ..._end_states.csv (2: one row per class), ..._transitions.csv (3: one row per pair A, B) and
 ..._transitions_accuracy.csv (3: the accuracy of each prediction on the test points), and ..._test_points.csv (the
 test points after a phrase, with the phrase before, the phrase heard, the next one and the one the readout predicts).
@@ -48,7 +48,7 @@ from canopy.common import pretrain_phrases
 from canopy.models.reservoirs import build
 from canopy.settings import PREFIXES, outputs_dir, study_name
 from canopy.studies.common import best_trial
-from canopy.studies.next_phrase.task import fit_readout, load_task_dataset, point_states
+from canopy.studies.next_phrase.audio.task import fit_readout, load_task_dataset, point_states
 
 MODEL, SIZE = "random_ei", 500
 SEED = 0
