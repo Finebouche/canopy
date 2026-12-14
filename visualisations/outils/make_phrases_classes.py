@@ -4,7 +4,7 @@ spectrogram per phrase in a grid, the canary and the class chosen in lists (the 
 phrases des canaris", their classes with their family of classes_des_canaris/groupes.json). The thumbnails share the
 same scales (PX_PER_SECOND pixels per second, phrases cut to MAX_SECONDS; 0 to MAX_HZ Hz in HEIGHT bands; dB relative
 to the maximum of the phrase, DB_RANGE dB shown), computed on the recording denoised as in the page "Débruitage des
-canaris" (canopy.datasets.vocalizations.denoised: noise of the recording, the median power of each frequency outside
+canaris" (canopy.datasets.denoising.denoised: noise of the recording, the median power of each frequency outside
 its phrases, subtracted OVER times, nothing kept below BAND[0] Hz, the short noises over all the frequencies detected
 between LOW_BAND[0] and LOW_BAND[1] Hz; a recording with too few frames outside its phrases: the QUANTILE of the power
 of each frequency instead). Above the grid, the mean thumbnail of the class (the mean dB of its phrases aligned on
@@ -46,7 +46,7 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 from canopy.datasets.songs import DATASETS_DIR, annotations_of_songs, download_canary_if_needed, song_phrases
-from canopy.datasets.vocalizations import denoised, noise_profile
+from canopy.datasets.denoising import denoised, noise_profile
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "visualisations" / "résultats" / "phrases_des_classes.html"

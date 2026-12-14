@@ -47,7 +47,7 @@ from canopy.common import (BACKGROUND_MARGIN, BAND_FLOOR_SPLIT, DAY_GAIN_PERCENT
                            MIN_BACKGROUND, day_band_gains, day_gains)
 from canopy.datasets.songs import (SONGS_SAMPLING_RATE, annotations_of_songs, canary_mfcc_config, load_songs, recording_day,
                                    song_phrases)
-from canopy.datasets.vocalizations import denoised, noise_profile
+from canopy.datasets.denoising import denoised, noise_profile
 from canopy.settings import outputs_dir
 
 BAND_GAIN_BAND = (500, 10000)  # (Hz: the band of the gain by mel band)

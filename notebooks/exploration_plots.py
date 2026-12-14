@@ -34,7 +34,7 @@ from matplotlib.ticker import FormatStrFormatter, PercentFormatter
 from plotly.subplots import make_subplots
 from scipy.signal import resample_poly
 
-from canopy.datasets.vocalizations import denoised, noise_profile
+from canopy.datasets.denoising import denoised, noise_profile
 
 WIDTH = 1800  # px of the 3D figures and of the players (a plotly widget does not follow the width of the notebook)
 

@@ -71,7 +71,7 @@ from sklearn.preprocessing import StandardScaler
 from canopy.common import (BACKGROUND_MARGIN, BAND_FLOOR_FRAMES_PERCENTILE, BAND_FLOOR_PERCENTILES, BAND_FLOOR_SPLIT, DENOISE_LOW_BAND, DENOISE_OVER,
                            DENOISE_WINDOW, MIN_BACKGROUND, day_band_gains, day_gains, pretrain_phrases, scaled)
 from canopy.datasets.songs import SONGS_SAMPLING_RATE, annotations_of_songs, canary_mfcc_config, load_songs, recording_day
-from canopy.datasets.vocalizations import denoised, noise_profile
+from canopy.datasets.denoising import denoised, noise_profile
 from canopy.models.reservoirs import build, state_chunks
 from canopy.settings import PREFIXES, outputs_dir, study_name
 from canopy.studies.common import best_trial

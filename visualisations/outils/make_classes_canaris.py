@@ -54,7 +54,7 @@ Written in visualisations/résultats/classes_des_canaris/: <canary>/<class>_<k>.
 tracked): the classes, their examples and their descriptions, read instead of the recordings unless "rebuild" is
 given. Each example also has its denoised version, <class>_<k>_denoised.ogg and .webp, that the page shows and plays
 unless its button "son d'origine" is chosen: the same extract cut from its recording denoised as in the page
-"Débruitage des canaris" (canopy.datasets.vocalizations.denoised: noise of the recording subtracted OVER times, nothing kept below BAND[0] Hz,
+"Débruitage des canaris" (canopy.datasets.denoising.denoised: noise of the recording subtracted OVER times, nothing kept below BAND[0] Hz,
 short noises over all the frequencies detected between LOW_BAND[0] and LOW_BAND[1] Hz; the noise of a recording
 without frames outside its phrases: the QUANTILE of the power of each frequency over all its frames, corrected by its
 median ratio to the measured noise in the other recordings with an example of its canary). They are written with
@@ -82,7 +82,7 @@ from scipy.signal import resample_poly
 from scipy.spatial.distance import squareform
 
 from canopy.datasets.songs import DATASETS_DIR, annotations_of_songs, download_canary_if_needed, song_phrases
-from canopy.datasets.vocalizations import denoised, noise_profile
+from canopy.datasets.denoising import denoised, noise_profile
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "visualisations" / "résultats" / "classes_des_canaris.html"

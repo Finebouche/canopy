@@ -3,7 +3,7 @@ Writes visualisations/résultats/debruitage_des_canaris.html: the background noi
 fridge or a fan near the cage: a steady noise, strong below 1 kHz, whose level changes from one recording to another)
 and its removal, shown before and after on a few recordings.
 
-Denoising (canopy.datasets.vocalizations.noise_profile and denoised): the noise of a recording is, for each frequency,
+Denoising (canopy.datasets.denoising.noise_profile and denoised): the noise of a recording is, for each frequency,
 the median power of its frames outside the phrases (SIL and TRASH are not phrases) divided by ln 2: the mean power of a
 steady noise, whatever the loud sounds outside the phrases (calls, other birds). Each bin of the spectrogram of the
 recording is then multiplied by 1 - OVER * noise power / its power (spectral subtraction, Wiener gain), at least
@@ -86,7 +86,7 @@ from scipy.signal import resample_poly
 from canopy.common import BAND_FLOOR_SPLIT, day_band_gains, mel_band_floor
 from canopy.datasets.songs import (DATASETS_DIR, SONGS_SAMPLING_RATE, annotations_of_songs, canary_mfcc_config,
                                    download_canary_if_needed, load_songs, recording_day, song_phrases)
-from canopy.datasets.vocalizations import denoised, noise_profile
+from canopy.datasets.denoising import denoised, noise_profile
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "visualisations" / "résultats" / "debruitage_des_canaris.html"

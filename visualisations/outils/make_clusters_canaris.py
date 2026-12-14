@@ -23,7 +23,7 @@ the phrases of at least 3 annotated syllables, the period is within 15 % of the 
 are of its class with this description, 93.5 % with the mean of the 13 MFCC that the page used before.
 
 Denoised MFCC (the page "Débruitage des canaris"): the same description from each recording after the removal of its
-background noise (canopy.datasets.vocalizations.denoised, OVER times the noise subtracted, nothing kept below the lowest frequency
+background noise (canopy.datasets.denoising.denoised, OVER times the noise subtracted, nothing kept below the lowest frequency
 of the MFCC, the short noises over all the frequencies detected between LOW_BAND[0] and LOW_BAND[1] Hz and subtracted).
 The noise of a recording: the median
 power of each frequency over its frames outside the phrases, divided by ln 2 (noise_profile). A recording without
@@ -66,7 +66,8 @@ from scipy.linalg import orthogonal_procrustes
 from sklearn.neighbors import NearestNeighbors
 
 from canopy.datasets.songs import song_phrases, songs_mfcc
-from canopy.datasets.vocalizations import CANARY, denoised, load_vocalizations, noise_profile
+from canopy.datasets.denoising import denoised, noise_profile
+from canopy.datasets.vocalizations import CANARY, load_vocalizations
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "visualisations" / "résultats" / "clusters_des_canaris.html"

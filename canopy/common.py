@@ -93,7 +93,7 @@ def load_dataset(top_db=80.0, dataset="marron1", denoise=False, band_floor=False
     maximum depends on the future of each frame. The phrases and boundaries are those of the current annotations
     (annotations_of_songs, the corrected files included), not those of the cache. dataset: "marron1", or another canary
     (load_other_canary: its MFCC are cached without floor, top_db=None only). denoise (marron1, top_db=None only): the MFCC
-    of the recordings denoised (canopy.datasets.vocalizations.denoised, cached in DENOISED_FEATURES_CACHE): the noise of
+    of the recordings denoised (canopy.datasets.denoising.denoised, cached in DENOISED_FEATURES_CACHE): the noise of
     each recording is the median power of its frames outside its annotated segments (SIL and TRASH are not segments),
     subtracted DENOISE_OVER times; a recording without enough such frames is kept as it is. band_floor (marron1, top_db=None,
     not denoised, cached in BAND_FLOOR_FEATURES_CACHE): the dB of each mel band at least a fixed floor, just above the
@@ -134,7 +134,7 @@ def load_dataset(top_db=80.0, dataset="marron1", denoise=False, band_floor=False
         if denoise:
             from joblib import Parallel, delayed
 
-            from canopy.datasets.vocalizations import denoised, noise_profile
+            from canopy.datasets.denoising import denoised, noise_profile
             annotations = annotations_of_songs()
             n_fft = int(2 ** round(np.log2(SONGS_SAMPLING_RATE * DENOISE_WINDOW)))
 
