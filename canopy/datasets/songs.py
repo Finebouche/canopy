@@ -3,17 +3,15 @@ Canary song dataset (M1-2016-spring, https://zenodo.org/records/6521932): canary
 (A -> A -> B -> C ...), annotated segment by segment (phrases, calls, silences SIL and noises TRASH).
 
 The data of all the datasets are in DATASETS_DIR (canopy/datasets/data). This dataset is in CANARY_DIR: its annotations (ANNOTATIONS_DIR, tracked), those of the Zenodo record corrected, and
-its audio, downloaded from Zenodo into CANARY_DIR / "audio" (~855 MB), with the MFCC caches of canopy.common (not
-tracked).
+its audio, downloaded from Zenodo into CANARY_DIR / "audio" (~855 MB, canopy.datasets.download_giraudon2021), with the
+MFCC caches of canopy.common (not tracked).
 
 Tasks: whole songs (load_songs, the next-phrase prediction and the syllable classification of canary), or one instance
 per phrase whose target is the label of the NEXT phrase in the same song (load_canary_dataset, the Canary task of hag).
 """
 import os
 import re
-import urllib.request
 import warnings
-import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +20,8 @@ import soundfile as sf
 from joblib import Parallel, delayed
 from sklearn.model_selection import GroupKFold, GroupShuffleSplit, KFold
 from sklearn.preprocessing import LabelEncoder, OneHotEncoder
+
+from canopy.datasets import download_giraudon2021
 
 DATASETS_DIR = Path(__file__).resolve().parent / "data"  # (the data of all the datasets, apart from the code of this package)
 CANARY_DIR = DATASETS_DIR / "marron1"  # (tracked: the annotations only)
@@ -36,8 +36,6 @@ CANARY_DIR = DATASETS_DIR / "marron1"  # (tracked: the annotations only)
 # by hand (2026-11, mostly A -> X, J2 -> B2 and J1 -> B1; same times).
 ANNOTATIONS_DIR = CANARY_DIR / "annotations"
 
-ZENODO_URL = "https://zenodo.org/api/records/6521932/files/{}/content"
-AUDIO_ZIP = "M1-2016-sping_audio.zip"  # sic, typo in the Zenodo record
 # Fixed so that the HPO (train split) and the final evaluation (test split) always see the same songs
 CANARY_SPLIT_SEED = 0
 # CANOPY_SPLIT_BY_DAY=1: the train/test split and the folds of the studies by day of recording instead of by song
@@ -96,16 +94,11 @@ def songs_mfcc(audios, config, nb_jobs=-1, band_gains=None):
 
 
 def download_canary_if_needed():
-    """(directory of the annotations, directory of the audio), the audio downloaded from Zenodo if needed."""
+    """(directory of the annotations, directory of the audio), the audio downloaded from Zenodo if this directory holds
+    no recording (canopy.datasets.download_giraudon2021)."""
     audio_dir = CANARY_DIR / "audio"
     if not any(audio_dir.rglob("*.wav")):
-        audio_dir.mkdir(parents=True, exist_ok=True)
-        zip_path = CANARY_DIR / AUDIO_ZIP
-        print(f"Downloading {AUDIO_ZIP} to {zip_path} ...")  # (~855 MB)
-        urllib.request.urlretrieve(ZENODO_URL.format(AUDIO_ZIP), str(zip_path))
-        with zipfile.ZipFile(zip_path, "r") as z:
-            z.extractall(audio_dir)
-        zip_path.unlink(missing_ok=True)
+        download_giraudon2021.download(audio_dir)
     return ANNOTATIONS_DIR, audio_dir
 
 
