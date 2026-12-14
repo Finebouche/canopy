@@ -48,7 +48,7 @@ if __name__ == "__main__":
     if DATASET_NAME == "marron1":
         _, audio_dir = download_canary_if_needed()
         annotations, ignored = annotations_of_songs(), IGNORED
-    else:  # (another canary: its recordings and their annotations in canopy/datasets/<dataset>, canopy.datasets.vocalizations)
+    else:  # (another canary: its recordings and their annotations in canopy/datasets/data/<dataset>, canopy.datasets.vocalizations)
         audio_dir = DATASETS_DIR / DATASET_NAME
         annotations = pd.concat([pd.read_csv(f, usecols=["wave", "start", "end", "syll"]) for f in sorted(audio_dir.glob("*.csv"))],
                                 ignore_index=True)

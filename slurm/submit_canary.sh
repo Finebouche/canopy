@@ -12,7 +12,7 @@
 # With CANOPY_SEARCH_INPUT_GAINS=1 (syllables), the gain of each group of input features is searched too, and with
 # CANOPY_LEAKY_RESERVOIRS=1 (syllables, next_phrase), the leak rate of each reservoir.
 # With CANOPY_DATASET=llb3 (next_phrase only), the studies run on the songs of the canary llb3 (canopy.settings): its
-# annotations and its MFCC cache, canopy/datasets/llb3/*.csv and mfcc_no_floor.pkl, must be in the checkout.
+# annotations and its MFCC cache, canopy/datasets/data/llb3/*.csv and mfcc_no_floor.pkl, must be in the checkout.
 # BEGIN: start of the studies (sbatch --begin, e.g. 20:00, the PlaFRIM charter; default now).
 # Usage: [CANOPY_TASK=syllables|next_phrase] [CANOPY_DATASET=llb3] [CANOPY_SEARCH_INPUT_GAINS=1]
 #        [CANOPY_LEAKY_RESERVOIRS=1] [PURE="..."] [SIZES="..."] [CONSTRAINT="bora|suroit"] [BEGIN=20:00] bash slurm/submit_canary.sh
@@ -26,7 +26,7 @@ NODES=(--constraint="${CONSTRAINT:-zen4|zen3|zonda}" --exclude="sirocco[21-25],e
 cd "$(dirname "$0")/.."
 mkdir -p slurm/logs slurm/tasks
 
-# the MFCC caches, once, before the jobs (canopy/datasets/marron1/boundary_features_44100.pkl, and ..._no_floor.pkl of the
+# the MFCC caches, once, before the jobs (canopy/datasets/data/marron1/boundary_features_44100.pkl, and ..._no_floor.pkl of the
 # next-phrase prediction)
 set +u
 module load micromamba

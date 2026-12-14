@@ -1,8 +1,8 @@
 """
 Corrections of the annotations of the canaries other than marron1 (markowitz1 to markowitz6, llb3, llb11, llb16), whose
-annotation files in canopy/datasets/<canary>/ are not tracked and are written again from their source
+annotation files in canopy/datasets/data/<canary>/ are not tracked and are written again from their source
 (canopy.datasets.markowitz2013, the download of canopy.datasets.cohen_canaries): the corrections are kept in tracked
-journals, canopy/datasets/corrections/<canary>.csv, and written into these files by apply_corrections (the annotations
+journals, canopy/datasets/data/corrections/<canary>.csv, and written into these files by apply_corrections (the annotations
 of marron1, tracked, are corrected in their own files).
 
 A journal has one row per correction of a phrase: "wave" (its recording), "start" and "end" (s, the phrase as merged by
@@ -25,7 +25,7 @@ import pandas as pd
 
 from canopy.datasets.songs import DATASETS_DIR
 
-CORRECTIONS_DIR = Path(__file__).resolve().parent / "corrections"
+CORRECTIONS_DIR = DATASETS_DIR / "corrections"
 TOLERANCE = 0.01  # s
 
 

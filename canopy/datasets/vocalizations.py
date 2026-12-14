@@ -1,7 +1,7 @@
 """
 Annotated vocalizations of several species, for the analyses of their segments (the outliers of the notebook
 "notebooks/2. Outliers study"): the canary songs of marron1 (canopy.datasets.songs) and, each in its own directory of
-canopy/datasets (not tracked), the recordings (WAV) and their annotations (a CSV for each recording, columns "wave",
+canopy/datasets/data (not tracked), the recordings (WAV) and their annotations (a CSV for each recording, columns "wave",
 "start", "end", "syll", one row per annotated segment) of:
   - bengalese_gy6or6: songs of the Bengalese finch gy6or6 (32 kHz, 113 songs, 11 syllables);
   - kerguelen2014: blue and fin whale calls at Kerguelen in 2014 (250 Hz, 167 recordings of an hour, 3 calls);

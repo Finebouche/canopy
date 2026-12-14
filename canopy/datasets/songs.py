@@ -2,7 +2,7 @@
 Canary song dataset (M1-2016-spring, https://zenodo.org/records/6521932): canary songs are sequences of phrases
 (A -> A -> B -> C ...), annotated segment by segment (phrases, calls, silences SIL and noises TRASH).
 
-The dataset is in CANARY_DIR: its annotations (ANNOTATIONS_DIR, tracked), those of the Zenodo record corrected, and
+The data of all the datasets are in DATASETS_DIR (canopy/datasets/data). This dataset is in CANARY_DIR: its annotations (ANNOTATIONS_DIR, tracked), those of the Zenodo record corrected, and
 its audio, downloaded from Zenodo into CANARY_DIR / "audio" (~855 MB), with the MFCC caches of canopy.common (not
 tracked).
 
@@ -23,7 +23,7 @@ from joblib import Parallel, delayed
 from sklearn.model_selection import GroupKFold, GroupShuffleSplit, KFold
 from sklearn.preprocessing import LabelEncoder, OneHotEncoder
 
-DATASETS_DIR = Path(__file__).resolve().parent
+DATASETS_DIR = Path(__file__).resolve().parent / "data"  # (the data of all the datasets, apart from the code of this package)
 CANARY_DIR = DATASETS_DIR / "marron1"  # (tracked: the annotations only)
 # The annotations of the Zenodo record, corrected. The annotations of 5 songs (172, 290, 365, 418, 430) are late on
 # their audio in the record (all their phrases sound like the label of a later one; their audio was probably cut at the

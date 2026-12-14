@@ -8,7 +8,7 @@ The list of the recordings comes from the API v3 of xeno-canto (https://xeno-can
 personal key (given on https://xeno-canto.org/account): the variable CANOPY_XENO_CANTO_KEY. The audio files need no
 key.
 
-Written in canopy/datasets/xeno_canto_canaries/ (not tracked): recordings.json (the recordings as given by the API, all
+Written in canopy/datasets/data/xeno_canto_canaries/ (not tracked): recordings.json (the recordings as given by the API, all
 their fields), recordings.csv (one row per recording: "wave", "recordist", "country", "locality", "date", "type",
 "quality" from A to E, "length", "licence", "also", the other species heard) and audio/<wave> (XC<id>.<extension>, the
 file as uploaded, MP3 for most). A recording already there is not downloaded again.

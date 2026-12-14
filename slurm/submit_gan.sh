@@ -6,7 +6,7 @@
 # resumed from last.pt: CHAIN jobs one after the other (each resuming the training where the previous one stopped, at
 # its time limit; those after the last epoch end at once), or submit again. The syllables
 # (canopy.studies.syllable_generation.syllables) are cut at the start of the job from the audio of marron1
-# (canopy/datasets/marron1/audio, copied in the checkout: the compute nodes have no internet). Run from the root of a
+# (canopy/datasets/data/marron1/audio, copied in the checkout: the compute nodes have no internet). Run from the root of a
 # checkout of canopy:
 #   [RUN=wavegan_0] [EPOCHS=1000] [CHAIN=2] [CONSTRAINT='a100|rtx8000'] [TIME=2-00:00:00] bash slurm/submit_gan.sh
 set -euo pipefail
@@ -17,8 +17,8 @@ CONSTRAINT=${CONSTRAINT:-a100|rtx8000}
 TIME=${TIME:-2-00:00:00}
 cd "$(dirname "$0")/.."
 mkdir -p slurm/logs
-if [ -z "$(find canopy/datasets/marron1/audio -name '*.wav' -print -quit 2>/dev/null)" ]; then
-    echo "No audio in canopy/datasets/marron1/audio: copy it first (the compute nodes have no internet)" >&2
+if [ -z "$(find canopy/datasets/data/marron1/audio -name '*.wav' -print -quit 2>/dev/null)" ]; then
+    echo "No audio in canopy/datasets/data/marron1/audio: copy it first (the compute nodes have no internet)" >&2
     exit 1
 fi
 previous=

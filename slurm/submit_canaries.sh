@@ -16,7 +16,7 @@
 #      (mfcc and each size), per canary and variant of the labels and of the syllables;
 #   4. the merges of the evaluations of the audio (one small job).
 # Run from the root of a checkout of canopy with, for each canary, its MFCC cache and its annotations
-# (canopy/datasets/<dataset>/mfcc_no_floor.pkl and *.csv, no audio) and its syllable counts
+# (canopy/datasets/data/<dataset>/mfcc_no_floor.pkl and *.csv, no audio) and its syllable counts
 # (outputs/next_phrase/syllables/analysis/<dataset>_syllable_counts.csv, canopy.studies.next_phrase.syllables.segmentation):
 #   [DATASETS="llb3 llb11"] [MODEL=random_ei] [SIZES="500 1000"] [NB_SEEDS=10] [BORA_NODES=4] [SUROIT_NODES=4]
 #       [BEGIN=now] bash slurm/submit_canaries.sh
@@ -29,7 +29,7 @@ SIZE_LIST=$(IFS=,; echo "${SIZES[*]}")
 cd "$(dirname "$0")/.."
 mkdir -p slurm/logs slurm/tasks
 for dataset in "${DATASETS[@]}"; do
-    [ -f "canopy/datasets/$dataset/mfcc_no_floor.pkl" ] || { echo "canopy/datasets/$dataset/mfcc_no_floor.pkl missing" >&2; exit 1; }
+    [ -f "canopy/datasets/data/$dataset/mfcc_no_floor.pkl" ] || { echo "canopy/datasets/data/$dataset/mfcc_no_floor.pkl missing" >&2; exit 1; }
     [ -f "outputs/next_phrase/syllables/analysis/${dataset}_syllable_counts.csv" ] || { echo "${dataset}_syllable_counts.csv missing" >&2; exit 1; }
 done
 stamp=$(date +%Y%m%d_%H%M%S)
@@ -58,7 +58,7 @@ arrays() {
 STUDIES=slurm/tasks/canaries_studies_$stamp.txt
 {
     for size in "${SIZES[@]}"; do for dataset in "${DATASETS[@]}"; do for leak in 1 0; do
-        bytes=$(stat -c %s "canopy/datasets/$dataset/mfcc_no_floor.pkl")
+        bytes=$(stat -c %s "canopy/datasets/data/$dataset/mfcc_no_floor.pkl")
         memory=$(( (11 * bytes + 187999999) / 188000000 )); [ "$memory" -ge 11 ] || memory=11
         echo "$MODEL $size CANOPY_TASK=next_phrase CANOPY_DATASET=$dataset CANOPY_LEAKY_RESERVOIRS=$leak CANOPY_WORKER_MEM_GB=$memory"
     done; done; done

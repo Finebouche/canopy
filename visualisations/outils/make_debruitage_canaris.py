@@ -65,7 +65,7 @@ the treatment (the bins of its spectrogram multiplied, those outside the band of
 A treatment with a floor is shown and heard as what the reservoir receives, as above: the excess of each band over its
 floor (<treatment>_floor of the file), the cells at the floor black and silent.
 
-The recordings must be in canopy/datasets.
+The recordings must be in canopy/datasets/data.
 Run from the root of canopy, after the analysis:
     PYTHONPATH=$PWD python -m canopy.studies.next_phrase.analysis.day_gain
     CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 PYTHONPATH=$PWD python -m canopy.studies.next_phrase.analysis.day_drift_methods

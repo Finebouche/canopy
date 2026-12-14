@@ -15,7 +15,7 @@ mislabeled ones last; the page also sorts them by duration or in the order of th
 band over the phrase and the log of its duration, z-scored over the class, and the Euclidean distance to their median.
 A click on a thumbnail plays the phrase denoised (by default; the audio of its class, cut to MAX_SECONDS with CONTEXT
 seconds before and after, resampled to AUDIO_RATE Hz and normalized to the same peak) or as recorded (its recording in
-canopy/datasets, from its start to its end: the page plays it only on this machine).
+canopy/datasets/data, from its start to its end: the page plays it only on this machine).
 
 Phrases: the annotated segments, silences (SIL) and noises (TRASH) ignored, the consecutive segments of the same label
 merged (canopy.datasets.songs.song_phrases); the calls of marron1 are a class.
@@ -24,7 +24,7 @@ Written in visualisations/résultats/phrases_des_classes/ (not tracked: about 10
 phrases of its classes, read by the page with a script tag: the page works opened as a file), <canary>/<class>.webp
 (the thumbnails of the class, COLUMNS per row, in the order of their distance), <canary>/<class>_mean.webp and
 <canary>/<class>.ogg (the denoised phrases of the class one after the other, Ogg Vorbis). The
-recordings must be in canopy/datasets (marron1: downloaded from Zenodo if needed; llb: canopy.datasets.cohen_canaries).
+recordings must be in canopy/datasets/data (marron1: downloaded from Zenodo if needed; llb: canopy.datasets.cohen_canaries).
 Several minutes per canary (each recording denoised once).
 
 Run from the root of canopy: PYTHONPATH=$PWD python visualisations/outils/make_phrases_classes.py [canaries]

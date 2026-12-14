@@ -7,7 +7,7 @@ bird, its owner, its device, its date, its duration, its location and the URL of
 Snapshot 2026-09 (the last one published on 2026-11-28): 5 554 recordings, 24.5 h, WAV 44.1 kHz mono 16 bits, about
 7.8 GB. 5 469 of them (24.0 h) are of a single bird, Xavier (Belgium); the 85 others are of 3 birds.
 
-Written in canopy/datasets/canary_song_archive/ (not tracked): manifest.json (the manifest of the snapshot),
+Written in canopy/datasets/data/canary_song_archive/ (not tracked): manifest.json (the manifest of the snapshot),
 recordings.csv (one row per recording: "wave", "bird", "owner", "device", "date", "duration" in seconds, "country",
 "city", "score", the score given by the archive to the upload) and audio/<wave> (<song_id>.wav). A recording already
 there is not downloaded again: the command can be run again after an interruption. The server limits the rate of the

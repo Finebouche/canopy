@@ -58,7 +58,7 @@ unless its button "son d'origine" is chosen: the same extract cut from its recor
 short noises over all the frequencies detected between LOW_BAND[0] and LOW_BAND[1] Hz; the noise of a recording
 without frames outside its phrases: the QUANTILE of the power of each frequency over all its frames, corrected by its
 median ratio to the measured noise in the other recordings with an example of its canary). They are written with
-"rebuild" or when one is missing. The recordings must be in canopy/datasets (marron1: downloaded from Zenodo if needed; llb:
+"rebuild" or when one is missing. The recordings must be in canopy/datasets/data (marron1: downloaded from Zenodo if needed; llb:
 canopy.datasets.cohen_canaries).
 
 Run from the root of canopy: PYTHONPATH=$PWD python visualisations/outils/make_classes_canaris.py [rebuild] [regroup]

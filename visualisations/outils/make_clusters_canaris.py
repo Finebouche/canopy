@@ -37,7 +37,7 @@ the share that are of its canary.
 
 The page: the choice of the MFCC, the points colored by family of the page "Classes de phrases des canaris" (classes_des_canaris/groupes.json:
 the classes that sound alike from one canary to another) or by canary, and the choice of the canaries shown (the UMAP
-stays the one of the ten canaries). A click on a point reads the recording of its song in canopy/datasets (not
+stays the one of the ten canaries). A click on a point reads the recording of its song in canopy/datasets/data (not
 tracked), plays the phrase and draws its spectrogram: the page must then be served from the root of canopy
 (python -m http.server); opened as a file, it plays the phrase without its spectrogram.
 
@@ -46,7 +46,7 @@ descriptions of those drawn and the UMAP, read instead of being computed unless 
 read and denoised), and denoised/<canary>/<point>.ogg, the phrase of each point of the UMAP cut from its denoised
 recording (with LISTEN_CONTEXT seconds around it, LISTEN_MAX seconds of the phrase at most), written when the
 embeddings are computed: the page plays it instead of the recording when the denoised MFCC are chosen. The recordings
-and the caches of the MFCC must be in canopy/datasets.
+and the caches of the MFCC must be in canopy/datasets/data.
 
 Run from the root of canopy: PYTHONPATH=$PWD python visualisations/outils/make_clusters_canaris.py [rebuild]
 """

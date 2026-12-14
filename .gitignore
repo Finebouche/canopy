@@ -14,8 +14,8 @@ dist/
 CLAUDE.md
 
 # Dataset: audio of the Zenodo record and MFCC caches (the annotations, corrected, are tracked)
-/canopy/datasets/marron1/*
-!/canopy/datasets/marron1/annotations/
+/canopy/datasets/data/marron1/*
+!/canopy/datasets/data/marron1/annotations/
 
 # outputs/<study>: the parts of the jobs (the Optuna databases, hpo/*_db.sqlite3, are tracked with Git LFS, and the
 # result CSVs)
@@ -30,17 +30,17 @@ CLAUDE.md
 /slurm/tasks/
 
 # Other datasets of vocalizations (canopy.datasets.vocalizations): recordings, annotations and MFCC caches
-/canopy/datasets/bengalese_gy6or6/
-/canopy/datasets/canary_song_archive/
-/canopy/datasets/kerguelen2014/
-/canopy/datasets/llb3/
-/canopy/datasets/llb11/
-/canopy/datasets/llb16/
-/canopy/datasets/markowitz2013/
-/canopy/datasets/markowitz[1-6]/
-/canopy/datasets/mouse_usv/
-/canopy/datasets/xeno_canto_canaries/
-/canopy/datasets/incoming/
+/canopy/datasets/data/bengalese_gy6or6/
+/canopy/datasets/data/canary_song_archive/
+/canopy/datasets/data/kerguelen2014/
+/canopy/datasets/data/llb3/
+/canopy/datasets/data/llb11/
+/canopy/datasets/data/llb16/
+/canopy/datasets/data/markowitz2013/
+/canopy/datasets/data/markowitz[1-6]/
+/canopy/datasets/data/mouse_usv/
+/canopy/datasets/data/xeno_canto_canaries/
+/canopy/datasets/data/incoming/
 
 # Local: sources of the reports (articles and theses, under copyright) and the configuration of Claude Code
 /reports/sources/
