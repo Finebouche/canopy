@@ -7,9 +7,9 @@ canopy/datasets/data (not tracked), the recordings (WAV) and their annotations (
   - kerguelen2014: blue and fin whale calls at Kerguelen in 2014 (250 Hz, 167 recordings of an hour, 3 calls);
   - llb3: songs of the canary llb3 (44.1 kHz, 2655 songs, 20 syllables, silences SIL);
   - llb11, llb16: songs of the canaries llb11 and llb16, of the same dataset as llb3 (Cohen 2022, Zenodo 5956980:
-    canopy.datasets.cohen_canaries converts its archives to this format);
+    canopy.datasets.convert_cohen2022 converts its archives to this format);
   - markowitz1 to markowitz6: songs of six Waterslager canaries annotated by phrase (Markowitz et al. 2013, 48 kHz,
-    331 to 819 songs and 17 to 26 phrase types each, TRASH the unidentified phrases: canopy.datasets.markowitz2013
+    331 to 819 songs and 17 to 26 phrase types each, TRASH the unidentified phrases: canopy.datasets.convert_markowitz2013
     converts the folder shared by its authors to this format);
   - mouse_usv: ultrasonic vocalizations of mice (300 kHz, 51 recordings, a single label: no label to check).
 

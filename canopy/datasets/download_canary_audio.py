@@ -13,7 +13,7 @@ recordings.csv (one row per recording: "wave", "bird", "owner", "device", "date"
 there is not downloaded again: the command can be run again after an interruption. The server limits the rate of the
 requests (HTTP 429 with the time to wait, a few seconds), which the download follows: count a few hours.
 
-Usage: python -m canopy.datasets.canary_audio [snapshot, 2026-09 by default]
+Usage: python -m canopy.datasets.download_canary_audio [snapshot, 2026-09 by default]
 """
 import json
 import re

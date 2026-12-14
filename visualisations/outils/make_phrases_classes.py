@@ -24,7 +24,7 @@ Written in visualisations/résultats/phrases_des_classes/ (not tracked: about 10
 phrases of its classes, read by the page with a script tag: the page works opened as a file), <canary>/<class>.webp
 (the thumbnails of the class, COLUMNS per row, in the order of their distance), <canary>/<class>_mean.webp and
 <canary>/<class>.ogg (the denoised phrases of the class one after the other, Ogg Vorbis). The
-recordings must be in canopy/datasets/data (marron1: downloaded from Zenodo if needed; llb: canopy.datasets.cohen_canaries).
+recordings must be in canopy/datasets/data (marron1: downloaded from Zenodo if needed; llb: canopy.datasets.convert_cohen2022).
 Several minutes per canary (each recording denoised once).
 
 Run from the root of canopy: PYTHONPATH=$PWD python visualisations/outils/make_phrases_classes.py [canaries]

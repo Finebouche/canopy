@@ -18,7 +18,7 @@ TRASH for -1, ignored as the noises of marron1). The phrases are kept as annotat
 The corrections of the journal canopy/datasets/data/corrections/markowitz<n>.csv are then written into these annotations
 (canopy.datasets.annotation_corrections).
 
-Usage: python -m canopy.datasets.markowitz2013
+Usage: python -m canopy.datasets.convert_markowitz2013
 """
 import os
 

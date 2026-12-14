@@ -59,7 +59,7 @@ short noises over all the frequencies detected between LOW_BAND[0] and LOW_BAND[
 without frames outside its phrases: the QUANTILE of the power of each frequency over all its frames, corrected by its
 median ratio to the measured noise in the other recordings with an example of its canary). They are written with
 "rebuild" or when one is missing. The recordings must be in canopy/datasets/data (marron1: downloaded from Zenodo if needed; llb:
-canopy.datasets.cohen_canaries).
+canopy.datasets.convert_cohen2022).
 
 Run from the root of canopy: PYTHONPATH=$PWD python visualisations/outils/make_classes_canaris.py [rebuild] [regroup]
 """
@@ -88,7 +88,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "visualisations" / "résultats" / "classes_des_canaris.html"
 ASSETS = PAGE.with_suffix("")  # (visualisations/résultats/classes_des_canaris/)
 GROUPS_FILE, CACHE = ASSETS / "groupes.json", ASSETS / "classes.pkl"
-MARKOWITZ = [f"markowitz{bird}" for bird in range(1, 7)]  # (canopy.datasets.markowitz2013)
+MARKOWITZ = [f"markowitz{bird}" for bird in range(1, 7)]  # (canopy.datasets.convert_markowitz2013)
 BIRDS = ["marron1", "llb3", "llb11", "llb16", *MARKOWITZ]
 SOURCES = {"marron1": "Giraudon et al. 2021, annoté par phrase", "llb3": "Cohen 2022, annoté par syllabe",
            "llb11": "Cohen 2022, annoté par syllabe", "llb16": "Cohen 2022, annoté par syllabe",

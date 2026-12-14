@@ -6,7 +6,7 @@ to the format of canopy.datasets.vocalizations: in canopy/datasets/data/<bird>/ 
 in seconds from the start of the recording). The archive <bird>_data.zip holds <bird>_annot.csv (one row per
 syllable: label, onset_s, offset_s, audio_file) and <bird>_songs/*.wav; only the recordings with annotations are kept.
 
-Usage: python -m canopy.datasets.cohen_canaries <path of <bird>_data.zip> <bird>
+Usage: python -m canopy.datasets.convert_cohen2022 <path of <bird>_data.zip> <bird>
 """
 import io
 import sys

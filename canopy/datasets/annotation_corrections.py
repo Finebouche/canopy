@@ -1,7 +1,7 @@
 """
 Corrections of the annotations of the canaries other than marron1 (markowitz1 to markowitz6, llb3, llb11, llb16), whose
 annotation files in canopy/datasets/data/<canary>/ are not tracked and are written again from their source
-(canopy.datasets.markowitz2013, the download of canopy.datasets.cohen_canaries): the corrections are kept in tracked
+(canopy.datasets.convert_markowitz2013, the conversion of canopy.datasets.convert_cohen2022): the corrections are kept in tracked
 journals, canopy/datasets/data/corrections/<canary>.csv, and written into these files by apply_corrections (the annotations
 of marron1, tracked, are corrected in their own files).
 

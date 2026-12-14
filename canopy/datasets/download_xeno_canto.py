@@ -13,7 +13,7 @@ their fields), recordings.csv (one row per recording: "wave", "recordist", "coun
 "quality" from A to E, "length", "licence", "also", the other species heard) and audio/<wave> (XC<id>.<extension>, the
 file as uploaded, MP3 for most). A recording already there is not downloaded again.
 
-Usage: CANOPY_XENO_CANTO_KEY=<key> python -m canopy.datasets.xeno_canto
+Usage: CANOPY_XENO_CANTO_KEY=<key> python -m canopy.datasets.download_xeno_canto
 """
 import json
 import re
