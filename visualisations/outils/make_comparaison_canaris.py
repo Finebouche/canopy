@@ -6,13 +6,15 @@ three variants; on marron1 with leak only, the deltas and delta-deltas of the MF
 MFCC with a fixed floor per band and the gain of the day per band on the song, CANOPY_FLOOR_BAND_GAIN, and on these
 corrected MFCC their deltas alone or the MFCC with their deltas, CANOPY_MFCC_AND_DELTAS),
 and by the n-grams of the same labels (the configuration chosen by the cross-validation of
-canopy.studies.next_phrase.syllable_labels.ngrams). The results missing (campaign slurm/submit_canaries.sh not finished) are
+canopy.studies.next_phrase.syllable_labels.ngrams) and the probabilistic suffix tree of the labels of the phrases (p_min and r
+chosen by the same cross-validation, canopy.studies.next_phrase.phrase_labels.pst). The results missing (campaign slurm/submit_canaries.sh not finished) are
 printed; rerun this script once they are in outputs/.
 
 Read: outputs/next_phrase/audio/performances/<prefix>next_phrase_[calls_][deltas_|mfcc_deltas_][floor_gain_][leak_]hpo.csv (audio and its variants),
 outputs/next_phrase/phrase_labels/performances/<prefix>next_phrase_labels_[calls_][durations_][leak_]hpo.csv (labels),
 outputs/next_phrase/syllable_labels/performances/<prefix>next_syllable_[calls_][phrases_][change_][leak_]hpo.csv (syllables) and
-<prefix>next_syllable_[calls_]ngrams.csv (n-grams), outputs/next_phrase/syllable_labels/analysis/<prefix>syllable_counts.csv
+<prefix>next_syllable_[calls_]ngrams.csv (n-grams), outputs/next_phrase/phrase_labels/performances/<prefix>next_phrase_[calls_]pst.csv
+(PST), outputs/next_phrase/syllable_labels/analysis/<prefix>syllable_counts.csv
 (songs, phrases, syllables and classes of each canary); <prefix>: "" for marron1, "<canary>_" for the others.
 Usage: python visualisations/outils/make_comparaison_canaris.py
 """
@@ -72,10 +74,18 @@ for canary in CANARIES:
         best = rows.loc[rows.cv_accuracy.idxmax()]  # (the configuration chosen by the cross-validation on the train songs)
         chosen = f"adaptatif ≤ {int(best.max_order)}" if best.order == "adaptive" else f"ordre {best.order}"
         entry["ngrams"][key] = [round(100 * best.test_accuracy, 2), round(100 * best.cv_accuracy, 2), chosen]
+    path = PERFORMANCES / "phrase_labels" / "performances" / f"{prefix}next_phrase_{calls}pst.csv"
+    if path.exists():
+        pst = pd.read_csv(path).iloc[0]
+        entry["ngrams"]["pst"] = [round(100 * pst.accuracy, 2), round(100 * pst.validation_accuracy, 2),
+                                  f"p_min {pst.p_min:g} ; r {pst.r:g} ; {int(pst.contexts):,} contextes".replace(",", "\u202f").replace(".", ",")]
+    else:
+        missing.append(f"{canary} : PST des étiquettes")
     data[canary] = entry
 
 series = [dict(key=key, label=label, kind="reservoir") for key, label, *_ in RESERVOIRS] + \
-         [dict(key=key, label=label, kind="ngram") for key, label in NGRAMS]
+         [dict(key=key, label=label, kind="ngram") for key, label in NGRAMS] + \
+         [dict(key="pst", label="arbre de suffixes (PST) des étiquettes", short="étiquettes, PST", kind="ngram")]
 page = (Path(__file__).with_name("comparaison_canaris_template.html").read_text()
         .replace("/*DATA*/", json.dumps(data, ensure_ascii=False)).replace("/*SERIES*/", json.dumps(series, ensure_ascii=False)))
 OUT.write_text(page)

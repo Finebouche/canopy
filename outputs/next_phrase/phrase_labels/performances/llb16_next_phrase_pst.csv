@@ -1,0 +1,2 @@
+condition,p_min,r,validation_accuracy,contexts,max_depth,mean_depth,accuracy,f1_macro,accuracy_skip_last,f1_macro_skip_last,accuracy_no_end,f1_macro_no_end,end_recall
+pst,0.003,2.0,0.6885164579748957,140,7,2.409851301115242,0.6905204460966543,0.609691202141668,0.7555328566564522,0.63367769890959,0.7572352740892067,0.655495139353283,0.03436426116838488

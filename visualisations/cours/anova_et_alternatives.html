@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <style>
 /* same tokens as the courses of bachue (visualisations/cours); two series colors: the true effects and the tests under
-   the null hypothesis (section 9), the bars of the simulation (section 4) in the first one */
+   the null hypothesis (section 7), the bars of the simulation (section 4) in the first one */
 :root{--text-primary:#0b0b0b;--text-secondary:#52514e;--text-muted:#898781;--bg:#fcfcfb;--bg-neutral:#eceae3;--border:#e1e0d9;--border-strong:#c3c2b7;--font-mono:ui-monospace,Menlo,Consolas,monospace;--series-1:#257de0;--series-2:#f47230}
 @media (prefers-color-scheme: dark){:root{--text-primary:#f0efec;--text-secondary:#c3c2b7;--text-muted:#898781;--bg:#151515;--bg-neutral:#232321;--border:#2c2c2a;--border-strong:#444441;--series-1:#338ced;--series-2:#e76624}}
 :root{color-scheme:light dark}
@@ -42,6 +42,7 @@ th,td{text-align:left;padding:7px 14px 7px 0;border-bottom:1px solid var(--borde
 th{font-weight:600;color:var(--text-secondary);font-size:13px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 ul,ol{margin:0 0 10px;padding-left:22px;max-width:860px}li{margin-bottom:5px}
+.key ul{margin:0;max-width:none}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 22px;margin:6px 0 4px;max-width:960px}
 .pair div{font-size:13.5px;color:var(--text-secondary);border-top:2px solid var(--border-strong);padding-top:6px}
 .pair b{color:var(--text-primary);font-weight:600}
@@ -71,10 +72,36 @@ ul,ol{margin:0 0 10px;padding-left:22px;max-width:860px}li{margin-bottom:5px}
 <body><style id="home-link-style">.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}@media print{.home-link{display:none}}</style>
 <main>
 <h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>L'ANOVA à un facteur, ses hypothèses et ce qui la remplace</h1>
-<p>Cohen et al. (2020) testent avec une ANOVA à un facteur si l'activité d'un neurone de HVC pendant une phrase dépend des phrases chantées avant ou après. Le fichier <code>canopy/studies/next_phrase/analysis/hidden_states.py</code> refait ce test sur les unités des réservoirs. Ce cours dérive le test, montre où ses hypothèses cèdent dans ces deux cas, puis donne les tests qui le remplacent.</p>
-<div class="key"><p><b>La conclusion tient en trois points.</b> L'ANOVA n'est valide que pour des occurrences indépendantes. Elle rejette trop souvent quand plusieurs occurrences viennent du même chant avec le même contexte. Un test par neurone sans correction rend la proportion de neurones « significatifs » difficile à interpréter. Pour nos réservoirs, un test de permutation par chant, une taille d'effet avec son intervalle et un décodage du contexte validé par chant remplacent la proportion de <span data-tex="p \lt 0{,}05"></span>.</p></div>
+<p>Cohen et al. (2020) testent avec une ANOVA à un facteur si l'activité d'un neurone de HVC pendant une phrase dépend des phrases chantées avant ou après. Ce cours dérive ce test, montre où ses hypothèses cèdent, puis dérive les tests qui le remplacent. Leurs résultats sur les neurones de l'article et sur nos réservoirs sont dans la page <a href="../résultats/tests_statistiques.html">Les tests du contexte, comparés</a>.</p>
+<div class="key"><ul>
+<li><b>L'ANOVA n'est valide que pour des occurrences indépendantes.</b> Elle rejette trop souvent quand plusieurs occurrences d'un même chant partagent un contexte.</li>
+<li><b>Un test par unité sans correction donne une proportion qui ne se compare à rien.</b> La procédure de Benjamini-Hochberg corrige ce défaut.</li>
+<li><b>Trois outils suffisent en pratique</b> : l'ANOVA contrôlée pour les durées, suivie de Benjamini-Hochberg, pour compter des unités ; <span data-tex="\omega^2"></span> pour la force d'un effet ; un décodage validé par chant pour la population.</li>
+</ul></div>
 
-<h2>1. Les notations gardent un seul sens dans toute la page</h2>
+<h2>1. Chaque défaut de l'ANOVA a son remède, et aucun test ne les corrige tous</h2>
+<p>L'ANOVA à un facteur a cinq défauts possibles sur ces données. Le tableau indique ceux que chaque test corrige. Les sections 3 à 8 dérivent ces tests un par un.</p>
+<table>
+<tr><th>Test</th><th>Variances inégales</th><th>Asymétrie</th><th>Dépendance dans un chant</th><th>Tests multiples</th><th>Facteurs confondus</th></tr>
+<tr><td>ANOVA à un facteur</td><td>non</td><td>en partie</td><td>non</td><td>non</td><td>non</td></tr>
+<tr><td>ANOVA des résidus, dite contrôlée</td><td>non</td><td>en partie</td><td>non</td><td>non</td><td>oui, pour les liens linéaires</td></tr>
+<tr><td>ANOVA de Welch</td><td>oui</td><td>en partie</td><td>non</td><td>non</td><td>non</td></tr>
+<tr><td>Kruskal-Wallis</td><td>en partie</td><td>oui</td><td>non</td><td>non</td><td>non</td></tr>
+<tr><td>Permutation de <span data-tex="F"></span> par chant</td><td>en partie</td><td>oui</td><td>oui</td><td>non</td><td>non</td></tr>
+<tr><td>Modèle mixte, chant aléatoire</td><td>non</td><td>en partie</td><td>oui</td><td>non</td><td>oui, en covariables</td></tr>
+<tr><td>Benjamini-Hochberg, en plus d'un test</td><td colspan="3">celles du test corrigé</td><td>oui</td><td>non</td></tr>
+<tr><td><span data-tex="\omega^2"></span> avec intervalle par chant</td><td>en partie</td><td>oui</td><td>oui</td><td>sans seuil</td><td>non</td></tr>
+<tr><td>Décodage validé par chant</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>par les références</td></tr>
+</table>
+<p>Trois choix en découlent, selon la question posée.</p>
+<ul>
+<li><b>Pour compter les unités sensibles au contexte</b>, l'ANOVA contrôlée pour les durées est suivie de la procédure de Benjamini-Hochberg. Elles corrigent les deux défauts qui pèsent le plus sur ces données.</li>
+<li><b>Pour mesurer la force d'un effet et comparer deux signaux</b>, <span data-tex="\omega^2"></span> se rapporte avec son intervalle. Il ne dépend pas du nombre d'occurrences.</li>
+<li><b>Pour dire si une population porte l'information</b>, un décodage validé par chant fait un seul test par phrase cible.</li>
+</ul>
+<p>La page <a href="../résultats/tests_statistiques.html">Les tests du contexte, comparés</a> mesure les faux positifs de chaque test sur les neurones de Cohen et al., puis donne leurs résultats.</p>
+
+<h2>2. Les notations gardent un seul sens dans toute la page</h2>
 <div class="nota">
 <div><span class="eq" data-tex="y_{ij}"></span> le signal de l'occurrence <span data-tex="j"></span> de la phrase cible dans le contexte <span data-tex="i"></span></div>
 <div><span class="eq" data-tex="k,\ n_i,\ N=\sum_{i=1}^{k} n_i"></span> le nombre de contextes, les occurrences du contexte <span data-tex="i"></span>, leur total</div>
@@ -90,7 +117,7 @@ ul,ol{margin:0 0 10px;padding-left:22px;max-width:860px}li{margin-bottom:5px}
 <div><span class="eq" data-tex="B,\ U"></span> le nombre de permutations ou de tirages, le nombre d'unités d'un réservoir</div>
 </div>
 
-<h2>2. L'ANOVA compare la variance entre les contextes à la variance dans les contextes</h2>
+<h2>3. L'ANOVA compare la variance entre les contextes à la variance dans les contextes</h2>
 <p>Le modèle donne à chaque contexte sa propre moyenne, et le même bruit gaussien à toutes les occurrences.</p>
 <div class="steps">
 <div class="line"><div class="eq" data-d="1" data-tex="y_{ij}=\mu+\alpha_i+\varepsilon_{ij},\qquad \varepsilon_{ij}\sim\mathcal N(0,\sigma^2)\ \text{indépendants},\qquad \sum_{i=1}^{k} n_i\,\alpha_i=0"></div><div class="why">La contrainte fixe <span data-tex="\mu"></span> à la moyenne pondérée des contextes.</div></div>
@@ -119,7 +146,7 @@ ul,ol{margin:0 0 10px;padding-left:22px;max-width:860px}li{margin-bottom:5px}
 </div>
 <p class="note">La fonction <code>anova</code> de <code>hidden_states.py</code> calcule ces quantités pour toutes les unités à la fois : <code>between</code> est <span data-tex="\mathrm{SS}_{\text{inter}}"></span>, <code>within = total - between</code> est <span data-tex="\mathrm{SS}_{\text{intra}}"></span>, la valeur <span data-tex="p"></span> vient de <code>scipy.stats.f.sf</code>, et <code>eta2 = between / total</code>.</p>
 
-<h2>3. Le test repose sur trois hypothèses, et l'indépendance est celle qui compte le plus</h2>
+<h2>4. Le test repose sur trois hypothèses, et l'indépendance est celle qui compte le plus</h2>
 <table>
 <tr><th>Hypothèse</th><th>Ce qu'elle apporte au test</th><th>Ce qui se passe quand elle tombe</th></tr>
 <tr><td>Les occurrences sont indépendantes.</td><td><span data-tex="\mathrm{MS}_{\text{intra}}"></span> mesure le bruit qui fait aussi bouger les moyennes des contextes.</td><td>Le test rejette trop souvent, sans limite, quand des occurrences corrélées partagent le même contexte. Augmenter <span data-tex="N"></span> ne corrige rien.</td></tr>
@@ -135,8 +162,7 @@ ul,ol{margin:0 0 10px;padding-left:22px;max-width:860px}li{margin-bottom:5px}
 <div class="line"><div class="eq" data-d="1" data-tex="\frac{\mathbb E[\mathrm{MS}_{\text{inter}}]}{\mathbb E[\mathrm{MS}_{\text{intra}}]}\approx\frac{\sigma^2+m\,\tau^2}{\sigma^2+\tau^2}=1+(m-1)\,\rho"></div><div class="why">Avec <span data-tex="m=3"></span> et <span data-tex="\rho=0{,}5"></span>, <span data-tex="F"></span> double en moyenne sans aucun effet du contexte.</div></div>
 </div>
 <p>Avec une seule occurrence par chant (<span data-tex="m=1"></span>), le facteur vaut 1 et l'ANOVA garde son seuil. L'unité indépendante est donc le chant, pas l'occurrence. Ce défaut porte le nom de pseudo-réplication (Hurlbert, 1984).</p>
-
-<h2>4. Une simulation mesure le taux de faux positifs de chaque test</h2>
+<h3>Une simulation mesure le taux de faux positifs de chaque test</h3>
 <p>Aucun contexte n'a d'effet dans cette simulation : tout rejet est un faux positif, et un test juste en donne 5 %. Chaque jeu de données a <span data-tex="C"></span> chants de <span data-tex="m"></span> occurrences et 3 contextes. Les permutations par blocs échangent les contextes entre chants entiers quand le contexte est le même dans un chant, et à l'intérieur de chaque chant sinon.</p>
 <div class="sim">
 <div class="ctl">
@@ -152,67 +178,7 @@ ul,ol{margin:0 0 10px;padding-left:22px;max-width:860px}li{margin-bottom:5px}
 </div>
 <p>Trois lectures ressortent des réglages. Avec le même contexte pour tout un chant, l'ANOVA et la permutation libre dépassent largement 5 % dès que <span data-tex="\rho"></span> et <span data-tex="m"></span> grandissent. La permutation par blocs et l'ANOVA sur une occurrence par chant restent à 5 %. Le bruit asymétrique change peu le résultat : l'indépendance pèse bien plus que la normalité.</p>
 
-<h2>5. Cohen et al. (2020) font une ANOVA par neurone et par phrase cible</h2>
-<p>L'article (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7380505/">Nature 582, 539-544</a>) enregistre par imagerie calcique des neurones de projection de HVC chez trois canaris. Ses Méthodes décrivent le test ainsi.</p>
-<ul>
-<li><b>Le signal testé</b> est l'intégrale du signal débruité d'un neurone (une ROI), sommée sur la durée de la phrase cible.</li>
-<li><b>Le test d'ordre 1</b> est une ANOVA à un facteur entre cette intégrale et l'identité de la phrase qui précède ou qui suit.</li>
-<li><b>Le test d'ordre 2</b> porte sur la deuxième phrase en amont ou en aval, pour chaque phrase intermédiaire présente dans au moins 10 % des répétitions.</li>
-<li><b>Un test demande au moins 10 répétitions</b>, et une relation est écartée si le contexte qui la porte ne vient que d'un seul chant.</li>
-<li><b>Le contrôle des durées</b> refait l'ANOVA sur les résidus d'une régression linéaire du signal. Les variables de la régression sont la durée de la cible, les instants des bords des phrases intermédiaires et le temps dans le chant.</li>
-<li><b>La normalité n'est pas testée.</b> Les auteurs citent un manuel selon lequel l'ANOVA tolère cet écart, puis refont l'analyse avec le test de Kruskal-Wallis.</li>
-</ul>
-<table>
-<tr><th>Résultat rapporté</th><th class="n">Valeur</th></tr>
-<tr><td>ROI annotées chaque jour qui montrent une corrélation de séquence</td><td class="n">21,2 %</td></tr>
-<tr><td>dont ordre 1, et ordre 2 ou plus</td><td class="n">18,1 % et 5,6 %</td></tr>
-<tr><td>ROI significatives parmi les ROI effectivement testées</td><td class="n">environ 30 %</td></tr>
-<tr><td>Relations significatives, tous ordres</td><td class="n">398</td></tr>
-<tr><td>Relations d'ordre 1 encore significatives après le contrôle des durées</td><td class="n">147 sur 279, soit 52,7 %</td></tr>
-<tr><td>Relations d'ordre 2 ou plus encore significatives après ce contrôle</td><td class="n">39 sur 119, soit 32,8 %</td></tr>
-<tr><td>Neurones en moins avec Kruskal-Wallis</td><td class="n">environ 15 %</td></tr>
-</table>
-<h3>Quatre points de cette analyse sont fragiles</h3>
-<ul>
-<li><b>Aucune correction pour tests multiples n'apparaît</b> dans le texte principal, les Méthodes ni les légendes, et le nombre total de tests n'est pas donné. Un neurone testé <span data-tex="T"></span> fois sans effet réel passe au moins un test avec la probabilité <span data-tex="1-(1-s)^T"></span>, soit 23 % pour 5 tests et 40 % pour 10. La proportion de 30 % de ROI significatives ne peut donc pas être comparée à 5 %.</li>
-<li><b>Les intégrales de signaux calciques sont asymétriques</b> : beaucoup de valeurs proches de zéro et quelques événements forts, avec une variance qui croît avec la moyenne. Les contextes rares ont peu de répétitions. C'est la combinaison qui fausse le seuil quand les variances diffèrent.</li>
-<li><b>L'indépendance des répétitions n'est pas vérifiée.</b> Le test de la figure 2d compte 41 séquences, et le texte ne dit pas combien viennent d'un même chant. Une phrase répétée dans un chant, ou une dérive lente de la fluorescence dans la journée, lie les occurrences entre elles.</li>
-<li><b>Le contrôle des durées ne retire que les liens linéaires</b>, en deux étapes. Une analyse de covariance ajuste le contexte et les covariables ensemble, et compte les degrés de liberté des covariables.</li>
-</ul>
-<p>Les exemples montrés ont des effets nets (<span data-tex="F(5,35)=18{,}3"></span>, <span data-tex="p \lt 10^{-8}"></span>), et l'article ajoute une analyse de population : l'information mutuelle entre l'état de 4 ROI et le contexte, comparée à 1 000 jeux permutés. L'existence de neurones sensibles au contexte n'est donc pas en cause. Les chiffres fragiles sont les proportions de neurones et de relations « significatives ».</p>
-
-<h2>6. <code>hidden_states.py</code> refait ce test sur les unités d'un réservoir</h2>
-<p>Le script construit le réservoir du meilleur essai de l'étude (ici <code>random_ei</code>, 1 000 neurones, <code>next_phrase_calls_leak</code>, graine 0) et le fait tourner sur les 92 chants de test, soit 2 578 phrases.</p>
-<ul>
-<li><b>Le signal d'une unité</b> est la moyenne de son état sur les trames de la phrase cible, là où Cohen et al. somment la fluorescence.</li>
-<li><b>Le contexte</b> est la phrase située 1 à 4 positions avant la cible (passé) ou après (futur) : c'est l'ordre du test. Le début et la fin du chant comptent comme des contextes.</li>
-<li><b>Les phrases intermédiaires sont fixées</b> : un test par suite d'intermédiaires présente dans au moins 10 % des occurrences de la cible.</li>
-<li><b>Un test demande 10 occurrences</b>, au moins 2 contextes, et 2 occurrences par contexte.</li>
-<li><b>Le test « contrôlé »</b> est l'ANOVA des résidus d'une régression linéaire du signal. Ses variables sont la durée de la cible, son instant de début dans le chant et les durées des intermédiaires.</li>
-<li><b>Le résultat</b> est la part des couples (unité, test) avec <span data-tex="p \lt 0{,}05"></span>, sur 186 tests et 186 186 couples.</li>
-<li><b>Trois références</b> l'accompagnent : les contextes permutés une fois entre les occurrences, le réservoir relancé sur la seule phrase cible depuis un état nul, et les 13 MFCC moyens de la cible.</li>
-</ul>
-<table>
-<tr><th>Direction et ordre</th><th class="n">Chant entier</th><th class="n">Phrase cible seule</th><th class="n">MFCC</th><th class="n">Contextes permutés</th></tr>
-<tr><td>passé, ordre 1</td><td class="n">63,9 %</td><td class="n">31,4 %</td><td class="n">43,2 %</td><td class="n">7,0 %</td></tr>
-<tr><td>passé, ordre 2</td><td class="n">27,2 %</td><td class="n">16,4 %</td><td class="n">18,5 %</td><td class="n">5,4 %</td></tr>
-<tr><td>passé, ordre 3</td><td class="n">17,9 %</td><td class="n">16,5 %</td><td class="n">17,0 %</td><td class="n">3,1 %</td></tr>
-<tr><td>passé, ordre 4</td><td class="n">13,4 %</td><td class="n">11,9 %</td><td class="n">14,2 %</td><td class="n">2,9 %</td></tr>
-<tr><td>futur, ordre 1</td><td class="n">30,3 %</td><td class="n">37,6 %</td><td class="n">28,2 %</td><td class="n">3,1 %</td></tr>
-<tr><td>futur, ordre 2</td><td class="n">17,3 %</td><td class="n">12,1 %</td><td class="n">16,2 %</td><td class="n">4,7 %</td></tr>
-<tr><td>futur, ordre 3</td><td class="n">12,6 %</td><td class="n">9,6 %</td><td class="n">9,9 %</td><td class="n">3,9 %</td></tr>
-<tr><td>futur, ordre 4</td><td class="n">7,8 %</td><td class="n">5,1 %</td><td class="n">9,9 %</td><td class="n">4,0 %</td></tr>
-</table>
-<p class="note">Part des couples (unité, test) avec <span data-tex="p \lt 0{,}05"></span> au test contrôlé, pondérée par les unités testées (<code>outputs/next_phrase/audio/analysis/next_phrase_calls_leak_random_ei_1000_hidden_states_summary.csv</code>).</p>
-<h3>Les mêmes fragilités s'y retrouvent, plus fortes pour l'indépendance</h3>
-<ul>
-<li><b>Les occurrences d'un chant ne sont pas indépendantes.</b> Dans les chants de test de marron1, un type de phrase présent dans un chant y revient 1,63 fois en moyenne. 63 % des occurrences partagent leur chant avec une autre occurrence du même type.</li>
-<li><b>Les unités d'un réservoir sont très corrélées entre elles.</b> La part des couples significatifs varie donc beaucoup d'un tirage à l'autre. La référence permutée, tirée une seule fois, va de 2,9 % à 7,0 % au lieu de 5 %.</li>
-<li><b>Le nombre de tests est très grand</b>, et chaque unité est testée dans chaque type de phrase. La part des unités avec au moins un test significatif n'apprend rien, comme la docstring le dit déjà.</li>
-<li><b>L'ANOVA des résidus garde <span data-tex="N-k"></span> degrés de liberté</b>, sans retirer ceux des covariables de la régression. Le test contrôlé est donc un peu trop favorable.</li>
-</ul>
-
-<h2>7. Le test de Welch et celui de Kruskal-Wallis corrigent les variances et l'asymétrie</h2>
+<h2>5. Le test de Welch et celui de Kruskal-Wallis corrigent les variances et l'asymétrie</h2>
 <h3>L'ANOVA de Welch pondère chaque contexte par sa propre variance</h3>
 <div class="steps">
 <div class="line"><div class="eq" data-d="1" data-tex="v_i=\frac{1}{n_i-1}\sum_{j}(y_{ij}-\bar y_{i\cdot})^2,\qquad w_i=\frac{n_i}{v_i},\qquad W=\sum_{i} w_i,\qquad \bar y_{w}=\frac{1}{W}\sum_{i} w_i\,\bar y_{i\cdot}"></div><div class="why">Un contexte précis (grand <span data-tex="n_i"></span>, petite variance <span data-tex="v_i"></span>) pèse plus.</div></div>
@@ -228,7 +194,7 @@ ul,ol{margin:0 0 10px;padding-left:22px;max-width:860px}li{margin-bottom:5px}
 </div>
 <div class="pair"><div><b>Ce test corrige</b> l'asymétrie et les valeurs extrêmes, puisque seuls les rangs comptent. C'est le contrôle que Cohen et al. ont fait.</div><div><b>Il ne corrige pas</b> la dépendance dans un chant, ni les tests multiples. Il peut rejeter pour une différence de variance ou de forme, sans différence de moyenne.</div></div>
 
-<h2>8. Le test de permutation et le modèle mixte traitent la dépendance dans un chant</h2>
+<h2>6. Le test de permutation et le modèle mixte traitent la dépendance dans un chant</h2>
 <h3>Le test de permutation construit la loi de <span data-tex="F"></span> avec les données elles-mêmes</h3>
 <div class="steps">
 <div class="line"><div class="eq" data-d="1" data-tex="F_{\text{obs}}=F(y,\ \text{contextes}),\qquad F_b=F\big(y,\ \pi_b(\text{contextes})\big),\quad b=1,\dots,B"></div><div class="why"><span data-tex="\pi_b"></span> réattribue les contextes aux occurrences, <span data-tex="B"></span> fois.</div></div>
@@ -250,8 +216,9 @@ ul,ol{margin:0 0 10px;padding-left:22px;max-width:860px}li{margin-bottom:5px}
 </div>
 <p class="note">En Python : <code>statsmodels.formula.api.mixedlm("signal ~ C(contexte) + duree", data, groups=data["chant"]).fit(reml=False)</code>, ajusté avec et sans <code>C(contexte)</code>.</p>
 <div class="pair"><div><b>Ce modèle corrige</b> la dépendance dans un chant, avec des chants de tailles inégales. Il ajuste les covariables (durée, position) en même temps que le contexte.</div><div><b>Il ne corrige pas</b> les tests multiples, et suppose encore un bruit gaussien de même variance. La loi de <span data-tex="\Lambda"></span> est approchée, et <span data-tex="\tau^2"></span> est mal estimé avec peu de chants.</div></div>
+<p class="note">Sur les neurones de Cohen et al., un test a une vingtaine d'occurrences. Le modèle mixte y rejette 35 % des couples sans effet, contre 5 % attendus : la loi de <span data-tex="\Lambda"></span> demande bien plus d'occurrences par paramètre. Il n'est donc pas utilisable sur ces données sans calibrer <span data-tex="\Lambda"></span> par permutation.</p>
 
-<h2>9. La procédure de Benjamini-Hochberg corrige les tests multiples</h2>
+<h2>7. La procédure de Benjamini-Hochberg corrige les tests multiples</h2>
 <p>Sur <span data-tex="M"></span> tests, <span data-tex="M_0"></span> n'ont aucun effet réel. La procédure rejette <span data-tex="R"></span> tests, dont <span data-tex="V"></span> à tort. Elle borne le taux de fausses découvertes, c'est-à-dire la part attendue de rejets faux.</p>
 <div class="steps">
 <div class="line"><div class="eq" data-d="1" data-tex="p_{(1)}\le p_{(2)}\le\dots\le p_{(M)}"></div><div class="why">Les valeurs <span data-tex="p"></span> sont triées, et <span data-tex="h"></span> est leur rang.</div></div>
@@ -277,7 +244,7 @@ ul,ol{margin:0 0 10px;padding-left:22px;max-width:860px}li{margin-bottom:5px}
 <p class="note" style="margin:6px 0 0">200 tests, <span data-tex="s=q=0{,}05"></span>. Les valeurs sous <span data-tex="10^{-6}"></span> sont tracées à <span data-tex="10^{-6}"></span>.</p>
 </div>
 
-<h2>10. Une taille d'effet et un décodage conviennent mieux à la question que la part de <span data-tex="p \lt 0{,}05"></span></h2>
+<h2>8. Une taille d'effet et un décodage conviennent mieux à la question que la part de <span data-tex="p \lt 0{,}05"></span></h2>
 <h3>La taille d'effet se rapporte avec un intervalle de confiance tiré par chant</h3>
 <p>La part de tests significatifs dépend du nombre d'occurrences : avec assez de données, un effet minuscule passe le seuil. La question « combien de variance le contexte explique-t-il ? » appelle <span data-tex="\omega^2"></span>, avec un intervalle.</p>
 <div class="steps">
@@ -292,31 +259,61 @@ ul,ol{margin:0 0 10px;padding-left:22px;max-width:860px}li{margin-bottom:5px}
 <div class="line"><div class="eq" data-d="1" data-tex="p=\frac{1+\#\{\,b:\ A_b\ge A\,\}}{B+1},\qquad A_b=A\ \text{avec les contextes permutés par chant}"></div><div class="why">Le niveau du hasard est mesuré, classifieur et plis compris.</div></div>
 </div>
 <div class="pair"><div><b>Ce test corrige</b> les tests multiples (un test par cible au lieu de <span data-tex="U"></span>), la dépendance dans un chant et les corrélations entre unités. Il traite directement la question posée : peut-on prédire le contexte à partir de la population ?</div><div><b>Il ne corrige pas</b> seul les facteurs confondus. Le même décodage sur la phrase cible seule et sur les MFCC donne ce que l'acoustique de la cible explique.</div></div>
+<h3>La MANOVA pose la même question, mais demande plus d'occurrences que d'unités</h3>
+<p>La MANOVA teste si le vecteur des moyennes de toutes les unités diffère entre les contextes. Elle inverse la matrice de covariance des unités, estimée sur <span data-tex="N-k"></span> degrés de liberté : il faut donc <span data-tex="N-k \ge U"></span>. Un réservoir de 1 000 unités testé sur une centaine d'occurrences ne remplit pas cette condition, et une vingtaine d'occurrences ne suffit pas pour une vingtaine de neurones.</p>
+<p>Le décodage cherche les mêmes directions, celles d'un classifieur linéaire. Il remplace l'inversion par une régularisation, et la loi de référence par des chants de test et des permutations.</p>
 
-<h2>11. Chaque remplaçant corrige une partie des défauts</h2>
-<table>
-<tr><th>Test</th><th>Variances inégales</th><th>Asymétrie</th><th>Dépendance dans un chant</th><th>Tests multiples</th><th>Facteurs confondus</th></tr>
-<tr><td>ANOVA à un facteur</td><td>non</td><td>en partie</td><td>non</td><td>non</td><td>non</td></tr>
-<tr><td>ANOVA de Welch</td><td>oui</td><td>en partie</td><td>non</td><td>non</td><td>non</td></tr>
-<tr><td>Kruskal-Wallis</td><td>en partie</td><td>oui</td><td>non</td><td>non</td><td>non</td></tr>
-<tr><td>Permutation de <span data-tex="F"></span> par chant</td><td>en partie</td><td>oui</td><td>oui</td><td>non</td><td>non</td></tr>
-<tr><td>Modèle mixte, chant aléatoire</td><td>non</td><td>en partie</td><td>oui</td><td>non</td><td>oui, en covariables</td></tr>
-<tr><td>Benjamini-Hochberg, en plus d'un test</td><td colspan="3">celles du test corrigé</td><td>oui</td><td>non</td></tr>
-<tr><td><span data-tex="\omega^2"></span> avec intervalle par chant</td><td>en partie</td><td>oui</td><td>oui</td><td>sans seuil</td><td>non</td></tr>
-<tr><td>Décodage validé par chant</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>par les références</td></tr>
-</table>
+<h2>9. Cohen et al. (2020) font une ANOVA par neurone et par phrase cible</h2>
+<p>L'article (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7380505/">Nature 582, 539-544</a>) enregistre par imagerie calcique des neurones de projection de HVC chez trois canaris. Ses Méthodes décrivent le test ainsi.</p>
+<ul>
+<li><b>Le signal testé</b> est l'intégrale du signal débruité d'un neurone (une ROI), sommée sur la durée de la phrase cible.</li>
+<li><b>Le test d'ordre 1</b> est une ANOVA à un facteur entre cette intégrale et l'identité de la phrase qui précède ou qui suit.</li>
+<li><b>Le test d'ordre 2</b> porte sur la deuxième phrase en amont ou en aval, pour chaque phrase intermédiaire présente dans au moins 10 % des répétitions.</li>
+<li><b>Un test demande au moins 10 répétitions</b>, et une relation est écartée si le contexte qui la porte ne vient que d'un seul chant.</li>
+<li><b>Le contrôle des durées</b> refait l'ANOVA sur les résidus d'une régression linéaire du signal. Les variables de la régression sont la durée de la cible, les instants des bords des phrases intermédiaires et le temps dans le chant.</li>
+<li><b>La normalité n'est pas testée.</b> Les auteurs citent un manuel selon lequel l'ANOVA tolère cet écart, puis refont l'analyse avec le test de Kruskal-Wallis.</li>
+</ul>
+<p>Les proportions que l'article rapporte, et leur réplication sur ses données, sont dans la page <a href="../résultats/tests_statistiques.html">Les tests du contexte, comparés</a>.</p>
+<h3>Quatre points de cette analyse sont fragiles</h3>
+<ul>
+<li><b>Aucune correction pour tests multiples n'apparaît</b> dans le texte principal, les Méthodes ni les légendes, et le nombre total de tests n'est pas donné. Un neurone testé <span data-tex="T"></span> fois sans effet réel passe au moins un test avec la probabilité <span data-tex="1-(1-s)^T"></span>, soit 23 % pour 5 tests et 40 % pour 10. La proportion de 30 % de ROI significatives ne peut donc pas être comparée à 5 %.</li>
+<li><b>Les intégrales de signaux calciques sont asymétriques</b> : beaucoup de valeurs proches de zéro et quelques événements forts, avec une variance qui croît avec la moyenne. Les contextes rares ont peu de répétitions. C'est la combinaison qui fausse le seuil quand les variances diffèrent.</li>
+<li><b>L'indépendance des répétitions n'est pas vérifiée.</b> Le test de la figure 2d compte 41 séquences, et le texte ne dit pas combien viennent d'un même chant. Une phrase répétée dans un chant, ou une dérive lente de la fluorescence dans la journée, lie les occurrences entre elles.</li>
+<li><b>Le contrôle des durées ne retire que les liens linéaires</b>, en deux étapes. Une analyse de covariance ajuste le contexte et les covariables ensemble, et compte les degrés de liberté des covariables.</li>
+</ul>
+<p>Les exemples montrés ont des effets nets (<span data-tex="F(5,35)=18{,}3"></span>, <span data-tex="p \lt 10^{-8}"></span>), et l'article ajoute une analyse de population : l'information mutuelle entre l'état de 4 ROI et le contexte, comparée à 1 000 jeux permutés. L'existence de neurones sensibles au contexte n'est donc pas en cause. Les chiffres fragiles sont les proportions de neurones et de relations « significatives ».</p>
 
-<h2>12. Pour nos réservoirs, trois changements suffisent</h2>
-<ol>
-<li><b>Garder la statistique actuelle mais lui donner une vraie loi nulle.</b> La part des couples (unité, test) avec <span data-tex="p \lt 0{,}05"></span> se compare à sa valeur sur <span data-tex="B=1\,000"></span> permutations des contextes par chant, la même permutation pour toutes les unités. La référence « contextes permutés » devient alors une distribution, avec une valeur <span data-tex="p"></span> pour la part elle-même.</li>
-<li><b>Rapporter <span data-tex="\omega^2"></span> à la place de <span data-tex="\eta^2"></span></b>, avec un intervalle à 95 % tiré par chant, pour chaque ordre et chaque signal. Le <span data-tex="\eta^2"></span> des contextes permutés, de 0,03 à 0,05 aujourd'hui, montre le biais que <span data-tex="\omega^2"></span> retire.</li>
-<li><b>Ajouter un décodage du contexte par cible</b>, en validation croisée par chant, sur les trois signaux : chant entier, phrase cible seule, MFCC. L'écart entre « chant entier » et « phrase cible seule » mesure la mémoire du réservoir, au-delà de l'acoustique de la cible.</li>
-</ol>
-<p>Le contrôle des durées gagne à passer dans le test lui-même : les covariables sont ajustées avec le contexte, et les permutations se font sur le modèle complet. Pour relire Cohen et al., le même jugement s'applique : leurs exemples et leur analyse de population tiennent, et leurs proportions de neurones demanderaient une correction de Benjamini-Hochberg et un test par permutation.</p>
+<h2>10. Nos scripts refont ce test sur les unités d'un réservoir</h2>
+<p><code>hidden_states.py</code> construit le réservoir du meilleur essai de l'étude (ici <code>random_ei</code>, 1 000 neurones, <code>next_phrase_calls_leak</code>, graine 0) et le fait tourner sur les 92 chants de test, soit 2 578 phrases.</p>
+<ul>
+<li><b>Le signal d'une unité</b> est la moyenne de son état sur les trames de la phrase cible, là où Cohen et al. somment la fluorescence.</li>
+<li><b>Le contexte</b> est la phrase située 1 à 4 positions avant la cible (passé) ou après (futur) : c'est l'ordre du test. Le début et la fin du chant comptent comme des contextes.</li>
+<li><b>Les phrases intermédiaires sont fixées</b> : un test par suite d'intermédiaires présente dans au moins 10 % des occurrences de la cible.</li>
+<li><b>Un test demande 10 occurrences</b>, au moins 2 contextes, et 2 occurrences par contexte.</li>
+<li><b>Le test « contrôlé »</b> est l'ANOVA des résidus d'une régression linéaire du signal. Ses variables sont la durée de la cible, son instant de début dans le chant et les durées des intermédiaires.</li>
+<li><b>Le résultat</b> est la part des couples (unité, test) avec <span data-tex="p \lt 0{,}05"></span>, sur 186 tests et 186 186 couples.</li>
+<li><b>Trois références</b> l'accompagnent : les contextes permutés une fois entre les occurrences, le réservoir relancé sur la seule phrase cible depuis un état nul, et les 13 MFCC moyens de la cible.</li>
+</ul>
+<p>Les parts de couples significatifs de ce réservoir, par direction et par ordre, sont dans la page <a href="../résultats/tests_statistiques.html">Les tests du contexte, comparés</a>.</p>
+<h3>Les mêmes fragilités s'y retrouvent, plus fortes pour l'indépendance</h3>
+<ul>
+<li><b>Les occurrences d'un chant ne sont pas indépendantes.</b> Dans les chants de test de marron1, un type de phrase présent dans un chant y revient 1,63 fois en moyenne. 63 % des occurrences partagent leur chant avec une autre occurrence du même type.</li>
+<li><b>Les unités d'un réservoir sont très corrélées entre elles.</b> La part des couples significatifs varie donc beaucoup d'un tirage à l'autre. La référence permutée, tirée une seule fois, va de 2,9 % à 7,0 % au lieu de 5 %.</li>
+<li><b>Le nombre de tests est très grand</b>, et chaque unité est testée dans chaque type de phrase. La part des unités avec au moins un test significatif n'apprend rien, comme la docstring le dit déjà.</li>
+<li><b>L'ANOVA des résidus garde <span data-tex="N-k"></span> degrés de liberté</b>, sans retirer ceux des covariables de la régression. Le test contrôlé est donc un peu trop favorable.</li>
+</ul>
+<h3><code>context_tests.py</code> y ajoute les remèdes de ce cours</h3>
+<ul>
+<li><b>Chaque test par unité est suivi de la procédure de Benjamini-Hochberg</b>, pour l'ANOVA, l'ANOVA contrôlée, Welch, Kruskal-Wallis et la permutation par chant.</li>
+<li><b><span data-tex="\omega^2"></span> remplace <span data-tex="\eta^2"></span></b>, avec un intervalle à 95 % tiré par chant pour les neurones.</li>
+<li><b>Un décodage du contexte par phrase cible</b>, validé par chant, se fait sur chaque signal : chant entier, phrase cible seule, MFCC. L'écart entre « chant entier » et « phrase cible seule » mesure la mémoire du réservoir, au-delà de l'acoustique de la cible.</li>
+<li><b>Les faux positifs de chaque test sont mesurés</b> avec les contextes permutés entre les chants, où aucun effet ne reste.</li>
+</ul>
+<p>Une limite demeure : le contrôle des durées se fait encore en deux étapes, et la permutation par chant porte sur le <span data-tex="F"></span> brut. Les covariables gagneraient à être ajustées avec le contexte, et les permutations à porter sur le modèle complet.</p>
 
 <h2>Sources</h2>
 <ul class="note">
-<li>Cohen, Shen, Semu, Leman, Liberti, Perkins, Liberti, Kotton, Gardner (2020). Hidden neural states underlie canary song syntax. <i>Nature</i> 582, 539-544. Les chiffres de la section 5 viennent du texte et des Méthodes de la <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7380505/">version PMC7380505</a>.</li>
+<li>Cohen, Shen, Semu, Leman, Liberti, Perkins, Liberti, Kotton, Gardner (2020). Hidden neural states underlie canary song syntax. <i>Nature</i> 582, 539-544. Les chiffres de la section 9 viennent du texte et des Méthodes de la <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7380505/">version PMC7380505</a>.</li>
 <li>Welch (1951), <i>Biometrika</i> ; Kruskal et Wallis (1952), <i>Journal of the American Statistical Association</i> ; Box (1954), <i>Annals of Mathematical Statistics</i>, pour l'effet des variances inégales.</li>
 <li>Hurlbert (1984), <i>Ecological Monographs</i>, pour la pseudo-réplication ; Aarts et al. (2014), <i>Nature Neuroscience</i>, pour les modèles mixtes sur des données emboîtées en neurosciences.</li>
 <li>Benjamini et Hochberg (1995), <i>Journal of the Royal Statistical Society B</i> ; Benjamini et Yekutieli (2001), <i>Annals of Statistics</i>.</li>
@@ -442,7 +439,7 @@ function startSimulation() {
 for (const id of ['sim-rho', 'sim-m', 'sim-C', 'sim-constant', 'sim-skew']) document.getElementById(id).addEventListener('input', startSimulation);
 startSimulation();
 
-// ---- section 9: the sorted p-values of 200 tests and the thresholds of the three corrections
+// ---- section 7: the sorted p-values of 200 tests and the thresholds of the three corrections
 const TESTS_BH = 200;
 let drawSeed = 1;
 const normalSurvival = z => {  // P(N(0, 1) > z), z >= 0 (Abramowitz and Stegun 26.2.17)

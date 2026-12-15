@@ -48,7 +48,7 @@ details{margin-top:18px;font-size:13px;color:var(--ink2)}details ul{columns:2;ma
 </div>
 
 <h2>Exactitude en test de chaque modèle, canari par canari</h2>
-<p>Ronds : réservoirs ; losanges : n-grammes. Cliquer sur un modèle l'affiche ou le cache. Les syllabes lues telles quelles sont cachées au départ, car leur exactitude est bien plus basse. L'audio est donné au réservoir sous forme de MFCC. Les MFCC bruts sont calculés sur l'enregistrement tel quel : c'est la seule entrée audio mesurée sur les dix canaris. Quatre variantes ne sont mesurées que sur marron1 avec fuite, chacune avec sa propre HPO. Les MFCC corrigés sont calculés après un plancher fixe par bande et la correction du niveau du chant, jour par jour et bande par bande (« plancher + gain par bande », page sur le débruitage des canaris). Avec « + deltas », le réservoir reçoit aussi les deltas et delta-deltas de ces MFCC, retardés de 4 et 8 trames pour ne dépendre que du passé, avec un gain d'entrée par groupe. Avec « deltas seuls », il ne reçoit que ces deltas et delta-deltas, ceux des MFCC corrigés ou ceux des MFCC bruts. Les trois variantes sur les MFCC corrigés ont été cherchées avec le TPE à 20 essais au hasard et paramètres modélisés ensemble ; les MFCC bruts et leurs deltas seuls, avec l'ancien TPE.</p>
+<p>Ronds : réservoirs ; losanges : n-grammes et arbre de suffixes probabiliste (PST, Ron et al. 1996, le modèle de Markowitz et al. 2013), dont les réglages sont choisis par la validation croisée des réservoirs. Cliquer sur un modèle l'affiche ou le cache. Les syllabes lues telles quelles sont cachées au départ, car leur exactitude est bien plus basse. L'audio est donné au réservoir sous forme de MFCC. Les MFCC bruts sont calculés sur l'enregistrement tel quel : c'est la seule entrée audio mesurée sur les dix canaris. Quatre variantes ne sont mesurées que sur marron1 avec fuite, chacune avec sa propre HPO. Les MFCC corrigés sont calculés après un plancher fixe par bande et la correction du niveau du chant, jour par jour et bande par bande (« plancher + gain par bande », page sur le débruitage des canaris). Avec « + deltas », le réservoir reçoit aussi les deltas et delta-deltas de ces MFCC, retardés de 4 et 8 trames pour ne dépendre que du passé, avec un gain d'entrée par groupe. Avec « deltas seuls », il ne reçoit que ces deltas et delta-deltas, ceux des MFCC corrigés ou ceux des MFCC bruts. Les trois variantes sur les MFCC corrigés ont été cherchées avec le TPE à 20 essais au hasard et paramètres modélisés ensemble ; les MFCC bruts et leurs deltas seuls, avec l'ancien TPE.</p>
 <div class="legend" id="legend"></div>
 <div class="card"><div class="box" style="height:560px"><canvas id="dots" role="img" aria-label="Exactitude en test de chaque modèle pour chacun des dix canaris, avec le gain de l'audio sur le meilleur autre modèle"></canvas></div></div>
 <p class="note"><span class="bar"></span>Ce que l'audio ajoute : la barre verte va du meilleur des autres modèles affichés (étiquettes, syllabes, n-grammes) au réservoir sur les MFCC bruts, et son chiffre donne l'écart en points d'exactitude. Pour marron1 avec fuite, elle va jusqu'au réservoir sur les MFCC corrigés, cherché avec le nouveau TPE alors que les autres modèles l'ont été avec l'ancien.</p>
@@ -64,7 +64,7 @@ const DATA = /*DATA*/;
 const SERIES = /*SERIES*/;
 const CANARIES = Object.keys(DATA);
 const COLORS = {audio:'#008300', floor_gain:'#009e9e', mfcc_deltas_floor_gain:'#00607a', deltas_floor_gain:'#7fd1d1', deltas:'#7cc576', syllables_phrases:'#c62f2e', syllables_change:'#f0997b', syllables:'#eb6834', durations:'#a86f00', labels:'#e8b100',
-  ng_phrases:'#2a78d6', ng_syllables_phrases:'#534ab7', ng_syllables_change:'#9f97e8', ng_syllables:'#26215c'};
+  ng_phrases:'#2a78d6', ng_syllables_phrases:'#534ab7', ng_syllables_change:'#9f97e8', ng_syllables:'#26215c', ng_pst:'#d4537e'};
 const id = s => (s.kind === 'ngram' ? 'ng_' : '') + s.key;
 const shown = new Set(SERIES.map(id).filter(k => k !== 'syllables' && k !== 'ng_syllables'));
 let size = '1000', leak = '1';
@@ -83,8 +83,8 @@ function value(s, canary) {
 }
 
 const legend = document.getElementById('legend');
-const chip = s => `<span class="pick serie" data-id="${id(s)}"><span class="mk${s.kind === 'ngram' ? ' d' : ''}" style="background:${COLORS[id(s)]}"></span>${s.kind === 'ngram' ? s.label.replace('n-gramme des ', '') : s.label}</span>`;
-legend.innerHTML = [['reservoir', 'réservoirs sur'], ['ngram', 'n-grammes des']].map(([kind, name]) =>
+const chip = s => `<span class="pick serie" data-id="${id(s)}"><span class="mk${s.kind === 'ngram' ? ' d' : ''}" style="background:${COLORS[id(s)]}"></span>${s.short || (s.kind === 'ngram' ? s.label.replace('n-gramme des ', '') : s.label)}</span>`;
+legend.innerHTML = [['reservoir', 'réservoirs sur'], ['ngram', 'n-grammes et PST des']].map(([kind, name]) =>
   `<span class="kind">${name}</span><span class="row">${SERIES.filter(s => s.kind === kind).map(chip).join('')}</span>`).join('');
 
 const dots = new Chart(document.getElementById('dots'), {type: 'scatter', data: {datasets: []}, options: {
@@ -144,9 +144,9 @@ document.querySelectorAll('.pick.serie').forEach(e => e.onclick = () => { shown.
 
 const info = document.getElementById('info');
 const n = v => v.toLocaleString('fr-FR');
-info.innerHTML = '<thead><tr><th>canari</th><th>chants</th><th>phrases</th><th>syllabes</th><th>classes</th><th>n-gramme choisi (étiquettes)</th></tr></thead><tbody>' +
-  CANARIES.map(c => { const d = DATA[c], i = d.info, g = d.ngrams.phrases;
-    return `<tr><td>${c}</td><td>${i ? n(i.songs) : '–'}</td><td>${i ? n(i.phrases) : '–'}</td><td>${i ? n(i.syllables) : '–'}</td><td>${i ? i.classes : '–'}</td><td>${g ? g[2] : '–'}</td></tr>`; }).join('') + '</tbody>';
+info.innerHTML = '<thead><tr><th>canari</th><th>chants</th><th>phrases</th><th>syllabes</th><th>classes</th><th>n-gramme choisi (étiquettes)</th><th>PST choisi</th></tr></thead><tbody>' +
+  CANARIES.map(c => { const d = DATA[c], i = d.info, g = d.ngrams.phrases, p = d.ngrams.pst;
+    return `<tr><td>${c}</td><td>${i ? n(i.songs) : '–'}</td><td>${i ? n(i.phrases) : '–'}</td><td>${i ? n(i.syllables) : '–'}</td><td>${i ? i.classes : '–'}</td><td>${g ? g[2] : '–'}</td><td>${p ? p[2] : '–'}</td></tr>`; }).join('') + '</tbody>';
 draw();
 </script>
 </body>

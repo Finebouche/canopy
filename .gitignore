@@ -32,6 +32,7 @@ CLAUDE.md
 # Other datasets of vocalizations (canopy.datasets.vocalizations): recordings, annotations and MFCC caches
 /canopy/datasets/data/bengalese_gy6or6/
 /canopy/datasets/data/canary_song_archive/
+/canopy/datasets/data/cohen2020/
 /canopy/datasets/data/kerguelen2014/
 /canopy/datasets/data/llb3/
 /canopy/datasets/data/llb11/
