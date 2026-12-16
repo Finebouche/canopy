@@ -144,9 +144,9 @@ document.querySelectorAll('.pick.serie').forEach(e => e.onclick = () => { shown.
 
 const info = document.getElementById('info');
 const n = v => v.toLocaleString('fr-FR');
-info.innerHTML = '<thead><tr><th>canari</th><th>chants</th><th>phrases</th><th>syllabes</th><th>classes</th><th>n-gramme choisi (étiquettes)</th><th>PST choisi</th></tr></thead><tbody>' +
-  CANARIES.map(c => { const d = DATA[c], i = d.info, g = d.ngrams.phrases, p = d.ngrams.pst;
-    return `<tr><td>${c}</td><td>${i ? n(i.songs) : '–'}</td><td>${i ? n(i.phrases) : '–'}</td><td>${i ? n(i.syllables) : '–'}</td><td>${i ? i.classes : '–'}</td><td>${g ? g[2] : '–'}</td><td>${p ? p[2] : '–'}</td></tr>`; }).join('') + '</tbody>';
+info.innerHTML = '<thead><tr><th>canari</th><th>chants</th><th>phrases</th><th>syllabes</th><th>classes</th><th>PST choisi</th></tr></thead><tbody>' +
+  CANARIES.map(c => { const d = DATA[c], i = d.info, p = d.ngrams.pst;
+    return `<tr><td>${c}</td><td>${i ? n(i.songs) : '–'}</td><td>${i ? n(i.phrases) : '–'}</td><td>${i ? n(i.syllables) : '–'}</td><td>${i ? i.classes : '–'}</td><td>${p ? p[2] : '–'}</td></tr>`; }).join('') + '</tbody>';
 draw();
 </script>
 </body>

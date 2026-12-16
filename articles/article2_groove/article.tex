@@ -111,25 +111,24 @@ hyperparameter search, so that none is evaluated on a reservoir tuned for anothe
 \centering\small
 \caption{\textbf{The ten canaries.} Annotated songs and phrases, classes to predict (phrase types, the end of the
 song, and the calls of marron1), phrase types with a complex transition (the next phrase depends on the phrases before
-the current one in the prediction suffix tree of \citealp{markowitz2013}, as in \citealp{cohen2020}) with the longest context kept, and the $n$-gram chosen by the
-cross-validation. The syllables come from the annotations for llb3, llb11 and llb16, and from a threshold on the song
+the current one in the prediction suffix tree of \citealp{markowitz2013}, as in \citealp{cohen2020}) with the longest context kept. The syllables come from the annotations for llb3, llb11 and llb16, and from a threshold on the song
 power for the other birds.}
 \label{tab:data}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lrrrcc}
+\begin{tabular}{lrrrc}
 \toprule
-canary & songs & phrases & classes & complex types (longest context) & chosen $n$-gram \\
+canary & songs & phrases & classes & complex types (longest context) \\
 \midrule
-marron1 \citep{giraudon2021} & 459 & 12\,909 & 29 & 6 of 28 (5) & adaptive $\le 5$ \\
-llb3 \citep{cohen2022data} & 2\,655 & 16\,109 & 21 & 7 of 20 (3) & adaptive $\le 3$ \\
-llb11 \citep{cohen2022data} & 2\,031 & 22\,797 & 28 & 4 of 27 (5) & adaptive $\le 3$ \\
-llb16 \citep{cohen2022data} & 1\,452 & 15\,080 & 31 & 4 of 30 (2) & adaptive $\le 2$ \\
-markowitz1 \citep{markowitz2013} & 327 & 4\,540 & 22 & 10 of 21 (5) & adaptive $\le 2$ \\
-markowitz2 & 671 & 6\,912 & 27 & 10 of 26 (4) & adaptive $\le 3$ \\
-markowitz3 & 566 & 6\,263 & 23 & 7 of 22 (4) & adaptive $\le 3$ \\
-markowitz4 & 675 & 5\,960 & 18 & 8 of 17 (5) & adaptive $\le 5$ \\
-markowitz5 & 819 & 5\,831 & 19 & 6 of 18 (5) & adaptive $\le 6$ \\
-markowitz6 & 707 & 3\,881 & 21 & 6 of 20 (4) & adaptive $\le 2$ \\
+marron1 \citep{giraudon2021} & 459 & 12\,909 & 29 & 6 of 28 (5) \\
+llb3 \citep{cohen2022data} & 2\,655 & 16\,109 & 21 & 7 of 20 (3) \\
+llb11 \citep{cohen2022data} & 2\,031 & 22\,797 & 28 & 4 of 27 (5) \\
+llb16 \citep{cohen2022data} & 1\,452 & 15\,080 & 31 & 4 of 30 (2) \\
+markowitz1 \citep{markowitz2013} & 327 & 4\,540 & 22 & 10 of 21 (5) \\
+markowitz2 & 671 & 6\,912 & 27 & 10 of 26 (4) \\
+markowitz3 & 566 & 6\,263 & 23 & 7 of 22 (4) \\
+markowitz4 & 675 & 5\,960 & 18 & 8 of 17 (5) \\
+markowitz5 & 819 & 5\,831 & 19 & 6 of 18 (5) \\
+markowitz6 & 707 & 3\,881 & 21 & 6 of 20 (4) \\
 \bottomrule
 \end{tabular}}
 \end{table}
