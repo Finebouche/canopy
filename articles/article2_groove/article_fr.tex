@@ -1,0 +1,276 @@
+% French translation of article.tex (the research article "The sound of a canary phrase anticipates the next phrase"):
+% same sections, same numbers, same figures and same references. The figures are those of article.tex (figures/*.pdf,
+% drawn by figures.py), so their labels stay in English. Keep both files in step: a change of a result goes in both.
+% Build: ~/.local/share/micromamba/envs/tex_env/bin/tectonic article_fr.tex (environment tex_env, conda-forge), or
+% pdfLaTeX, XeLaTeX or LuaLaTeX (Overleaf): the fonts are loaded according to the engine.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{iftex}
+\ifPDFTeX  % (pdfLaTeX: the 8-bit fonts of article.tex)
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else  % (XeLaTeX, LuaLaTeX and tectonic: the OpenType fonts)
+  \usepackage{fontspec}
+\fi
+\usepackage[english,french]{babel}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[round,authoryear]{natbib}
+\usepackage{xcolor}
+\usepackage[colorlinks,allcolors=blue!70!black]{hyperref}  % (the links to citations, figures, tables and URLs in blue)
+\usepackage{lineno}
+\linenumbers
+\setlength{\parskip}{4pt}
+
+\title{Le son d'une phrase de canari annonce la phrase suivante}
+\author{Tanguy Cazalets\qquad Xavier Hinaut\\[4pt]
+  \small Centre Inria de l'université de Bordeaux, Talence, France}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{abstract}
+\end{abstract}
+
+\paragraph{Portée.} Un réseau qui reçoit le son du chant du canari prédit la phrase suivante mieux que tout modèle des étiquettes des phrases. La façon dont un canari chante une phrase dépend en effet déjà de la phrase qui suivra.
+
+% ======================================================================================================================
+\section*{Introduction}
+
+Les chants de canaris possèdent une structure complexe et une richesse syntaxique pouvant aller jusqu'à vingt à quarante phrases. Les règles de cette syntaxe remontent loin dans le temps : \citet{markowitz2013} ont montré que la probabilité de la phrase suivante peut dépendre de ce que l'oiseau a chanté quatre à sept phrases plus tôt, et un pendant neuronal dans HVC, un noyau prémoteur du système du chant, a été trouvé par \citet{cohen2020}. Ces signaux sont appelés des états cachés, parce que rien dans l'étiquette de la phrase en cours ne les révèle.
+
+Les modèles de la syntaxe du canari ont le même point de départ : la suite des étiquettes des phrases. Les arbres de suffixes de prédiction \citep{markowitz2013} et les $n$-grammes comptent quelle phrase suit un contexte d'étiquettes donné. Les étiquettes elles-mêmes viennent d'une annotation, faite par une personne ou par un réseau entraîné sur des annotations humaines \citep{cohen2022}. Une annotation est une simplification voulue. Elle range chaque occurrence d'une phrase dans un type, et elle écarte tout ce qui varie d'une occurrence à l'autre. Or les états cachés de HVC sont prémoteurs. S'ils influencent la façon dont la phrase en cours est chantée autant que le choix de la phrase suivante, alors le chant devrait porter sur sa propre suite une information que les étiquettes ont perdue.
+
+Nous avons testé cette idée en gardant le même prédicteur et en changeant seulement ce qu'il reçoit. Un réseau à états d'écho \citep{jaeger2001,lukosevicius2009} lit son entrée pas à pas, et un readout linéaire transforme son état à la fin de chaque phrase en une prédiction de la suivante. Nous avons donné à ce réseau soit l'audio du chant, soit la suite des étiquettes, soit les étiquettes avec les durées des phrases, soit la suite des syllabes. Chaque entrée a sa propre recherche d'hyperparamètres. Nous avons comparé ces réseaux à des $n$-grammes des étiquettes, choisis par la même validation croisée. La comparaison porte sur dix canaris de trois sources : l'oiseau M1 de \citet{giraudon2021}, trois oiseaux de \citet{cohen2022} et six oiseaux de \citet{markowitz2013}. Nous avons ensuite cherché où le réseau audio se trompe et comment son état évolue pendant une phrase. Nous avons enfin demandé si ses unités, et le son lui-même, dépendent des phrases voisines comme le font les neurones de HVC \citep{cohen2020}.
+
+% ======================================================================================================================
+\section*{Matériel et méthodes}
+
+\subsection*{Chants et annotations}
+
+Nous avons utilisé les chants de dix canaris tirés de trois jeux de données publiés (table~\ref{tab:data}). L'oiseau marron1 est le mâle M1 de \citet{giraudon2021}, enregistré dans une chambre d'isolation acoustique du 24 mai au 15 juin 2016. Ses phrases ont été étiquetées à la main, puis vérifiées par un second expert à l'aide d'un décodeur. Nous avons vérifié ces annotations à l'oreille, réétiqueté 21 phrases et 41 segments, et décalé les annotations de 5 chants pour les aligner sur leur audio. Pour cet oiseau, les cris comptent comme des phrases. Les chants de llb3, llb11 et llb16 et leurs annotations forment le jeu de données de \citet{cohen2022data}, utilisé pour évaluer TweetyNet \citep{cohen2022}. Les chants de six canaris Waterslager belges et leurs annotations de phrases sont ceux de \citet{markowitz2013}, transmis par Y. Cohen. Pour chaque oiseau, 20\,\% des chants, tirés une fois au hasard, forment le jeu de test, et les autres chants servent à la recherche d'hyperparamètres et à l'entraînement. Sur marron1, les 92 chants de test contiennent 2\,670 points de prédiction. Les chants d'entraînement et de test ont les mêmes fréquences de classes et de transitions (figure~\ref{fig:split}).
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Les dix canaris.} Chants et phrases annotés, classes à prédire (les types de phrase, la fin du chant et les cris de marron1), et types de phrase à transition complexe, avec le plus long contexte gardé. Une transition est complexe quand la phrase suivante dépend des phrases qui précèdent la phrase en cours, dans l'arbre de suffixes de prédiction de \citealp{markowitz2013}, comme dans \citealp{cohen2020}. Les syllabes viennent des annotations pour llb3, llb11 et llb16, et d'un seuil sur la puissance du chant pour les autres oiseaux.}
+\label{tab:data}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrc}
+\toprule
+canari & chants & phrases & classes & types complexes (plus long contexte) \\
+\midrule
+marron1 \citep{giraudon2021} & 459 & 12\,909 & 29 & 6 sur 28 (5) \\
+llb3 \citep{cohen2022data} & 2\,655 & 16\,109 & 21 & 7 sur 20 (3) \\
+llb11 \citep{cohen2022data} & 2\,031 & 22\,797 & 28 & 4 sur 27 (5) \\
+llb16 \citep{cohen2022data} & 1\,452 & 15\,080 & 31 & 4 sur 30 (2) \\
+markowitz1 \citep{markowitz2013} & 327 & 4\,540 & 22 & 10 sur 21 (5) \\
+markowitz2 & 671 & 6\,912 & 27 & 10 sur 26 (4) \\
+markowitz3 & 566 & 6\,263 & 23 & 7 sur 22 (4) \\
+markowitz4 & 675 & 5\,960 & 18 & 8 sur 17 (5) \\
+markowitz5 & 819 & 5\,831 & 19 & 6 sur 18 (5) \\
+markowitz6 & 707 & 3\,881 & 21 & 6 sur 20 (4) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/split.pdf}
+\caption{\textbf{Les chants d'entraînement et de test de marron1 ont la même syntaxe.} \textbf{(A)} Part de chaque phrase cible dans les chants d'entraînement et de test (10\,698 et 2\,670 cibles). \textbf{(B)} Probabilité de chaque phrase suivante sachant la phrase en cours, dans les chants d'entraînement. \textbf{(C)} Sa différence entre les chants de test et d'entraînement, à la même échelle. Dans les lignes des dix phrases les plus fréquentes (117 à 204 transitions de test chacune), les différences restent sous 0,06, sauf B2 suivie de Q ($-0{,}10$). La plus grande différence, $-0{,}18$, vient de U, qui a 17 cas de test.}
+\label{fig:split}
+\end{figure}
+
+\subsection*{Tâche}
+
+À la fin de chaque phrase, et au début du chant, le modèle prédit le type de la phrase suivante, la fin du chant ou, sur marron1, un cri. Le point de prédiction d'une phrase est la dernière trame avant le début de la phrase suivante. Le score est la part des points de prédiction des chants de test où la classe prédite est la vraie.
+
+\subsection*{Caractéristiques audio et dérive des enregistrements}
+
+Toutes les 11,6\,ms, le réseau audio reçoit 13 MFCC calculés entre 500 et 8\,000\,Hz, avec une fenêtre de 23\,ms à 44,1\,kHz. Ce sont les réglages du tutoriel sur les canaris de ReservoirPy, dont les réseaux à états d'écho décodent les syllabes de canari à partir des mêmes caractéristiques \citep{trouvain2021}. Chaque MFCC est ramené à $[0, 1]$ sur les chants d'entraînement. Pour les neuf canaris autres que marron1, les MFCC sont calculés sur les enregistrements bruts.
+
+Sur marron1, nous avons vérifié que l'avantage de l'audio ne vient pas des conditions d'enregistrement. Les enregistrements couvrent 21 jours, et les chants d'entraînement et de test viennent des mêmes jours. Deux défauts changent d'un jour à l'autre. Un bruit fort sous 1,3\,kHz est présent du 23 au 28 mai. Une fois le bruit de fond retiré, le niveau du chant dérive aussi, de $-5{,}3$ à $+3{,}6$\,dB par rapport au niveau habituel de chaque type de phrase. Un jour donné, tous les types de phrase perdent les mêmes décibels aux mêmes fréquences, avec des creux allant jusqu'à 16\,dB entre 1 et 2\,kHz à la fin mai. Ce motif désigne la position de l'oiseau par rapport au microphone plutôt qu'un chant plus faible. Un réseau pourrait utiliser ces différences pour reconnaître le jour d'enregistrement, et par lui les chants d'une période, au lieu du chant lui-même. Sur les MFCC bruts, une régression logistique sur les états pendant une phrase retrouve en effet la période bruitée dans 97\,\% des cas (hasard : 50\,\% ; validation croisée en laissant un jour de côté).
+
+Nous avons donc comparé huit corrections des MFCC avec le même réseau, et gardé celle qui retire ces différences sans dégrader la prédiction (table~\ref{tab:drift}). Chaque bande mel du spectrogramme reçoit d'abord un plancher fixe, placé juste au-dessus du bruit de fond des enregistrements d'entraînement. Ce plancher est le 95\textsuperscript{e} centile du niveau de fond entre les enregistrements sous 1,3\,kHz, où se trouve le bruit grave, et sa médiane au-dessus. Les cases au-dessus du plancher, qui contiennent le chant, sont ensuite corrigées par le gain de leur jour dans leur bande. Ce gain compare, bande par bande, le niveau des phrases des chants d'entraînement de ce jour au niveau habituel de leur type de phrase, et il est lissé sur 9 bandes voisines. Le fond, au plancher, est le même tous les jours. Avec cette correction, la période bruitée est retrouvée dans 60\,\% des cas, et la période de chant faible dans 72\,\%, contre 92\,\% sur les MFCC bruts. Deux périodes de juin sans défaut connu donnent 64 à 95\,\% selon les corrections : ces valeurs ne signalent donc plus une dérive. Avec sa propre recherche d'hyperparamètres, le réseau audio sur les MFCC corrigés atteint 85,4\,\% (500 unités) et 86,0\,\% (1\,001 unités), contre 85,1 et 86,1\,\% sur les MFCC bruts. L'avantage de l'audio sur les étiquettes ne dépend donc pas de la dérive des enregistrements. Nous avons utilisé les MFCC corrigés pour les analyses des erreurs et des trajectoires de marron1, et les MFCC bruts ailleurs, pour que les dix oiseaux reçoivent les mêmes caractéristiques.
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Corrections de la dérive des enregistrements sur marron1}, mesurées avec le même réseau (random\_ei, 500 unités, hyperparamètres des MFCC bruts, 10 graines appariées). Ce n'est pas un classement équitable des corrections, puisque aucune n'a de réseau réglé pour elle. Écart d'exactitude : différence avec les MFCC bruts, avec un intervalle à 95\,\% tiré d'un bootstrap sur les chants de test. Période retrouvée : médiane, sur les types de phrase, de l'exactitude d'une régression logistique qui retrouve la période à partir des états pendant la phrase, en laissant un jour de côté (50\,\% est le hasard). Bruit : 24--28 mai contre 29--31 mai (chant faible dans les deux, bruit grave dans la première seulement). Niveau : 29--31 mai contre 6--16 juin (pas de bruit grave, chant faible dans la première seulement). Contrôles : deux paires de périodes de juin sans défaut connu.}
+\label{tab:drift}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+correction & exactitude & écart (points) & bruit & niveau & contrôles \\
+\midrule
+MFCC bruts & 85,10\,\% & & 97\,\% & 92\,\% & 95, 78\,\% \\
+soustraction spectrale & 84,65\,\% & $-0{,}45$ [$-0{,}88$ ; $-0{,}03$] & 97\,\% & 97\,\% & 95, 79\,\% \\
+plancher fixe par bande & 85,52\,\% & $+0{,}42$ [$-0{,}03$ ; $0{,}87$] & 66\,\% & 96\,\% & 91, 71\,\% \\
+bande limitée à 1,3--8\,kHz & 84,86\,\% & $-0{,}24$ [$-0{,}69$ ; $0{,}21$] & 69\,\% & 97\,\% & 93, 75\,\% \\
+fond de chaque enregistrement soustrait & 84,86\,\% & $-0{,}24$ [$-0{,}54$ ; $0{,}08$] & 65\,\% & 93\,\% & 93, 75\,\% \\
+gain du jour, puis plancher & 85,67\,\% & $+0{,}57$ [$0{,}10$ ; $1{,}03$] & 63\,\% & 83\,\% & 89, 71\,\% \\
+plancher, puis gain du jour sur le chant & 85,72\,\% & $+0{,}61$ [$0{,}15$ ; $1{,}10$] & 64\,\% & 82\,\% & 90, 71\,\% \\
+gain par bande, puis plancher & 85,65\,\% & $+0{,}55$ [$0{,}11$ ; $1{,}02$] & 60\,\% & 75\,\% & 67, 64\,\% \\
+\textbf{plancher, puis gain par bande sur le chant} & 85,57\,\% & $+0{,}47$ [$0{,}04$ ; $0{,}91$] & 60\,\% & 72\,\% & 67, 66\,\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+La soustraction spectrale, la façon classique de retirer un bruit de fond, ne convient pas à cette tâche. Elle estime le bruit de chaque enregistrement par la puissance médiane hors des phrases annotées, et atténue chaque case du spectrogramme en conséquence. Elle retire bien le bruit du son, de 26\,dB sur l'enregistrement médian. La période du bruit grave reste pourtant retrouvable à partir des états (97\,\%), parce que le bruit grave varie dans un enregistrement et que le niveau du chant n'est pas corrigé. Un plancher sur les MFCC retire le bruit de ce que le réseau reçoit, et c'est ce qui compte ici.
+
+\subsection*{Réseaux à états d'écho}
+
+Tous les réseaux ont la même architecture. Leur état $x$ suit
+\begin{equation}
+x(t+1) = (1 - a)\, x(t) + a \tanh\!\big(W x(t) + W_\text{in}\, u(t) + b\big),
+\end{equation}
+où $u(t)$ est l'entrée, $a$ le taux de fuite, et où $W$, $W_\text{in}$ et $b$ sont aléatoires. Les poids récurrents sont tirés uniformément dans $[-1, 1]$ avec une connectivité donnée, puis mis à l'échelle d'un rayon spectral donné. Chaque unité a ainsi des connexions excitatrices et inhibitrices. Le nombre d'unités est arrondi au multiple supérieur des 13 MFCC, ce qui donne 507 ou 1\,001 unités. Une régression ridge lit l'état à chaque point de prédiction et donne un score par classe, et la classe au score le plus haut est la prédiction.
+
+Les quatre réseaux ne diffèrent que par leur entrée. Le réseau audio avance d'un pas par trame de 11,6\,ms et reçoit les 13 MFCC. Le réseau sur les étiquettes avance d'un pas par phrase et reçoit l'étiquette de cette phrase sous la forme d'un vecteur indicateur. Le réseau sur les étiquettes et les durées reçoit en plus la durée de la phrase. Le réseau sur les syllabes avance d'un pas par syllabe et reçoit l'étiquette de sa phrase, de sorte que le nombre de pas code le rythme des syllabes. Son readout est entraîné sur la phrase suivante, aux fins des phrases.
+
+\subsection*{$n$-grammes}
+
+Le $n$-gramme lit les étiquettes des $n$ dernières phrases et prédit leur suite la plus fréquente dans les chants d'entraînement. Quand ce contexte n'apparaît jamais dans les chants d'entraînement, il prédit la phrase la plus fréquente. Le $n$-gramme adaptatif essaie d'abord le plus long contexte, puis retire l'étiquette la plus ancienne jusqu'à ce que le contexte apparaisse dans les chants d'entraînement. L'ordre est choisi par la même validation croisée à 3 plis que les réseaux, parmi 27 réglages. Ce sont les ordres 1 à 10, 15, 20, 30 et 50, et le $n$-gramme adaptatif limité à 2 à 10, 15, 20, 30 ou 50 étiquettes.
+
+\subsection*{Recherche d'hyperparamètres et évaluation}
+
+Chaque combinaison d'oiseau, d'entrée, de taille et de fuite a sa propre recherche d'hyperparamètres. Aucune entrée n'est donc comparée sur un réseau réglé pour une autre. La recherche utilise Optuna \citep{optuna} avec son échantillonneur TPE, 400 essais et 8 processus en parallèle. Chaque essai est noté par une validation croisée à 3 plis, par chant, sur les seuls chants d'entraînement. La recherche porte sur cinq hyperparamètres : le gain d'entrée (0,01 à 0,2), le taux de fuite (0,01 à 1, échelle logarithmique) et le gain du biais (0 à 0,2), puis la connectivité (0 à 1) et le rayon spectral (0,4 à 1,6). Dans chaque essai, le coefficient de la régression ridge est choisi entre $10^{-14}$ et $10^{2}$ sur les prédictions hors pli. Le meilleur essai est ensuite entraîné sur tous les chants d'entraînement avec 10 graines, et noté une seule fois sur les chants de test.
+
+\subsection*{Analyse des erreurs}
+
+Une erreur isolée est précédée et suivie de prédictions justes. Une erreur qui suit une erreur est répétée quand elle prédit la même phrase que la prédiction fausse précédente. Elle est propagée quand elle prédit un successeur de cette phrase dans les chants d'entraînement. Les quatre tests d'un état piégé comparent quatre mesures entre des groupes de points de prédiction. La première est la part de la phrase après laquelle la sortie la plus haute du readout est la prédiction finale. La deuxième est la distance entre les états au début et à la fin de la phrase, divisée par sa médiane pour le même type de phrase. La troisième compte les erreurs qui restent quand le début du chant est remplacé par celui d'un chant d'entraînement, jusqu'à une occurrence de la même phrase (trois chants donneurs par point). La quatrième est la durée de la phrase reçue, divisée par la durée médiane de la phrase que le réseau attendait. Les groupes sont comparés par des tests de Mann--Whitney, et par des tests de Wilcoxon contre une valeur de référence.
+
+\subsection*{Points fixes}
+
+Avec l'entrée figée aux MFCC moyens d'un type de phrase, le réseau évolue selon $x(t+1) = F(x(t))$. Comme \citet{sussillo2013}, nous avons minimisé la vitesse $q(x) = \tfrac{1}{2}\lVert F(x) - x \rVert^2$ par L-BFGS, depuis 30 états pris à la fin de cette phrase dans les chants de test et depuis 10 états aléatoires. Un point fixe a $q = 0$, et un point lent est un minimum local où $q$ reste petit sans s'annuler.
+
+\subsection*{Trajectoires de l'état et sous-espace du readout}
+
+Pour la figure~\ref{fig:states}, le réseau tourne sur chaque chant de marron1, et nous gardons les états pendant chaque occurrence de la phrase N. Nous écartons la première seconde de chaque chant, où le réseau quitte son état initial nul. Les composantes principales de la figure~\ref{fig:states}A sont celles de tous ces états. Pour le sous-espace du readout, nous prenons l'état sur la dernière trame de chaque occurrence et nous centrons ces états. Nous calculons ensuite les composantes principales $u_k$ de leurs scores du readout, un vecteur d'un score par classe. La coordonnée d'un état $x$ sur le $k$-ième axe est la projection de ses scores centrés sur $u_k$. La part de variance donnée sur chaque axe est celle des scores à la fin de N.
+
+\subsection*{États cachés}
+
+Nous avons suivi l'étape de \citet{cohen2020} qui cherche les neurones à corrélations de séquence. Le test porte sur chaque type de phrase, la cible, et sur chaque ordre $k$ de 1 à 4. Les occurrences de la cible dans les chants de test sont groupées selon la $k$-ième phrase avant elles (passé) ou après elles (futur). Les phrases intermédiaires sont fixées : il y a un test par suite de phrases intermédiaires présente dans au moins 10\,\% des occurrences de la cible. Pour le futur à passé fixé, la phrase juste avant la cible est fixée aussi. Un test demande 10 occurrences, dans des contextes d'au moins 2 occurrences. Le début et la fin du chant comptent comme des contextes. Le signal est une moyenne sur les trames de la phrase. Il vient de chaque unité du réseau lancé sur le chant entier, de chaque unité du même réseau lancé sur la phrase seule depuis un état nul, ou de chaque MFCC. Une ANOVA à un facteur compare les contextes, sur les résidus d'une régression linéaire du signal sur la durée de la cible, son instant dans le chant et les durées des phrases intermédiaires. Nous donnons la part des couples d'un signal et d'un test avec $p < 0{,}05$, et la même part avec les contextes permutés dans chaque test. Le réseau est le meilleur essai du réseau audio de 1\,001 unités avec fuite sur les MFCC bruts, graine 0.
+
+\subsection*{Code et données}
+
+Le code des modèles, des analyses et des figures se trouve dans le dépôt canopy, avec les résultats de toutes les recherches d'hyperparamètres sous la forme de bases Optuna. Les chants de marron1 et leurs annotations sont sur Zenodo \citep{giraudon2021}, et nos corrections de ces annotations sont dans le dépôt canopy. Les chants de llb3, llb11 et llb16 sont sur Dryad \citep{cohen2022data}.
+
+% ======================================================================================================================
+\section*{Résultats}
+
+\subsection*{Le son du chant prédit mieux la phrase suivante que ses étiquettes}
+
+Nous avons posé la syntaxe comme un problème de prédiction. À la fin de chaque phrase, et une fois au début du chant, un modèle doit donner ce qui vient ensuite : un des types de phrase de l'oiseau ou la fin du chant. Pour marron1, dont les cris sont annotés, ce peut aussi être un cri. La figure~\ref{fig:song} illustre la tâche sur un chant de test. Le réseau à états d'écho reçoit le son sous la forme d'un flux de caractéristiques spectrales. Un readout linéaire transforme son état en une sortie par classe, et la classe dont la sortie est la plus haute sur la dernière trame d'une phrase est la prédiction. Dans ce chant, le réseau a raison à 14 des 17 points de prédiction. Chacune de ses trois erreurs donne la phrase qui suit le plus souvent celle qui vient d'être chantée.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/song.pdf}
+\caption{\textbf{Prédire la phrase suivante à partir du son du chant.} Un chant de test de marron1 reçu par un réseau à états d'écho de 500 unités. \textbf{En haut :} les sorties du readout, une courbe par classe dans la couleur de sa phrase (noir : la fin du chant). À la fin de chaque phrase (lignes pointillées), la classe dont la sortie est la plus haute est la phrase suivante prédite. Elle est encadrée en vert quand l'oiseau la chante et en rouge sinon, avec la phrase réellement chantée en dessous. \textbf{Au milieu :} les phrases annotées. \textbf{En bas :} le spectrogramme du chant.}
+\label{fig:song}
+\end{figure}
+
+Pour chacun des dix canaris (table~\ref{tab:data}), nous avons mis de côté 20\,\% des chants pour le test, et utilisé les autres pour la recherche d'hyperparamètres et l'entraînement. Nous avons comparé le réseau qui reçoit l'audio à quatre modèles qui n'ont accès qu'à l'annotation. Trois sont le même réseau, alimenté par les étiquettes des phrases, par les étiquettes avec les durées des phrases ou par la suite des syllabes. Le quatrième est un $n$-gramme des étiquettes. Chaque réseau a 1\,001 unités à fuite et sa propre recherche d'hyperparamètres. Aucun n'est donc évalué sur un réservoir réglé pour une autre entrée. Son exactitude est une moyenne sur 10 graines aléatoires.
+
+Le réseau audio est le modèle le plus exact chez chaque oiseau (figure~\ref{fig:canaries}A). Il prédit la phrase suivante dans 67,1 à 86,1\,\% des cas de test. C'est 3,3 (llb11) à 9,7 (markowitz1) points au-dessus du meilleur modèle des étiquettes, avec un avantage médian de 6,5 points. L'écart type entre les graines ne dépasse jamais 0,5 point, un ordre de grandeur sous ces écarts. Les deux modèles qui ne voient que les étiquettes donnent des résultats proches. La validation croisée a toujours choisi un $n$-gramme adaptatif, avec un contexte maximal de 2 à 6 étiquettes. Le réseau alimenté par les étiquettes finit entre 0,3 point en dessous et 1,4 point au-dessus de lui. Quoi que contiennent les étiquettes, les deux modèles en tirent à peu près la même quantité, et l'audio ajoute 6,9 à 13,4 points au $n$-gramme.
+
+Le rythme est un candidat évident pour cet avantage : les durées des phrases sont absentes des étiquettes mais présentes dans le son. Il n'en explique qu'une petite part. Avec la durée de chaque phrase comme entrée supplémentaire, le réseau alimenté par les étiquettes gagne 0,8 à 4,4 points, ce qui laisse encore au réseau audio 4,8 à 11,3 points d'avance. Un réseau qui avance d'un pas par syllabe reçoit aussi le rythme des syllabes. Il fait à peu près aussi bien et reste 3,3 à 9,7 points sous l'audio. Dans le réseau audio, la fuite des unités compte plus que leur nombre : retirer la fuite coûte 1,6 à 6,3 points, alors que réduire le réseau de moitié, à 507 unités, change son exactitude de $-1{,}9$ à $+0{,}1$ point.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/canaries.pdf}
+\caption{\textbf{Le réseau audio prédit la phrase suivante mieux que tous les modèles des étiquettes.} \textbf{(A)} Exactitude de la prédiction de la phrase suivante sur les chants de test de chaque canari (mk : markowitz). Ronds : réseaux à états d'écho de 1\,001 unités à fuite, chaque entrée avec sa propre recherche d'hyperparamètres, moyenne sur 10 graines (écarts types de 0,1 à 0,5 point, plus petits que les symboles). Losanges : le $n$-gramme des étiquettes choisi par validation croisée. La barre verte et le nombre donnent le gain du réseau audio sur le meilleur des autres modèles du même oiseau, en points. \textbf{(B)} Erreur du réseau audio et du $n$-gramme sur marron1, selon le rang de la phrase cible dans le chant. Traits fins : chaque rang. Traits épais : rangs 1--2, 3--10, 11--20, 21--30 et 31--40, qui contiennent 184, 729, 757, 537 et 324 prédictions.}
+\label{fig:canaries}
+\end{figure}
+
+L'avantage de l'audio n'est pas réparti également le long du chant (figure~\ref{fig:canaries}B, marron1). Il est le plus grand au tout début. Sur les deux premières phrases, le $n$-gramme se trompe dans 32,1\,\% des cas et le réseau audio dans 16,1\,\%. Les sons qui précèdent le chant, cris et notes d'introduction, annoncent en effet déjà comment il va commencer. De la troisième à la dixième phrase, les deux modèles sont presque à égalité, avec 10,2 et 8,7\,\% d'erreurs. Au-delà de la dixième phrase, le $n$-gramme se dégrade jusqu'à 23 à 24\,\% d'erreurs, alors que le réseau audio reste entre 14 et 16\,\%.
+
+Cet écart tardif ne veut pas dire que les étiquettes cessent d'être informatives. Un $n$-gramme compté sur les 459 chants, chants de test compris, atteint 83,6\,\% à l'ordre 10 et 91,3\,\% à l'ordre 50. Il dépasse le réseau audio à partir de l'ordre 15 : de longs contextes d'étiquettes déterminent bien ce que marron1 chante ensuite. La plupart de ces contextes n'apparaissent cependant que dans un ou deux chants. Un modèle entraîné sur les autres chants ne peut donc pas les avoir appris. Le réseau audio atteint une exactitude comparable sans eux.
+
+% ======================================================================================================================
+\section*{Analyse}
+
+\subsection*{Le réseau audio se trompe là où le canari quitte sa suite la plus fréquente}
+
+Pour comprendre ce que le réseau audio a appris, nous avons examiné ses erreurs sur marron1. Nous avons utilisé un réseau de 500 unités, entraîné sur des caractéristiques corrigées de la dérive des enregistrements (Matériel et méthodes) : c'est le réseau de la figure~\ref{fig:song}. Il prédit 85,4\,\% des phrases de test et se trompe à 396 des 2\,669 points de prédiction. Ces échecs se concentrent sur quelques classes. La fin du chant, manquée 79 fois sur 92, et les phrases N, O et R font ensemble 53\,\% des erreurs.
+
+La plupart des erreurs sont isolées : 286 des 396 (72\,\%) sont suivies aussitôt d'une prédiction juste (figure~\ref{fig:errors}A). Dans 73\,\% de ces erreurs isolées, le réseau a donné le successeur le plus fréquent de la phrase qu'il venait de recevoir. Dans 23\,\% d'autres cas, il a donné un autre successeur présent dans les chants d'entraînement. Seules 5\,\% ont produit une séquence que les chants d'entraînement ne contiennent jamais. Le réseau se trompe donc surtout quand le canari quitte sa suite habituelle. Ce n'est pas pour autant un modèle d'ordre 1 : le successeur le plus fréquent prédirait à lui seul 74,7\,\% des phrases de test, contre 85,2\,\% pour le réseau. Les erreurs se concentrent aussi après quelques phrases. B2 précède à elle seule 21\,\% des erreurs isolées. Après B2, le réseau se trompe 61 fois sur 165, surtout en confondant les phrases N, Q et R qui peuvent la suivre.
+
+Les erreurs se propagent rarement. Les 110 erreurs restantes forment 46 suites de deux et 6 suites de trois. Parmi les 58 erreurs qui suivent une autre erreur, 14 prédisent de nouveau la phrase que le réseau vient de prédire à tort, et 7 prédisent un de ses successeurs (figure~\ref{fig:errors}B). Une seule de ces erreurs n'est pas aussi un successeur de la phrase que l'oiseau a réellement chantée. Dix des 14 erreurs répétées correspondent à la suite la plus fréquente des deux dernières phrases reçues. Après R puis O, par exemple, le canari chante J1 dans 78\,\% des cas d'entraînement, et le réseau continue de prédire J1 quand le canari chante P à la place.
+
+Quatre observations vont contre l'idée qu'une erreur laisse le réseau piégé dans un mauvais état. Premièrement, le readout fixe sa prédiction à un moment comparable de la phrase après une erreur et après une prédiction juste (à 73\,\% et 85\,\% de la phrase, $p = 0{,}09$). Deuxièmement, l'état parcourt la même distance pendant la phrase dans les deux cas (0,97 et 1,01 fois la distance médiane de ce type de phrase, $p = 0{,}12$). Troisièmement, nous avons greffé la fin d'un chant de test sur le début d'un chant d'entraînement, en ne gardant que les deux dernières phrases avant le point de prédiction. Chaque erreur répétée persiste : ces erreurs viennent des deux dernières phrases, et non d'un état hérité du début du chant. Enfin, la phrase reçue avant une erreur répétée ou propagée tend à être plus courte que la phrase que le réseau attendait (rapports médians de 0,47 et 0,57, contre 0,97 avant une prédiction juste). Avec 13 et 7 cas, ces différences ne sont toutefois pas significatives ($p = 0{,}14$ et $p = 0{,}12$, test de Mann--Whitney).
+
+En accord avec ces observations, l'état du réseau aux points de prédiction code surtout ce qu'il vient de recevoir (figure~\ref{fig:errors}C). Les dix premières composantes principales portent 95,1\,\% de la variance de ces états. En pondérant chaque composante par sa variance, la phrase en cours en explique 83,7\,\%, la phrase suivante 64,9\,\% et la position dans le chant 3,8\,\%.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/errors.pdf}
+\caption{\textbf{Erreurs du réseau audio sur les chants de test de marron1} (500 unités, graine 0, 396 erreurs à 2\,669 points de prédiction). \textbf{(A)} Les erreurs isolées, selon la phrase qu'elles prédisent : le successeur le plus fréquent de la dernière phrase reçue dans les chants d'entraînement, un autre successeur qui s'y trouve, ou une séquence que les chants d'entraînement ne contiennent jamais. \textbf{(B)} Les erreurs qui suivent une erreur, selon leur lien avec la prédiction fausse précédente : la même phrase de nouveau (répétée), un successeur de la phrase fausse (propagée), un successeur de la seule phrase reçue, ou aucun des deux. \textbf{(C)} Part de la variance des états aux points de prédiction que chaque variable explique, sur les dix premières composantes principales pondérées par leur variance.}
+\label{fig:errors}
+\end{figure}
+
+\subsection*{Le motif temporel d'une phrase, et non son spectre moyen, place l'état}
+
+Qu'est-ce qui, dans une phrase, conduit l'état vers la bonne prédiction ? Nous avons d'abord demandé si le spectre moyen de la phrase suffirait. Avec l'entrée figée aux MFCC moyens de chaque type de phrase, nous avons cherché les points fixes et les points lents du réseau \citep{sussillo2013}. Pour les 28 types de phrase, chaque recherche a convergé vers le même point fixe unique, atteint avec une constante de temps de 0,39\,s, et aucun point lent n'est apparu. Le readout à ce point fixe ne s'accorde pourtant avec le readout à la fin de la phrase réelle jouée en boucle que pour 15 des 28 types. La phrase en boucle, elle, donne le successeur le plus fréquent pour 21 types. Le spectre moyen n'est donc pas ce qui place l'état là où le readout l'attend. C'est la succession des syllabes dans la phrase qui le fait.
+
+L'état ne dérive pas non plus régulièrement vers une suite pendant que la phrase se déroule. Prenons la phrase N, que marron1 fait suivre de A, de S ou de la fin du chant. Sur les composantes principales des états visités pendant N, les trajectoires qui mènent à A et à S se recouvrent jusqu'à la dernière trame (figure~\ref{fig:states}A). La meilleure composante prise seule sépare les trois suites avec une exactitude équilibrée de 58\,\%, là où le readout complet atteint 74\,\%. Les suites se séparent bien le long des directions que le readout utilise (figure~\ref{fig:states}B). Ces directions portent cependant peu de la variance de l'état, et la séparation apparaît tard. Le long de la première d'entre elles, l'état oscille au rythme des syllabes de N, cinq à six par seconde, de la même façon pour les deux suites. Les deux groupes ne s'écartent que dans les 50 dernières millisecondes de la phrase (figure~\ref{fig:states}C). L'information sur la phrase suivante se trouve donc dans des directions de faible variance de l'état, réparties sur de nombreuses unités. Pour cette phrase au moins, elle tient à la façon dont la phrase se termine.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/states.pdf}
+\caption{\textbf{L'état du réseau pendant la phrase N de marron1, selon la phrase suivante} (bleu : N suivie de A, 441 occurrences ; rose : N suivie de S, 299 occurrences ; tous les chants, réseau de la figure~\ref{fig:errors}). Traits fins : huit occurrences de chaque suite tirées au hasard. Losanges : l'état sur la dernière trame de chaque occurrence, là où le readout prédit. \textbf{(A)} Deux premières composantes principales des états pendant N. \textbf{(B)} Deux premières composantes principales des scores du readout des états à la fin de N, chacune ramenée à une direction de l'espace des états (Matériel et méthodes). \textbf{(C)} Première de ces composantes selon le temps avant la fin de N. Trait épais et bande : médiane et quartiles sur toutes les occurrences d'une suite, trame par trame.}
+\label{fig:states}
+\end{figure}
+
+\subsection*{Le son d'une phrase varie avec les phrases qui la précèdent et qui la suivent}
+
+Si la suite d'une phrase se lit dans la façon dont elle est chantée, le son de la phrase devrait dépendre de son contexte, comme le fait l'activité des neurones de HVC. Pour chaque neurone, \citet{cohen2020} ont testé par une ANOVA à un facteur si son activité sommée sur une phrase diffère entre des occurrences du même type de phrase. Ces occurrences suivent des phrases différentes (passé) ou précèdent des phrases différentes (futur). Nous avons appliqué le même test à l'activité moyenne de chaque unité du réseau audio pendant chaque phrase des chants de test, jusqu'à quatre phrases de distance (Matériel et méthodes). À la différence des neurones de HVC, dont l'activité est parcimonieuse, chaque unité du réseau participe à chaque phrase. Nous donnons donc la part des tests, un par unité et par contexte de phrase, qui atteignent $p < 0{,}05$. La durée de la phrase, son instant dans le chant et les durées des phrases intermédiaires sont d'abord retirés par régression. Le niveau du hasard s'obtient en permutant les contextes dans chaque test (figure~\ref{fig:hidden}).
+
+Sur marron1, 64\,\% des tests du réseau dépendent de la phrase précédente, et 13 à 27\,\% des phrases situées deux à quatre étapes plus tôt, contre 3 à 7\,\% après permutation (figure~\ref{fig:hidden}A). Une telle mémoire est attendue d'un réseau récurrent. Deux contrôles montrent cependant qu'une grande part ne vient pas de la récurrence, mais de la phrase en cours elle-même. Le même réseau lancé sur les seules trames de la phrase, depuis un état nul, donne encore 31\,\% de tests significatifs pour la phrase précédente. Les 13 MFCC moyens de la phrase, sans aucun réseau, en donnent 43\,\%. Le canari chante donc un même type de phrase différemment selon la phrase qui l'a précédé.
+
+Le son d'une phrase annonce aussi ce qui la suit. Comme la phrase suivante dépend de la précédente, nous avons fixé la phrase précédente et comparé seulement des occurrences qui diffèrent par la phrase suivante (figure~\ref{fig:hidden}B). Sous cette contrainte, les MFCC moyens de la phrase en cours diffèrent encore selon la phrase suivante dans 19\,\% des tests, contre 8\,\% après permutation. Le réseau lancé sur la seule phrase en cours en donne 24\,\%. Le résultat tient chez les dix canaris (figure~\ref{fig:hidden}C). À une phrase de distance, les MFCC moyens d'une phrase diffèrent selon la phrase précédente dans 20 à 44\,\% des tests, contre 4 à 14\,\% après permutation. Avec la phrase précédente fixée, ils diffèrent selon la phrase suivante dans 14 à 23\,\% des tests, soit 8 à 18 points au-dessus des contextes permutés chez chaque oiseau.
+
+Cette dépendance du son à son contexte est la trace qu'un état caché laisserait dans le chant. Une annotation l'efface par construction, alors qu'un réseau qui reçoit le son du chant peut l'exploiter.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/hidden_states.pdf}
+\caption{\textbf{États cachés dans le réseau et dans le chant}, testés comme \citet{cohen2020} ont testé les neurones de HVC. Pour chaque type de phrase des chants de test, une ANOVA à un facteur compare un signal moyenné sur la phrase entre des occurrences qui diffèrent par la $k$-ième phrase avant elle (passé) ou après elle (futur). Les phrases intermédiaires sont fixées. Le signal est l'état moyen de chaque unité du réseau audio, qui a 1\,001 unités et tourne sur le chant entier ou sur la phrase seule depuis un état nul. Il peut aussi être chacun des 13 MFCC moyens de la phrase. La durée de la phrase, son instant dans le chant et les durées des phrases intermédiaires sont d'abord retirés par régression. \textbf{(A, B)} marron1. En (B), la phrase juste avant la cible est fixée aussi, pour que le test ne reflète pas la syntaxe. \textbf{(C)} À une phrase de distance, sur chaque canari. La barre verte relie les MFCC moyens aux contextes permutés, pour le futur avec la phrase précédente fixée.}
+\label{fig:hidden}
+\end{figure}
+
+% ======================================================================================================================
+\section*{Discussion}
+
+Chez dix canaris enregistrés dans trois laboratoires, un réseau qui reçoit le son du chant prédit la phrase suivante mieux que le même réseau alimenté par les étiquettes des phrases, avec ou sans leurs durées. Il la prédit aussi mieux que des $n$-grammes des étiquettes. L'avantage va de 3,3 à 9,7 points. Il ne peut pas être attribué à un modèle mieux réglé pour l'audio : chaque entrée a eu sa propre recherche d'hyperparamètres, et l'ordre du $n$-gramme a été choisi par la même validation croisée. Il persiste quand la dérive des enregistrements d'un jour à l'autre est retirée de l'audio (Matériel et méthodes). Le chant porte donc sur sa phrase suivante une information que les étiquettes des phrases ne contiennent pas.
+
+L'analyse des états cachés indique où se trouve cette information. Le spectre moyen d'une phrase diffère selon la phrase qui suivra, même quand la phrase précédente est fixée et que la durée de la phrase est retirée par régression. Dans les enregistrements de \citet{cohen2020}, les neurones de HVC portaient une information sur le passé et le futur du chant, au-delà de la phrase en cours. Nos résultats suggèrent que cet état façonne aussi le son de cette phrase, de sorte qu'un auditeur peut en entendre une partie. Le réseau n'a pas besoin d'une longue mémoire pour en profiter. Sur marron1, ses erreurs après une erreur s'expliquent par les deux dernières phrases. Son avantage est le plus grand au début du chant et après la dixième phrase, là où les contextes d'étiquettes se répètent le moins.
+
+La caractéristique acoustique qui porte cette information reste à trouver. L'explication la plus simple est que certains types de phrase annotés contiennent des sous-types acoustiques. Si une annotation réunit deux variantes qui mènent à des suites différentes, l'audio les sépare et les étiquettes ne le peuvent pas. La durée n'explique à elle seule que 1 à 4 des 3 à 10 points, et la suite des syllabes, qui ajoute leur rythme, une partie du reste. La façon dont une phrase se termine, son intensité et son détail spectral sont les candidats restants, et la séparation tardive des suites de N désigne le premier. Permuter les durées entre des occurrences du même type, et décoder la phrase suivante à partir de parties d'une phrase, permettraient de les départager.
+
+Notre étude a des limites. Chaque canari n'a qu'un seul découpage entre chants d'entraînement et chants de test, et une seule annotation. Les analyses des erreurs et de la dynamique reposent sur un seul oiseau. Elles utilisent deux réseaux d'exactitude égale, l'un sur les MFCC bruts pour les points fixes, l'autre sur les MFCC corrigés pour les erreurs et les trajectoires. Le test des états cachés est corrélationnel : une phrase qui varie avec son contexte montre que le chant porte l'information, et non que l'oiseau ou ses auditeurs l'utilisent. Enfin, le $n$-gramme compté sur tous les chants montre que de longs contextes d'étiquettes déterminent l'essentiel de ce que marron1 chante. Avec beaucoup plus de chants par oiseau, un modèle des étiquettes pourrait combler une partie de l'écart que nous rapportons.
+
+% ======================================================================================================================
+\begingroup
+\small
+\selectlanguage{english}  % (the references keep the English punctuation: no space before a colon)
+\renewcommand{\refname}{Références}
+\begin{thebibliography}{99}\setlength{\itemsep}{1pt}
+\bibitem[Akiba et al.(2019)]{optuna} Akiba T, Sano S, Yanase T, Ohta T, Koyama M. 2019. Optuna: a next-generation hyperparameter optimization framework. \emph{Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}: 2623--2631.
+\bibitem[Cohen et al.(2020)]{cohen2020} Cohen Y, Shen J, Semu D, Leman DP, Liberti WA, Perkins LN, Liberti DC, Kotton DN, Gardner TJ. 2020. Hidden neural states underlie canary song syntax. \emph{Nature} \textbf{582}:539--544.
+\bibitem[Cohen et al.(2022)]{cohen2022} Cohen Y, Nicholson DA, Sanchioni A, Mallaber EK, Skidanova V, Gardner TJ. 2022. Automated annotation of birdsong with a neural network that segments spectrograms. \emph{eLife} \textbf{11}:e63853.
+\bibitem[Cohen(2022)]{cohen2022data} Cohen Y. 2022. Song recordings and annotation files of 3 canaries used to evaluate training of TweetyNet models for birdsong segmentation and annotation. Dryad, Dataset. \url{https://doi.org/10.5061/dryad.xgxd254f4}.
+\bibitem[Gardner et al.(2005)]{gardner2005} Gardner TJ, Naef F, Nottebohm F. 2005. Freedom and rules: the acquisition and reprogramming of a bird's learned song. \emph{Science} \textbf{308}:1046--1049.
+\bibitem[Giraudon et al.(2021)]{giraudon2021} Giraudon J, Trouvain N, Cazala A, Del Negro C, Hinaut X. 2021. Labeled songs of domestic canary M1-2016-spring (\emph{Serinus canaria}). Zenodo, Dataset, version 0.0.2. \url{https://doi.org/10.5281/zenodo.6521932}.
+\bibitem[Jaeger(2001)]{jaeger2001} Jaeger H. 2001. The ``echo state'' approach to analysing and training recurrent neural networks. GMD Report 148, German National Research Center for Information Technology.
+\bibitem[Luko\v{s}evi\v{c}ius et Jaeger(2009)]{lukosevicius2009} Luko\v{s}evi\v{c}ius M, Jaeger H. 2009. Reservoir computing approaches to recurrent neural network training. \emph{Computer Science Review} \textbf{3}:127--149.
+\bibitem[Markowitz et al.(2013)]{markowitz2013} Markowitz JE, Ivie E, Kligler L, Gardner TJ. 2013. Long-range order in canary song. \emph{PLoS Computational Biology} \textbf{9}:e1003052.
+\bibitem[Sussillo et Barak(2013)]{sussillo2013} Sussillo D, Barak O. 2013. Opening the black box: low-dimensional dynamics in high-dimensional recurrent neural networks. \emph{Neural Computation} \textbf{25}:626--649.
+\bibitem[Trouvain et Hinaut(2021)]{trouvain2021} Trouvain N, Hinaut X. 2021. Canary song decoder: transduction and implicit segmentation with ESNs and LTSMs. \emph{Artificial Neural Networks and Machine Learning, ICANN 2021}: 71--82.
+\end{thebibliography}
+\endgroup
+
+\end{document}

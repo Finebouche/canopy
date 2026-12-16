@@ -20,7 +20,8 @@
 \usepackage{graphicx}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage[round,authoryear]{natbib}
-\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage[colorlinks,allcolors=blue!70!black]{hyperref}  % (the links to citations, figures, tables and URLs in blue)
 \usepackage{lineno}
 \linenumbers
 \setlength{\parskip}{4pt}
@@ -34,85 +35,30 @@
 \maketitle
 
 \begin{abstract}
-\noindent Canary song unfolds as a sequence of phrases whose order obeys long-range rules: which phrase comes next can
-depend on phrases sung several steps earlier. Models of this syntax operate on phrase labels, and so assume that the
-identity of the phrases is all that matters for the sequence. Here we ask whether the sound itself says more. In ten
-canaries, an echo state network that listens to the song predicts the upcoming phrase 3.3 to 9.7 percentage points more
-accurately than the best model of the labels, whether that model is the same network driven by the labels, by the
-labels and their durations or by the syllables, or an $n$-gram. Phrase durations account for only a small part of this
-advantage, and most errors of the listening network occur where the bird departs from its habitual continuation.
-Applying to the song the tests with which Cohen et al.\ revealed hidden states in HVC, we find in every bird that the
-spectrum of a phrase differs according to the phrase that follows it, even when the preceding phrase is held fixed and
-duration is regressed out. Part of the hidden state of the canary is therefore audible in its song.
+\noindent Canary song unfolds as a sequence of phrases whose order obeys long-range rules: which phrase comes next can depend on phrases sung several steps earlier. Models of this syntax operate on phrase labels, and so assume that the identity of the phrases is all that matters for the sequence. Here we ask whether the sound itself says more. In ten canaries, an echo state network that listens to the song predicts the upcoming phrase 3.3 to 9.7 percentage points more accurately than the best model of the labels, whether that model is the same network driven by the labels, by the labels and their durations or by the syllables, or an $n$-gram. Phrase durations account for only a small part of this advantage, and most errors of the listening network occur where the bird departs from its habitual continuation. Applying to the song the tests with which Cohen et al.\ revealed hidden states in HVC, we find in every bird that the spectrum of a phrase differs according to the phrase that follows it, even when the preceding phrase is held fixed and duration is regressed out. Part of the hidden state of the canary is therefore audible in its song.
 \end{abstract}
 
-\paragraph{Impact statement.} A network that listens to canary song predicts the next phrase better than any model of
-the phrase labels, because the way a canary sings a phrase already depends on the phrase that will follow.
+\paragraph{Impact statement.} A network that listens to canary song predicts the next phrase better than any model of the phrase labels, because the way a canary sings a phrase already depends on the phrase that will follow.
 
 % ======================================================================================================================
 \section*{Introduction}
 
-A canary song is a string of twenty to forty phrases, each made of one syllable repeated many times. The order of these
-phrases is learned and follows rules \citep{gardner2005}, and these rules reach far back in time: the probability of
-the next phrase can depend on what the bird sang four to seven phrases earlier \citep{markowitz2013}. This long-range
-syntax has a neural counterpart. In HVC, a premotor nucleus of the song system, \citet{cohen2020} found projection
-neurons whose activity during a phrase depends on the phrases that preceded it, and sometimes on the phrase that will
-follow. They called these signals hidden states, because nothing in the label of the current phrase reveals them.
+A canary song is a string of twenty to forty phrases, each made of one syllable repeated many times. The order of these phrases is learned and follows rules \citep{gardner2005}, and these rules reach far back in time: the probability of the next phrase can depend on what the bird sang four to seven phrases earlier \citep{markowitz2013}. This long-range syntax has a neural counterpart. In HVC, a premotor nucleus of the song system, \citet{cohen2020} found projection neurons whose activity during a phrase depends on the phrases that preceded it, and sometimes on the phrase that will follow. They called these signals hidden states, because nothing in the label of the current phrase reveals them.
 
-Models of canary syntax share a starting point: the sequence of phrase labels. Prediction suffix trees
-\citep{markowitz2013} and $n$-grams count which phrase follows a given context of labels, and the labels themselves
-come from an annotation, made by a person or by a network trained on human annotations \citep{cohen2022}. An annotation
-is a deliberate simplification. It assigns every rendition of a phrase to one type and discards whatever varies from
-one rendition to the next. Yet the hidden states of HVC are premotor: if they influence how the current phrase is sung
-as well as which phrase is chosen next, then the song should carry information about its own continuation that the
-labels have lost.
+Models of canary syntax share a starting point: the sequence of phrase labels. Prediction suffix trees \citep{markowitz2013} and $n$-grams count which phrase follows a given context of labels, and the labels themselves come from an annotation, made by a person or by a network trained on human annotations \citep{cohen2022}. An annotation is a deliberate simplification. It assigns every rendition of a phrase to one type and discards whatever varies from one rendition to the next. Yet the hidden states of HVC are premotor: if they influence how the current phrase is sung as well as which phrase is chosen next, then the song should carry information about its own continuation that the labels have lost.
 
-We tested this idea by holding the predictor fixed and changing only what it is given. An echo state network
-\citep{jaeger2001,lukosevicius2009} reads its input step by step, and a linear readout turns its state at the end of
-each phrase into a prediction of the next one. We gave this network either the audio of the song, the sequence of
-labels, the labels together with the phrase durations, or the sequence of syllables, each time with its own
-hyperparameter search, and we compared it with $n$-grams of the labels selected by the same cross-validation. The
-comparison covers ten canaries from three sources: the bird M1 of \citet{giraudon2021}, three birds of
-\citet{cohen2022} and six birds of \citet{markowitz2013}. We then asked what the listening network gets wrong, how its
-state evolves during a phrase, and whether its units, and the sound itself, depend on the surrounding phrases in the
-way that HVC neurons do \citep{cohen2020}.
+We tested this idea by holding the predictor fixed and changing only what it is given. An echo state network \citep{jaeger2001,lukosevicius2009} reads its input step by step, and a linear readout turns its state at the end of each phrase into a prediction of the next one. We gave this network either the audio of the song, the sequence of labels, the labels together with the phrase durations, or the sequence of syllables, each time with its own hyperparameter search, and we compared it with $n$-grams of the labels selected by the same cross-validation. The comparison covers ten canaries from three sources: the bird M1 of \citet{giraudon2021}, three birds of \citet{cohen2022} and six birds of \citet{markowitz2013}. We then asked what the listening network gets wrong, how its state evolves during a phrase, and whether its units, and the sound itself, depend on the surrounding phrases in the way that HVC neurons do \citep{cohen2020}.
 
 % ======================================================================================================================
-\section*{Results}
+\section*{Materials and methods}
 
-\subsection*{Listening to the song predicts the next phrase better than reading its labels}
+\subsection*{Songs and annotations}
 
-We framed syntax as a prediction problem. At the end of every phrase, and once at the start of the song, a model has to
-name what comes next: one of the phrase types of the bird or the end of the song and, for marron1, whose calls are
-annotated, possibly a call. Figure~\ref{fig:song} illustrates the task on one test song. The echo state network
-receives the sound as a stream of spectral features. A linear readout turns its state into one output per class, and
-the class with the highest output on the last frame of a phrase is the prediction. In this song the network is right at
-14 of the 17 prediction points, and each of its three errors names the phrase that most often follows the one just heard.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/song.pdf}
-\caption{\textbf{Predicting the next phrase from the sound of the song.} One test song of marron1 heard by an echo
-state network of 500 units. \textbf{Top:} the outputs of the readout, one curve per class in the colour of its phrase
-(black: the end of the song). At the end of each phrase (dotted lines), the class with the highest output is the
-predicted next phrase, boxed in green when the bird sings it and in red otherwise, with the phrase actually sung
-underneath. \textbf{Middle:} the annotated phrases. \textbf{Bottom:} the spectrogram of the song.}
-\label{fig:song}
-\end{figure}
-
-For each of the ten canaries (Table~\ref{tab:data}), we set aside 20\,\% of the songs for the test and used the others
-for hyperparameter search and training. We compared the network that listens to the audio with four models that only
-have access to the annotation: the same network driven by the phrase labels, by the labels together with the phrase
-durations, or by the sequence of syllables, and $n$-grams of the labels. Each network has 1\,001 leaky units and its own
-hyperparameter search, so that none is evaluated on a reservoir tuned for another input, and its accuracy is a mean over
-10 random seeds.
+We used the songs of ten canaries from three published datasets (Table~\ref{tab:data}). The bird marron1 is the male M1 of \citet{giraudon2021}, recorded in a sound-isolation chamber from 24 May to 15 June 2016. Its phrases were labelled by hand, then checked by a second expert with the help of a decoder. We checked these annotations by ear, relabelled 21 phrases and 41 segments, and shifted the annotations of 5 songs to match their audio. For this bird, calls count as phrases. The songs of llb3, llb11 and llb16 and their annotations form the dataset of \citet{cohen2022data}, used to evaluate TweetyNet \citep{cohen2022}. The songs of six Belgian Waterslager canaries and their phrase annotations are those of \citet{markowitz2013}, shared by Y. Cohen. For each bird, 20\,\% of the songs, drawn once at random, form the test set, and the other songs serve for the hyperparameter search and the training. On marron1, the 92 test songs contain 2\,670 prediction points, and the training and test songs have the same class and transition frequencies (Figure~\ref{fig:split}).
 
 \begin{table}[t]
 \centering\small
-\caption{\textbf{The ten canaries.} Annotated songs and phrases, classes to predict (phrase types, the end of the
-song, and the calls of marron1), phrase types with a complex transition (the next phrase depends on the phrases before
-the current one in the prediction suffix tree of \citealp{markowitz2013}, as in \citealp{cohen2020}) with the longest context kept. The syllables come from the annotations for llb3, llb11 and llb16, and from a threshold on the song
-power for the other birds.}
+\caption{\textbf{The ten canaries.} Annotated songs and phrases, classes to predict (phrase types, the end of the song, and the calls of marron1), phrase types with a complex transition (the next phrase depends on the phrases before the current one in the prediction suffix tree of \citealp{markowitz2013}, as in \citealp{cohen2020}) with the longest context kept. The syllables come from the annotations for llb3, llb11 and llb16, and from a threshold on the song power for the other birds.}
 \label{tab:data}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrc}
@@ -133,285 +79,28 @@ markowitz6 & 707 & 3\,881 & 21 & 6 of 20 (4) \\
 \end{tabular}}
 \end{table}
 
-The audio network was the most accurate model in every bird (Figure~\ref{fig:canaries}A). It predicted the next phrase
-in 67.1 to 86.1\,\% of the test cases, which is 3.3 (llb11) to 9.7 (markowitz1) points above the best model of the
-labels, with a median advantage of 6.5 points. The standard deviation across seeds never exceeded 0.5 point, an order
-of magnitude below these gaps. The two models that see only the labels agreed closely with each other. Cross-validation
-always selected an adaptive $n$-gram, with a maximal context of 2 to 6 labels, and the network driven by the labels
-finished between 0.3 point below and 1.4 points above it. Whatever the labels contain, both models extract about the
-same amount of it, and the audio adds 6.9 to 13.4 points to the $n$-gram.
-
-Timing is an obvious candidate for this advantage, since phrase durations are absent from the labels but available in
-the sound. It explains only a small part of it. With the duration of each phrase as an additional input, the network
-driven by the labels gained 0.8 to 4.4 points, which still leaves the audio network 4.8 to 11.3 points ahead. A network
-that advances by one step per syllable, and therefore also receives the rhythm of the syllables, performed comparably
-and remained 3.3 to 9.7 points below the audio. Within the audio network, the leak of the units matters more than their
-number: removing the leak cost 1.6 to 6.3 points, whereas halving the network to 507 units changed its accuracy by
-$-1.9$ to $+0.1$ points.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/canaries.pdf}
-\caption{\textbf{The audio network predicts the next phrase better than every model of the labels.}
-\textbf{(A)} Accuracy of the next-phrase prediction on the test songs of each canary (mk: markowitz). Circles: echo
-state networks of 1\,001 leaky units, each input with its own hyperparameter search, mean over 10 seeds (standard
-deviations of 0.1 to 0.5 point, smaller than the symbols). Diamonds: the $n$-gram of the labels chosen by
-cross-validation. The green bar and the number give the gain of the audio network over the best of the other models of
-the same bird, in points. \textbf{(B)} Error of the audio network and of the $n$-gram on marron1, by rank of the target
-phrase in the song. Thin lines: each rank. Thick lines: ranks 1--2, 3--10, 11--20, 21--30 and 31--40, which contain 184,
-729, 757, 537 and 324 predictions.}
-\label{fig:canaries}
-\end{figure}
-
-The advantage of the audio is not spread evenly along the song (Figure~\ref{fig:canaries}B, marron1). It is largest at
-the very beginning. On the first two phrases the $n$-gram errs in 32.1\,\% of the cases and the audio network in
-16.1\,\%, because the sounds that precede the song, calls and introductory notes, already announce how it will start.
-From the third to the tenth phrase the two models are nearly tied, with 10.2 and 8.7\,\% of errors. Beyond the tenth
-phrase the $n$-gram deteriorates to 23 to 24\,\% of errors, while the audio network stays between 14 and 16\,\%.
-
-This late divergence does not mean that the labels stop being informative. An $n$-gram counted on all 459 songs, test
-songs included, reaches 83.6\,\% at order 10 and 91.3\,\% at order 50, and it overtakes the audio network from order 15
-onwards: long label contexts do determine what marron1 sings next. Most of these contexts, however, occur in only one or
-two songs, so a model trained on the other songs cannot have learned them. The audio network reaches a similar accuracy
-without them.
-
-\subsection*{The audio network errs where the canary leaves its most frequent continuation}
-
-To understand what the audio network has learned, we examined its errors on marron1. We used one network of 500 units
-trained on features corrected for the recording drift (Materials and methods), the network of Figure~\ref{fig:song}.
-It predicts 85.4\,\% of the test phrases and errs at 396 of the 2\,669 prediction points. These failures are
-concentrated on a few classes. The end of the song, missed 79 times out of 92, and the phrases N, O and R together
-account for 53\,\% of the errors.
-
-Most errors are isolated: 286 of the 396 (72\,\%) are immediately followed by a correct prediction
-(Figure~\ref{fig:errors}A). In 73\,\% of these isolated errors the network named the most frequent successor of the
-phrase that it had just heard, and in a further 23\,\% another successor found in the training songs. Only 5\,\%
-produced a sequence that the training songs never contain. The network thus errs mostly when the canary departs from
-its habitual continuation. It is not a first-order model for all that: the most frequent successor alone would predict
-74.7\,\% of the test phrases, against 85.2\,\% for the network. The errors are also concentrated after a few phrases.
-B2 alone precedes 21\,\% of the isolated errors, and after B2 the network errs 61 times out of 165, mostly by confusing
-the phrases N, Q and R that can follow it.
-
-Errors seldom propagate. The remaining 110 errors form 46 runs of two and 6 runs of three. Of the 58 errors that follow
-another error, 14 predict again the phrase that the network has just predicted wrongly and 7 predict one of its
-successors (Figure~\ref{fig:errors}B), and only one of these is not also a successor of the phrase that the bird
-actually sang. Ten of the 14 repeated errors correspond to the most frequent continuation of the last two phrases
-heard. After R then O, for instance, the canary sings J1 in 78\,\% of the training cases, and the network keeps
-predicting J1 when the canary sings P instead.
-
-Four observations argue against the idea that an error leaves the network trapped in a wrong state. First, the readout
-commits to its prediction at a similar point of the phrase after an error and after a correct prediction (at 73\,\% and
-85\,\% of the phrase, $p = 0.09$). Second, the state travels as far during the phrase in both cases (0.97 and 1.01
-times the median distance for that phrase type, $p = 0.12$). Third, when we graft the end of a test song onto the
-beginning of a training song and keep only the last two phrases before the prediction point, every repeated error
-survives: these errors are caused by the last two phrases, not by a state inherited from earlier in the song. Finally,
-the phrase heard before a repeated or a propagated error tends to be shorter than the phrase that the network expected
-(median ratios of 0.47 and 0.57, against 0.97 before a correct prediction), although with 13 and 7 cases these
-differences are not significant ($p = 0.14$ and $p = 0.12$, Mann--Whitney test).
-
-In line with these observations, the state of the network at the prediction points mainly encodes what it has just
-heard (Figure~\ref{fig:errors}C). The first ten principal components carry 95.1\,\% of the variance of these states.
-Weighted by the variance of each component, the current phrase explains 83.7\,\% of it, the next phrase 64.9\,\% and
-the position in the song 3.8\,\%.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/errors.pdf}
-\caption{\textbf{Errors of the audio network on the test songs of marron1} (500 units, seed 0, 396 errors at 2\,669
-prediction points). \textbf{(A)} The isolated errors, by the phrase that they predict: the most frequent successor of
-the last phrase heard in the training songs, another successor found there, or a sequence that the training songs never
-contain. \textbf{(B)} The errors that follow an error, by their relation to the previous wrong prediction: the same
-phrase again (repeated), a successor of the wrong phrase (propagated), a successor of the phrase heard only, or neither.
-\textbf{(C)} Share of the variance of the states at the prediction points that each variable explains, over the first
-ten principal components weighted by their variance.}
-\label{fig:errors}
-\end{figure}
-
-\subsection*{The temporal pattern of a phrase, not its mean spectrum, places the state}
-
-What is it in a phrase that drives the state towards the right prediction? We first asked whether the average spectrum
-of the phrase would suffice. With the input frozen at the mean MFCC of each phrase type, we searched for the fixed
-points and slow points of the network \citep{sussillo2013}. For all 28 phrase types, every search converged on the same
-single fixed point, reached with a time constant of 0.39\,s, and no slow point appeared. The readout at this fixed
-point, however, agrees with the readout at the end of the real phrase played in a loop for only 15 of the 28 types,
-whereas the looped phrase yields the most frequent successor for 21 types. The mean spectrum is therefore not what
-places the state where the readout expects it. The succession of syllables within the phrase is.
-
-Nor does the state drift steadily towards one continuation while the phrase unfolds. Consider the phrase N, which
-marron1 follows with A, with S or with the end of the song. On the principal components of the states visited during N,
-the trajectories that lead to A and to S overlap up to the last frame (Figure~\ref{fig:states}A): the best single
-component separates the three continuations with a balanced accuracy of 58\,\%, where the full readout reaches 74\,\%.
-The continuations do separate along the directions that the readout uses (Figure~\ref{fig:states}B), but these
-directions carry little of the variance of the state, and the separation arises late. Along the first of them, the
-state oscillates at the rhythm of the syllables of N, five to six per second, in the same way for both continuations,
-and the two groups part only in the last 50\,ms of the phrase (Figure~\ref{fig:states}C). The information about the
-next phrase is thus held in low-variance directions of the state, spread over many units, and, for this phrase at
-least, it lies in the way the phrase ends.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/states.pdf}
-\caption{\textbf{The state of the network during the phrase N of marron1, by next phrase} (blue: N followed by A, 441
-occurrences; pink: N followed by S, 299 occurrences; all songs, network of Figure~\ref{fig:errors}). Thin lines: eight
-occurrences of each continuation drawn at random. Diamonds: the state on the last frame of every occurrence, where the
-readout predicts. \textbf{(A)} First two principal components of the states during N. \textbf{(B)} First two principal
-components of the readout scores of the states at the end of N, each mapped back to a direction of the state space
-(Materials and methods). \textbf{(C)} First of these components against the time before the end of N. Thick line and
-band: median and quartiles over all the occurrences of a continuation, frame by frame.}
-\label{fig:states}
-\end{figure}
-
-\subsection*{The sound of a phrase varies with the phrases before and after it}
-
-If the continuation of a phrase can be read from the way it is sung, the sound of the phrase should depend on its
-context, as the activity of HVC neurons does. \citet{cohen2020} tested, for each neuron, whether its activity summed
-over a phrase differs between renditions of the same phrase type that follow different phrases (past) or precede
-different phrases (future), using a one-way ANOVA. We applied the same test to the mean activity of each unit of the
-audio network during each phrase of the test songs, up to four phrases away (Materials and methods). Unlike the sparse
-neurons of HVC, every unit of the network takes part in every phrase. We therefore report the fraction of the tests,
-one per unit and phrase context, that reach $p < 0.05$ once the duration of the phrase, its time in the song and the
-durations of the intermediate phrases are regressed out, and we obtain the chance level by permuting the contexts
-within each test (Figure~\ref{fig:hidden}).
-
-On marron1, 64\,\% of the tests of the network depend on the previous phrase and 13 to 27\,\% on the phrases two to four
-steps back, against 3 to 7\,\% after permutation (Figure~\ref{fig:hidden}A). Such a memory is expected of a recurrent
-network. Two controls show, however, that much of it does not come from the recurrence but from the current phrase
-itself. The same network run on the frames of the phrase alone, from a zero state, still yields 31\,\% of significant
-tests for the previous phrase, and the 13 mean MFCC of the phrase, without any network, yield 43\,\%. The canary
-therefore sings a given phrase type differently depending on the phrase that came before.
-
-The sound of a phrase also anticipates what comes after it. Because the next phrase depends on the previous one, we
-held the previous phrase fixed and compared only renditions that differ by the next phrase
-(Figure~\ref{fig:hidden}B). Under this constraint, the mean MFCC of the current phrase still differ with the next
-phrase in 19\,\% of the tests, against 8\,\% after permutation, and the network run on the current phrase alone in
-24\,\% of them. The result holds in all ten canaries (Figure~\ref{fig:hidden}C). One phrase away, the mean MFCC of a
-phrase differ with the previous phrase in 20 to 44\,\% of the tests, against 4 to 14\,\% after permutation. With the
-previous phrase held fixed, they differ with the next phrase in 14 to 23\,\% of the tests, 8 to 18 points above the
-permuted contexts in every bird.
-
-This dependence of the sound on its context is the signature that a hidden state would leave in the song. An
-annotation erases it by construction, whereas a network that listens to the song can exploit it.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/hidden_states.pdf}
-\caption{\textbf{Hidden states in the network and in the song}, tested as \citet{cohen2020} tested HVC neurons.
-For each phrase type of the test songs, a one-way ANOVA compares a signal averaged over the phrase between occurrences
-that differ by the $k$-th phrase before (past) or after (future) it, the phrases in between being fixed. The signal is
-the mean state of each unit of the audio network (1\,001 units, run on the whole song or on the phrase alone from a
-zero state), or each of the 13 mean MFCC of the phrase. The duration of the phrase, its time in the song and the
-durations of the intermediate phrases are regressed out first. \textbf{(A, B)} marron1. In (B), the phrase just before
-the target is also fixed, so that the test does not reflect the syntax. \textbf{(C)} One phrase away, on each canary.
-The green bar joins the mean MFCC to the permuted contexts for the future with the previous phrase fixed.}
-\label{fig:hidden}
-\end{figure}
-
-% ======================================================================================================================
-\section*{Discussion}
-
-In ten canaries recorded in three laboratories, a network that listens to the song predicts the next phrase better
-than the same network driven by the phrase labels, with or without their durations, and better than $n$-grams of the
-labels. The advantage ranges from 3.3 to 9.7 points. It cannot be attributed to a model better tuned for the audio,
-because each input had its own hyperparameter search and the order of the $n$-gram was chosen by the same
-cross-validation, and it persists when the drift of the recordings from day to day is removed from the audio (Materials
-and methods). The song therefore carries information about its next phrase that the phrase labels do not hold.
-
-The hidden-state analysis indicates where this information lies. The mean spectrum of a phrase differs according to
-the phrase that will follow, even when the previous phrase is held fixed and the duration of the phrase is regressed
-out. In the recordings of \citet{cohen2020}, HVC neurons carried information about the past and the future of the song
-beyond the phrase in progress. Our results suggest that this state also shapes the sound of that phrase, so that a
-listener can hear part of it. The network does not need a long memory to benefit from it. On marron1, its errors after
-an error are explained by the last two phrases, and its advantage is largest at the start of the song and after the
-tenth phrase, where label contexts are least often repeated.
-
-What acoustic feature carries the information remains open. The simplest account is that some annotated phrase types
-contain acoustic subtypes: if an annotation merges two variants that lead to different continuations, the audio
-separates them and the labels cannot. Duration alone accounts for only 1 to 4 of the 3 to 10 points, and the sequence
-of syllables, which adds their rhythm, for part of the remainder. The way a phrase ends, its intensity and its spectral
-detail are the remaining candidates, and the late separation of the continuations of N points to the first. Permuting
-durations between renditions of the same type, and decoding the next phrase from parts of a phrase, would tell them
-apart.
-
-Our study has limitations. Each canary has a single split between training and test songs, and a single annotation.
-The analyses of the errors and of the dynamics rest on one bird, and they use two networks of equal accuracy, one on the
-raw MFCC for the fixed points and one on the corrected MFCC for the errors and the trajectories. The hidden-state test
-is correlational: a phrase that varies with its context shows that the song carries the information, not that the bird
-or its listeners use it. Finally, the $n$-gram counted on all the songs shows that long label contexts determine most
-of what marron1 sings. With many more songs per bird, a model of the labels could close part of the gap that we report.
-
-% ======================================================================================================================
-\section*{Materials and methods}
-
-\subsection*{Songs and annotations}
-
-We used the songs of ten canaries from three published datasets (Table~\ref{tab:data}). The bird marron1 is the male
-M1 of \citet{giraudon2021}, recorded in a sound-isolation chamber from 24 May to 15 June 2016. Its phrases were
-labelled by hand, then checked by a second expert with the help of a decoder. We checked these annotations by ear,
-relabelled 21 phrases and 41 segments, and shifted the annotations of 5 songs to match their audio. For this bird,
-calls count as phrases. The songs of llb3, llb11 and llb16 and their annotations form the dataset of
-\citet{cohen2022data}, used to evaluate TweetyNet \citep{cohen2022}. The songs of six Belgian Waterslager canaries and
-their phrase annotations are those of \citet{markowitz2013}, shared by Y. Cohen. For each bird, 20\,\% of the songs,
-drawn once at random, form the test set, and the other songs serve for the hyperparameter search and the training. On
-marron1, the 92 test songs contain 2\,670 prediction points, and the training and test songs have the same class and
-transition frequencies (Figure~\ref{fig:split}).
-
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/split.pdf}
-\caption{\textbf{The training and test songs of marron1 have the same syntax.} \textbf{(A)} Share of each target
-phrase in the training and test songs (10\,698 and 2\,670 targets). \textbf{(B)} Probability of each next phrase given
-the current one in the training songs. \textbf{(C)} Its difference between the test and training songs, on the same
-scale. In the rows of the ten most frequent phrases (117 to 204 test transitions each), the differences stay below
-0.06, except B2 followed by Q ($-0.10$). The largest difference, $-0.18$, comes from U, which has 17 test cases.}
+\caption{\textbf{The training and test songs of marron1 have the same syntax.} \textbf{(A)} Share of each target phrase in the training and test songs (10\,698 and 2\,670 targets). \textbf{(B)} Probability of each next phrase given the current one in the training songs. \textbf{(C)} Its difference between the test and training songs, on the same scale. In the rows of the ten most frequent phrases (117 to 204 test transitions each), the differences stay below 0.06, except B2 followed by Q ($-0.10$). The largest difference, $-0.18$, comes from U, which has 17 test cases.}
 \label{fig:split}
 \end{figure}
 
 \subsection*{Task}
 
-At the end of each phrase, and at the start of the song, the model predicts the next phrase type, the end of the song
-or, on marron1, a call. The prediction point of a phrase is the last frame before the next phrase starts. The score is
-the share of the prediction points of the test songs where the predicted class is the true one.
+At the end of each phrase, and at the start of the song, the model predicts the next phrase type, the end of the song or, on marron1, a call. The prediction point of a phrase is the last frame before the next phrase starts. The score is the share of the prediction points of the test songs where the predicted class is the true one.
 
 \subsection*{Audio features and recording drift}
 
-Every 11.6\,ms, the audio network receives 13 MFCC computed between 500 and 8\,000\,Hz with a 23\,ms window at
-44.1\,kHz. These are the settings of the canary tutorial of ReservoirPy, whose echo state networks decode canary
-syllables from the same features \citep{trouvain2021}. Each MFCC is scaled to $[0, 1]$ on the training songs. For the
-nine canaries other than marron1, the MFCC are computed on the raw recordings.
+Every 11.6\,ms, the audio network receives 13 MFCC computed between 500 and 8\,000\,Hz with a 23\,ms window at 44.1\,kHz. These are the settings of the canary tutorial of ReservoirPy, whose echo state networks decode canary syllables from the same features \citep{trouvain2021}. Each MFCC is scaled to $[0, 1]$ on the training songs. For the nine canaries other than marron1, the MFCC are computed on the raw recordings.
 
-On marron1, we verified that the advantage of the audio does not come from the recording conditions. The recordings
-span 21 days, and the training and test songs come from the same days. Two defects change from day to day. A strong
-noise below 1.3\,kHz is present from 23 to 28 May. Once the background noise is removed, the level of the song also
-drifts, from $-5.3$ to $+3.6$\,dB relative to the usual level of each phrase type, and on a given day all phrase types
-lose the same decibels at the same frequencies, with dips of up to 16\,dB between 1 and 2\,kHz at the end of May. This
-pattern points to the position of the bird relative to the microphone rather than to a weaker song. A network could
-use such differences to recognise the recording day, and through it the songs of a period, instead of the song itself.
-On the raw MFCC, a logistic regression on the states during a phrase indeed recovers the noisy period in 97\,\% of the
-cases (chance: 50\,\%; leave-one-day-out cross-validation).
+On marron1, we verified that the advantage of the audio does not come from the recording conditions. The recordings span 21 days, and the training and test songs come from the same days. Two defects change from day to day. A strong noise below 1.3\,kHz is present from 23 to 28 May. Once the background noise is removed, the level of the song also drifts, from $-5.3$ to $+3.6$\,dB relative to the usual level of each phrase type, and on a given day all phrase types lose the same decibels at the same frequencies, with dips of up to 16\,dB between 1 and 2\,kHz at the end of May. This pattern points to the position of the bird relative to the microphone rather than to a weaker song. A network could use such differences to recognise the recording day, and through it the songs of a period, instead of the song itself. On the raw MFCC, a logistic regression on the states during a phrase indeed recovers the noisy period in 97\,\% of the cases (chance: 50\,\%; leave-one-day-out cross-validation).
 
-We therefore compared eight corrections of the MFCC with the same network, and kept the one that removes these
-differences without degrading the prediction (Table~\ref{tab:drift}). Each mel band of the spectrogram first receives a
-fixed floor, set just above the background noise of the training recordings: the 95th percentile of the background
-level between recordings below 1.3\,kHz, where the low noise lies, and its median above. The bins above the floor,
-which contain the song, are then corrected by the gain of their day in their band. This gain compares, band by band,
-the level of the phrases of the training songs of that day with the usual level of their phrase type, and it is
-smoothed over 9 neighbouring bands. The background, at the floor, is the same on all days. With this correction, the
-noisy period is recovered in 60\,\% of the cases, and the period of weak song in 72\,\%, against 92\,\% on the raw MFCC.
-Two periods of June without any known defect give 64 to 95\,\% under the various corrections, so these values no longer
-signal a drift. With its own hyperparameter search, the audio network on the corrected MFCC reaches 85.4\,\% (500 units)
-and 86.0\,\% (1\,001 units), against 85.1 and 86.1\,\% on the raw MFCC. The advantage of the audio over the labels
-therefore does not depend on the recording drift. We used the corrected MFCC for the analyses of the errors and of the
-trajectories of marron1, and the raw MFCC elsewhere, so that all ten birds receive the same features.
+We therefore compared eight corrections of the MFCC with the same network, and kept the one that removes these differences without degrading the prediction (Table~\ref{tab:drift}). Each mel band of the spectrogram first receives a fixed floor, set just above the background noise of the training recordings: the 95th percentile of the background level between recordings below 1.3\,kHz, where the low noise lies, and its median above. The bins above the floor, which contain the song, are then corrected by the gain of their day in their band. This gain compares, band by band, the level of the phrases of the training songs of that day with the usual level of their phrase type, and it is smoothed over 9 neighbouring bands. The background, at the floor, is the same on all days. With this correction, the noisy period is recovered in 60\,\% of the cases, and the period of weak song in 72\,\%, against 92\,\% on the raw MFCC. Two periods of June without any known defect give 64 to 95\,\% under the various corrections, so these values no longer signal a drift. With its own hyperparameter search, the audio network on the corrected MFCC reaches 85.4\,\% (500 units) and 86.0\,\% (1\,001 units), against 85.1 and 86.1\,\% on the raw MFCC. The advantage of the audio over the labels therefore does not depend on the recording drift. We used the corrected MFCC for the analyses of the errors and of the trajectories of marron1, and the raw MFCC elsewhere, so that all ten birds receive the same features.
 
 \begin{table}[t]
 \centering\small
-\caption{\textbf{Corrections of the recording drift on marron1}, measured with the same network (random\_ei, 500 units,
-hyperparameters of the raw MFCC, 10 paired seeds). This is not a fair ranking of the corrections, since none has a
-network tuned for it. Accuracy gap: difference to the raw MFCC, with a 95\,\% interval from a bootstrap over the test
-songs. Period recovered: median over phrase types of the leave-one-day-out accuracy of a logistic regression that
-recovers the period from the states during the phrase (50\,\% is chance). Noise: 24--28 May against 29--31 May (weak
-song in both, low noise in the first only). Level: 29--31 May against 6--16 June (no low noise, weak song in the first
-only). Controls: two pairs of periods in June without known defect.}
+\caption{\textbf{Corrections of the recording drift on marron1}, measured with the same network (random\_ei, 500 units, hyperparameters of the raw MFCC, 10 paired seeds). This is not a fair ranking of the corrections, since none has a network tuned for it. Accuracy gap: difference to the raw MFCC, with a 95\,\% interval from a bootstrap over the test songs. Period recovered: median over phrase types of the leave-one-day-out accuracy of a logistic regression that recovers the period from the states during the phrase (50\,\% is chance). Noise: 24--28 May against 29--31 May (weak song in both, low noise in the first only). Level: 29--31 May against 6--16 June (no low noise, weak song in the first only). Controls: two pairs of periods in June without known defect.}
 \label{tab:drift}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}
@@ -431,12 +120,7 @@ gain per band, then floor & 85.65\,\% & $+0.55$ [$0.11$, $1.02$] & 60\,\% & 75\,
 \end{tabular}}
 \end{table}
 
-Spectral subtraction, the classical way to remove a background noise, does not suit this task. It estimates the noise
-of each recording from the median power outside the annotated phrases and attenuates each bin of the spectrogram
-accordingly. It does remove the noise from the sound, by 26\,dB on the median recording, but the period of the low
-noise remains recoverable from the states (97\,\%), because the low noise varies within a recording and the level of
-the song is not corrected. A floor on the MFCC removes the noise from what the network receives, which is what matters
-here.
+Spectral subtraction, the classical way to remove a background noise, does not suit this task. It estimates the noise of each recording from the median power outside the annotated phrases and attenuates each bin of the spectrogram accordingly. It does remove the noise from the sound, by 26\,dB on the median recording, but the period of the low noise remains recoverable from the states (97\,\%), because the low noise varies within a recording and the level of the song is not corrected. A floor on the MFCC removes the noise from what the network receives, which is what matters here.
 
 \subsection*{Echo state networks}
 
@@ -444,115 +128,147 @@ All networks share one architecture. Their state $x$ follows
 \begin{equation}
 x(t+1) = (1 - a)\, x(t) + a \tanh\!\big(W x(t) + W_\text{in}\, u(t) + b\big),
 \end{equation}
-where $u(t)$ is the input, $a$ the leak rate, and $W$, $W_\text{in}$ and $b$ are random. The recurrent weights are
-drawn uniformly in $[-1, 1]$ with a given connectivity and scaled to a given spectral radius, so that each unit has
-both excitatory and inhibitory connections. The number of units is rounded up to a multiple of the 13 MFCC, which gives
-507 or 1\,001 units. A ridge regression reads the state at each prediction point and outputs one score per class, and
-the class with the highest score is the prediction.
+where $u(t)$ is the input, $a$ the leak rate, and $W$, $W_\text{in}$ and $b$ are random. The recurrent weights are drawn uniformly in $[-1, 1]$ with a given connectivity and scaled to a given spectral radius, so that each unit has both excitatory and inhibitory connections. The number of units is rounded up to a multiple of the 13 MFCC, which gives 507 or 1\,001 units. A ridge regression reads the state at each prediction point and outputs one score per class, and the class with the highest score is the prediction.
 
-The four networks differ only by their input. The audio network advances by one step per 11.6\,ms frame and receives
-the 13 MFCC. The network on the labels advances by one step per phrase and receives the label of that phrase as a
-one-hot vector; the network on the labels and durations also receives the duration of the phrase. The network on the
-syllables advances by one step per syllable and receives the label of its phrase, so that the number of steps encodes
-the rhythm of the syllables. Its readout is trained on the next phrase at the ends of the phrases.
+The four networks differ only by their input. The audio network advances by one step per 11.6\,ms frame and receives the 13 MFCC. The network on the labels advances by one step per phrase and receives the label of that phrase as a one-hot vector; the network on the labels and durations also receives the duration of the phrase. The network on the syllables advances by one step per syllable and receives the label of its phrase, so that the number of steps encodes the rhythm of the syllables. Its readout is trained on the next phrase at the ends of the phrases.
 
 \subsection*{$n$-grams}
 
-The $n$-gram reads the labels of the last $n$ phrases and predicts their most frequent continuation in the training
-songs. When this context never occurs in the training songs, it predicts the most frequent phrase. The adaptive
-$n$-gram tries the longest context first and drops the oldest label until the context occurs in the training songs. The
-order is chosen by the same 3-fold cross-validation as the networks, among 27 settings: the orders 1 to 10, 15, 20, 30
-and 50, and the adaptive $n$-gram limited to 2 to 10, 15, 20, 30 or 50 labels.
+The $n$-gram reads the labels of the last $n$ phrases and predicts their most frequent continuation in the training songs. When this context never occurs in the training songs, it predicts the most frequent phrase. The adaptive $n$-gram tries the longest context first and drops the oldest label until the context occurs in the training songs. The order is chosen by the same 3-fold cross-validation as the networks, among 27 settings: the orders 1 to 10, 15, 20, 30 and 50, and the adaptive $n$-gram limited to 2 to 10, 15, 20, 30 or 50 labels.
 
 \subsection*{Hyperparameter search and evaluation}
 
-Each combination of bird, input, size and leak has its own hyperparameter search, so that no input is compared on a
-network tuned for another. The search uses Optuna \citep{optuna} with its TPE sampler, 400 trials and 8 parallel
-workers. Each trial is scored by a 3-fold cross-validation by song on the training songs only. The search covers the
-input scaling (0.01 to 0.2), the leak rate (0.01 to 1, log scale), the bias scaling (0 to 0.2), the connectivity (0 to
-1) and the spectral radius (0.4 to 1.6). In each trial, the ridge coefficient is chosen among $10^{-14}$ to $10^{2}$ on
-the out-of-fold predictions. The best trial is then trained on all the training songs with 10 seeds and scored once on
-the test songs.
+Each combination of bird, input, size and leak has its own hyperparameter search, so that no input is compared on a network tuned for another. The search uses Optuna \citep{optuna} with its TPE sampler, 400 trials and 8 parallel workers. Each trial is scored by a 3-fold cross-validation by song on the training songs only. The search covers the input scaling (0.01 to 0.2), the leak rate (0.01 to 1, log scale), the bias scaling (0 to 0.2), the connectivity (0 to 1) and the spectral radius (0.4 to 1.6). In each trial, the ridge coefficient is chosen among $10^{-14}$ to $10^{2}$ on the out-of-fold predictions. The best trial is then trained on all the training songs with 10 seeds and scored once on the test songs.
 
 \subsection*{Analysis of the errors}
 
-An isolated error is preceded and followed by correct predictions. An error that follows an error is repeated when it
-predicts the same phrase as the previous wrong prediction, and propagated when it predicts a successor of that phrase
-in the training songs. The four tests of a trapped state compare, between groups of prediction points: the share of
-the phrase after which the highest output of the readout is the final prediction; the distance between the states at
-the start and the end of the phrase, divided by its median for the same phrase type; the errors that remain after the
-beginning of the song is replaced by that of a training song, up to an occurrence of the same phrase (three donor songs
-per point); and the duration of the phrase heard, divided by the median duration of the phrase that the network
-expected. Groups are compared with Mann--Whitney tests, and with Wilcoxon tests against a reference value.
+An isolated error is preceded and followed by correct predictions. An error that follows an error is repeated when it predicts the same phrase as the previous wrong prediction, and propagated when it predicts a successor of that phrase in the training songs. The four tests of a trapped state compare, between groups of prediction points: the share of the phrase after which the highest output of the readout is the final prediction; the distance between the states at the start and the end of the phrase, divided by its median for the same phrase type; the errors that remain after the beginning of the song is replaced by that of a training song, up to an occurrence of the same phrase (three donor songs per point); and the duration of the phrase heard, divided by the median duration of the phrase that the network expected. Groups are compared with Mann--Whitney tests, and with Wilcoxon tests against a reference value.
 
 \subsection*{Fixed points}
 
-With the input frozen at the mean MFCC of a phrase type, the network evolves as $x(t+1) = F(x(t))$. Following
-\citet{sussillo2013}, we minimised the speed $q(x) = \tfrac{1}{2}\lVert F(x) - x \rVert^2$ with L-BFGS from 30 states at
-the end of that phrase in the test songs and from 10 random states. A fixed point has $q = 0$, and a slow point is a
-local minimum where $q$ stays small without vanishing.
+With the input frozen at the mean MFCC of a phrase type, the network evolves as $x(t+1) = F(x(t))$. Following \citet{sussillo2013}, we minimised the speed $q(x) = \tfrac{1}{2}\lVert F(x) - x \rVert^2$ with L-BFGS from 30 states at the end of that phrase in the test songs and from 10 random states. A fixed point has $q = 0$, and a slow point is a local minimum where $q$ stays small without vanishing.
 
 \subsection*{State trajectories and readout subspace}
 
-For Figure~\ref{fig:states}, the network runs on every song of marron1 and we keep the states during each occurrence
-of the phrase N, without the first second of each song, where the network leaves its initial zero state. The principal
-components of Figure~\ref{fig:states}A are those of all these states. For the readout subspace, we take the state on
-the last frame of each occurrence, centre these states, and compute the principal components $u_k$ of their readout
-scores, a vector of one score per class. The coordinate of a state $x$ on the $k$-th axis is the projection of its
-centred scores on $u_k$. The share of variance given on each axis is that of the scores at the end of N.
+For Figure~\ref{fig:states}, the network runs on every song of marron1 and we keep the states during each occurrence of the phrase N, without the first second of each song, where the network leaves its initial zero state. The principal components of Figure~\ref{fig:states}A are those of all these states. For the readout subspace, we take the state on the last frame of each occurrence, centre these states, and compute the principal components $u_k$ of their readout scores, a vector of one score per class. The coordinate of a state $x$ on the $k$-th axis is the projection of its centred scores on $u_k$. The share of variance given on each axis is that of the scores at the end of N.
 
 \subsection*{Hidden states}
 
-We followed the step of \citet{cohen2020} that seeks neurons with sequence correlations. For each phrase type (the
-target) and each order $k$ from 1 to 4, the occurrences of the target in the test songs are grouped by the $k$-th phrase
-before them (past) or after them (future). The phrases in between are fixed: there is one test per sequence of
-intermediate phrases found in at least 10\,\% of the occurrences of the target. For the future with the past fixed, the
-phrase just before the target is fixed as well. A test needs 10 occurrences, in contexts of at least 2 occurrences; the
-start and the end of the song count as contexts. The signal is the mean, over the frames of the phrase, of each unit of
-the network run on the whole song, of each unit of the same network run on the phrase alone from a zero state, or of
-each MFCC. A one-way ANOVA compares the contexts, on the residuals of a linear regression of the signal on the duration
-of the target, its time in the song and the durations of the intermediate phrases. We report the share of the pairs of
-a signal and a test with $p < 0.05$, and the same share with the contexts permuted within each test. The network is the
-best trial of the audio network of 1\,001 units with leak on the raw MFCC, seed 0.
+We followed the step of \citet{cohen2020} that seeks neurons with sequence correlations. For each phrase type (the target) and each order $k$ from 1 to 4, the occurrences of the target in the test songs are grouped by the $k$-th phrase before them (past) or after them (future). The phrases in between are fixed: there is one test per sequence of intermediate phrases found in at least 10\,\% of the occurrences of the target. For the future with the past fixed, the phrase just before the target is fixed as well. A test needs 10 occurrences, in contexts of at least 2 occurrences; the start and the end of the song count as contexts. The signal is the mean, over the frames of the phrase, of each unit of the network run on the whole song, of each unit of the same network run on the phrase alone from a zero state, or of each MFCC. A one-way ANOVA compares the contexts, on the residuals of a linear regression of the signal on the duration of the target, its time in the song and the durations of the intermediate phrases. We report the share of the pairs of a signal and a test with $p < 0.05$, and the same share with the contexts permuted within each test. The network is the best trial of the audio network of 1\,001 units with leak on the raw MFCC, seed 0.
 
 \subsection*{Code and data}
 
-The code of the models, the analyses and the figures is in the canopy repository, with the results of all the
-hyperparameter searches as Optuna databases. The songs of marron1 and their annotations are on Zenodo
-\citep{giraudon2021}, and our corrections of these annotations are in the canopy repository. The songs of llb3, llb11
-and llb16 are on Dryad \citep{cohen2022data}.
+The code of the models, the analyses and the figures is in the canopy repository, with the results of all the hyperparameter searches as Optuna databases. The songs of marron1 and their annotations are on Zenodo \citep{giraudon2021}, and our corrections of these annotations are in the canopy repository. The songs of llb3, llb11 and llb16 are on Dryad \citep{cohen2022data}.
+
+% ======================================================================================================================
+\section*{Results}
+
+\subsection*{Listening to the song predicts the next phrase better than reading its labels}
+
+We framed syntax as a prediction problem. At the end of every phrase, and once at the start of the song, a model has to name what comes next: one of the phrase types of the bird or the end of the song and, for marron1, whose calls are annotated, possibly a call. Figure~\ref{fig:song} illustrates the task on one test song. The echo state network receives the sound as a stream of spectral features. A linear readout turns its state into one output per class, and the class with the highest output on the last frame of a phrase is the prediction. In this song the network is right at 14 of the 17 prediction points, and each of its three errors names the phrase that most often follows the one just heard.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/song.pdf}
+\caption{\textbf{Predicting the next phrase from the sound of the song.} One test song of marron1 heard by an echo state network of 500 units. \textbf{Top:} the outputs of the readout, one curve per class in the colour of its phrase (black: the end of the song). At the end of each phrase (dotted lines), the class with the highest output is the predicted next phrase, boxed in green when the bird sings it and in red otherwise, with the phrase actually sung underneath. \textbf{Middle:} the annotated phrases. \textbf{Bottom:} the spectrogram of the song.}
+\label{fig:song}
+\end{figure}
+
+For each of the ten canaries (Table~\ref{tab:data}), we set aside 20\,\% of the songs for the test and used the others for hyperparameter search and training. We compared the network that listens to the audio with four models that only have access to the annotation: the same network driven by the phrase labels, by the labels together with the phrase durations, or by the sequence of syllables, and $n$-grams of the labels. Each network has 1\,001 leaky units and its own hyperparameter search, so that none is evaluated on a reservoir tuned for another input, and its accuracy is a mean over 10 random seeds.
+
+The audio network was the most accurate model in every bird (Figure~\ref{fig:canaries}A). It predicted the next phrase in 67.1 to 86.1\,\% of the test cases, which is 3.3 (llb11) to 9.7 (markowitz1) points above the best model of the labels, with a median advantage of 6.5 points. The standard deviation across seeds never exceeded 0.5 point, an order of magnitude below these gaps. The two models that see only the labels agreed closely with each other. Cross-validation always selected an adaptive $n$-gram, with a maximal context of 2 to 6 labels, and the network driven by the labels finished between 0.3 point below and 1.4 points above it. Whatever the labels contain, both models extract about the same amount of it, and the audio adds 6.9 to 13.4 points to the $n$-gram.
+
+Timing is an obvious candidate for this advantage, since phrase durations are absent from the labels but available in the sound. It explains only a small part of it. With the duration of each phrase as an additional input, the network driven by the labels gained 0.8 to 4.4 points, which still leaves the audio network 4.8 to 11.3 points ahead. A network that advances by one step per syllable, and therefore also receives the rhythm of the syllables, performed comparably and remained 3.3 to 9.7 points below the audio. Within the audio network, the leak of the units matters more than their number: removing the leak cost 1.6 to 6.3 points, whereas halving the network to 507 units changed its accuracy by $-1.9$ to $+0.1$ points.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/canaries.pdf}
+\caption{\textbf{The audio network predicts the next phrase better than every model of the labels.} \textbf{(A)} Accuracy of the next-phrase prediction on the test songs of each canary (mk: markowitz). Circles: echo state networks of 1\,001 leaky units, each input with its own hyperparameter search, mean over 10 seeds (standard deviations of 0.1 to 0.5 point, smaller than the symbols). Diamonds: the $n$-gram of the labels chosen by cross-validation. The green bar and the number give the gain of the audio network over the best of the other models of the same bird, in points. \textbf{(B)} Error of the audio network and of the $n$-gram on marron1, by rank of the target phrase in the song. Thin lines: each rank. Thick lines: ranks 1--2, 3--10, 11--20, 21--30 and 31--40, which contain 184, 729, 757, 537 and 324 predictions.}
+\label{fig:canaries}
+\end{figure}
+
+The advantage of the audio is not spread evenly along the song (Figure~\ref{fig:canaries}B, marron1). It is largest at the very beginning. On the first two phrases the $n$-gram errs in 32.1\,\% of the cases and the audio network in 16.1\,\%, because the sounds that precede the song, calls and introductory notes, already announce how it will start. From the third to the tenth phrase the two models are nearly tied, with 10.2 and 8.7\,\% of errors. Beyond the tenth phrase the $n$-gram deteriorates to 23 to 24\,\% of errors, while the audio network stays between 14 and 16\,\%.
+
+This late divergence does not mean that the labels stop being informative. An $n$-gram counted on all 459 songs, test songs included, reaches 83.6\,\% at order 10 and 91.3\,\% at order 50, and it overtakes the audio network from order 15 onwards: long label contexts do determine what marron1 sings next. Most of these contexts, however, occur in only one or two songs, so a model trained on the other songs cannot have learned them. The audio network reaches a similar accuracy without them.
+
+% ======================================================================================================================
+\section*{Analysis}
+
+\subsection*{The audio network errs where the canary leaves its most frequent continuation}
+
+To understand what the audio network has learned, we examined its errors on marron1. We used one network of 500 units trained on features corrected for the recording drift (Materials and methods), the network of Figure~\ref{fig:song}. It predicts 85.4\,\% of the test phrases and errs at 396 of the 2\,669 prediction points. These failures are concentrated on a few classes. The end of the song, missed 79 times out of 92, and the phrases N, O and R together account for 53\,\% of the errors.
+
+Most errors are isolated: 286 of the 396 (72\,\%) are immediately followed by a correct prediction (Figure~\ref{fig:errors}A). In 73\,\% of these isolated errors the network named the most frequent successor of the phrase that it had just heard, and in a further 23\,\% another successor found in the training songs. Only 5\,\% produced a sequence that the training songs never contain. The network thus errs mostly when the canary departs from its habitual continuation. It is not a first-order model for all that: the most frequent successor alone would predict 74.7\,\% of the test phrases, against 85.2\,\% for the network. The errors are also concentrated after a few phrases. B2 alone precedes 21\,\% of the isolated errors, and after B2 the network errs 61 times out of 165, mostly by confusing the phrases N, Q and R that can follow it.
+
+Errors seldom propagate. The remaining 110 errors form 46 runs of two and 6 runs of three. Of the 58 errors that follow another error, 14 predict again the phrase that the network has just predicted wrongly and 7 predict one of its successors (Figure~\ref{fig:errors}B), and only one of these is not also a successor of the phrase that the bird actually sang. Ten of the 14 repeated errors correspond to the most frequent continuation of the last two phrases heard. After R then O, for instance, the canary sings J1 in 78\,\% of the training cases, and the network keeps predicting J1 when the canary sings P instead.
+
+Four observations argue against the idea that an error leaves the network trapped in a wrong state. First, the readout commits to its prediction at a similar point of the phrase after an error and after a correct prediction (at 73\,\% and 85\,\% of the phrase, $p = 0.09$). Second, the state travels as far during the phrase in both cases (0.97 and 1.01 times the median distance for that phrase type, $p = 0.12$). Third, when we graft the end of a test song onto the beginning of a training song and keep only the last two phrases before the prediction point, every repeated error survives: these errors are caused by the last two phrases, not by a state inherited from earlier in the song. Finally, the phrase heard before a repeated or a propagated error tends to be shorter than the phrase that the network expected (median ratios of 0.47 and 0.57, against 0.97 before a correct prediction), although with 13 and 7 cases these differences are not significant ($p = 0.14$ and $p = 0.12$, Mann--Whitney test).
+
+In line with these observations, the state of the network at the prediction points mainly encodes what it has just heard (Figure~\ref{fig:errors}C). The first ten principal components carry 95.1\,\% of the variance of these states. Weighted by the variance of each component, the current phrase explains 83.7\,\% of it, the next phrase 64.9\,\% and the position in the song 3.8\,\%.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/errors.pdf}
+\caption{\textbf{Errors of the audio network on the test songs of marron1} (500 units, seed 0, 396 errors at 2\,669 prediction points). \textbf{(A)} The isolated errors, by the phrase that they predict: the most frequent successor of the last phrase heard in the training songs, another successor found there, or a sequence that the training songs never contain. \textbf{(B)} The errors that follow an error, by their relation to the previous wrong prediction: the same phrase again (repeated), a successor of the wrong phrase (propagated), a successor of the phrase heard only, or neither. \textbf{(C)} Share of the variance of the states at the prediction points that each variable explains, over the first ten principal components weighted by their variance.}
+\label{fig:errors}
+\end{figure}
+
+\subsection*{The temporal pattern of a phrase, not its mean spectrum, places the state}
+
+What is it in a phrase that drives the state towards the right prediction? We first asked whether the average spectrum of the phrase would suffice. With the input frozen at the mean MFCC of each phrase type, we searched for the fixed points and slow points of the network \citep{sussillo2013}. For all 28 phrase types, every search converged on the same single fixed point, reached with a time constant of 0.39\,s, and no slow point appeared. The readout at this fixed point, however, agrees with the readout at the end of the real phrase played in a loop for only 15 of the 28 types, whereas the looped phrase yields the most frequent successor for 21 types. The mean spectrum is therefore not what places the state where the readout expects it. The succession of syllables within the phrase is.
+
+Nor does the state drift steadily towards one continuation while the phrase unfolds. Consider the phrase N, which marron1 follows with A, with S or with the end of the song. On the principal components of the states visited during N, the trajectories that lead to A and to S overlap up to the last frame (Figure~\ref{fig:states}A): the best single component separates the three continuations with a balanced accuracy of 58\,\%, where the full readout reaches 74\,\%. The continuations do separate along the directions that the readout uses (Figure~\ref{fig:states}B), but these directions carry little of the variance of the state, and the separation arises late. Along the first of them, the state oscillates at the rhythm of the syllables of N, five to six per second, in the same way for both continuations, and the two groups part only in the last 50\,ms of the phrase (Figure~\ref{fig:states}C). The information about the next phrase is thus held in low-variance directions of the state, spread over many units, and, for this phrase at least, it lies in the way the phrase ends.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/states.pdf}
+\caption{\textbf{The state of the network during the phrase N of marron1, by next phrase} (blue: N followed by A, 441 occurrences; pink: N followed by S, 299 occurrences; all songs, network of Figure~\ref{fig:errors}). Thin lines: eight occurrences of each continuation drawn at random. Diamonds: the state on the last frame of every occurrence, where the readout predicts. \textbf{(A)} First two principal components of the states during N. \textbf{(B)} First two principal components of the readout scores of the states at the end of N, each mapped back to a direction of the state space (Materials and methods). \textbf{(C)} First of these components against the time before the end of N. Thick line and band: median and quartiles over all the occurrences of a continuation, frame by frame.}
+\label{fig:states}
+\end{figure}
+
+\subsection*{The sound of a phrase varies with the phrases before and after it}
+
+If the continuation of a phrase can be read from the way it is sung, the sound of the phrase should depend on its context, as the activity of HVC neurons does. \citet{cohen2020} tested, for each neuron, whether its activity summed over a phrase differs between renditions of the same phrase type that follow different phrases (past) or precede different phrases (future), using a one-way ANOVA. We applied the same test to the mean activity of each unit of the audio network during each phrase of the test songs, up to four phrases away (Materials and methods). Unlike the sparse neurons of HVC, every unit of the network takes part in every phrase. We therefore report the fraction of the tests, one per unit and phrase context, that reach $p < 0.05$ once the duration of the phrase, its time in the song and the durations of the intermediate phrases are regressed out, and we obtain the chance level by permuting the contexts within each test (Figure~\ref{fig:hidden}).
+
+On marron1, 64\,\% of the tests of the network depend on the previous phrase and 13 to 27\,\% on the phrases two to four steps back, against 3 to 7\,\% after permutation (Figure~\ref{fig:hidden}A). Such a memory is expected of a recurrent network. Two controls show, however, that much of it does not come from the recurrence but from the current phrase itself. The same network run on the frames of the phrase alone, from a zero state, still yields 31\,\% of significant tests for the previous phrase, and the 13 mean MFCC of the phrase, without any network, yield 43\,\%. The canary therefore sings a given phrase type differently depending on the phrase that came before.
+
+The sound of a phrase also anticipates what comes after it. Because the next phrase depends on the previous one, we held the previous phrase fixed and compared only renditions that differ by the next phrase (Figure~\ref{fig:hidden}B). Under this constraint, the mean MFCC of the current phrase still differ with the next phrase in 19\,\% of the tests, against 8\,\% after permutation, and the network run on the current phrase alone in 24\,\% of them. The result holds in all ten canaries (Figure~\ref{fig:hidden}C). One phrase away, the mean MFCC of a phrase differ with the previous phrase in 20 to 44\,\% of the tests, against 4 to 14\,\% after permutation. With the previous phrase held fixed, they differ with the next phrase in 14 to 23\,\% of the tests, 8 to 18 points above the permuted contexts in every bird.
+
+This dependence of the sound on its context is the signature that a hidden state would leave in the song. An annotation erases it by construction, whereas a network that listens to the song can exploit it.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/hidden_states.pdf}
+\caption{\textbf{Hidden states in the network and in the song}, tested as \citet{cohen2020} tested HVC neurons. For each phrase type of the test songs, a one-way ANOVA compares a signal averaged over the phrase between occurrences that differ by the $k$-th phrase before (past) or after (future) it, the phrases in between being fixed. The signal is the mean state of each unit of the audio network (1\,001 units, run on the whole song or on the phrase alone from a zero state), or each of the 13 mean MFCC of the phrase. The duration of the phrase, its time in the song and the durations of the intermediate phrases are regressed out first. \textbf{(A, B)} marron1. In (B), the phrase just before the target is also fixed, so that the test does not reflect the syntax. \textbf{(C)} One phrase away, on each canary. The green bar joins the mean MFCC to the permuted contexts for the future with the previous phrase fixed.}
+\label{fig:hidden}
+\end{figure}
+
+% ======================================================================================================================
+\section*{Discussion}
+
+In ten canaries recorded in three laboratories, a network that listens to the song predicts the next phrase better than the same network driven by the phrase labels, with or without their durations, and better than $n$-grams of the labels. The advantage ranges from 3.3 to 9.7 points. It cannot be attributed to a model better tuned for the audio, because each input had its own hyperparameter search and the order of the $n$-gram was chosen by the same cross-validation, and it persists when the drift of the recordings from day to day is removed from the audio (Materials and methods). The song therefore carries information about its next phrase that the phrase labels do not hold.
+
+The hidden-state analysis indicates where this information lies. The mean spectrum of a phrase differs according to the phrase that will follow, even when the previous phrase is held fixed and the duration of the phrase is regressed out. In the recordings of \citet{cohen2020}, HVC neurons carried information about the past and the future of the song beyond the phrase in progress. Our results suggest that this state also shapes the sound of that phrase, so that a listener can hear part of it. The network does not need a long memory to benefit from it. On marron1, its errors after an error are explained by the last two phrases, and its advantage is largest at the start of the song and after the tenth phrase, where label contexts are least often repeated.
+
+What acoustic feature carries the information remains open. The simplest account is that some annotated phrase types contain acoustic subtypes: if an annotation merges two variants that lead to different continuations, the audio separates them and the labels cannot. Duration alone accounts for only 1 to 4 of the 3 to 10 points, and the sequence of syllables, which adds their rhythm, for part of the remainder. The way a phrase ends, its intensity and its spectral detail are the remaining candidates, and the late separation of the continuations of N points to the first. Permuting durations between renditions of the same type, and decoding the next phrase from parts of a phrase, would tell them apart.
+
+Our study has limitations. Each canary has a single split between training and test songs, and a single annotation. The analyses of the errors and of the dynamics rest on one bird, and they use two networks of equal accuracy, one on the raw MFCC for the fixed points and one on the corrected MFCC for the errors and the trajectories. The hidden-state test is correlational: a phrase that varies with its context shows that the song carries the information, not that the bird or its listeners use it. Finally, the $n$-gram counted on all the songs shows that long label contexts determine most of what marron1 sings. With many more songs per bird, a model of the labels could close part of the gap that we report.
 
 % ======================================================================================================================
 \begingroup
 \small
 \begin{thebibliography}{99}\setlength{\itemsep}{1pt}
-\bibitem[Akiba et al.(2019)]{optuna} Akiba T, Sano S, Yanase T, Ohta T, Koyama M. 2019. Optuna: a next-generation
-  hyperparameter optimization framework. \emph{Proceedings of the 25th ACM SIGKDD International Conference on Knowledge
-  Discovery and Data Mining}: 2623--2631.
-\bibitem[Cohen et al.(2020)]{cohen2020} Cohen Y, Shen J, Semu D, Leman DP, Liberti WA, Perkins LN, Liberti DC,
-  Kotton DN, Gardner TJ. 2020. Hidden neural states underlie canary song syntax. \emph{Nature} \textbf{582}:539--544.
-\bibitem[Cohen et al.(2022)]{cohen2022} Cohen Y, Nicholson DA, Sanchioni A, Mallaber EK, Skidanova V, Gardner TJ.
-  2022. Automated annotation of birdsong with a neural network that segments spectrograms. \emph{eLife}
-  \textbf{11}:e63853.
-\bibitem[Cohen(2022)]{cohen2022data} Cohen Y. 2022. Song recordings and annotation files of 3 canaries used to
-  evaluate training of TweetyNet models for birdsong segmentation and annotation. Dryad, Dataset.
-  \url{https://doi.org/10.5061/dryad.xgxd254f4}.
-\bibitem[Gardner et al.(2005)]{gardner2005} Gardner TJ, Naef F, Nottebohm F. 2005. Freedom and rules: the acquisition
-  and reprogramming of a bird's learned song. \emph{Science} \textbf{308}:1046--1049.
-\bibitem[Giraudon et al.(2021)]{giraudon2021} Giraudon J, Trouvain N, Cazala A, Del Negro C, Hinaut X. 2021. Labeled
-  songs of domestic canary M1-2016-spring (\emph{Serinus canaria}). Zenodo, Dataset, version 0.0.2.
-  \url{https://doi.org/10.5281/zenodo.6521932}.
-\bibitem[Jaeger(2001)]{jaeger2001} Jaeger H. 2001. The ``echo state'' approach to analysing and training recurrent
-  neural networks. GMD Report 148, German National Research Center for Information Technology.
-\bibitem[Luko\v{s}evi\v{c}ius and Jaeger(2009)]{lukosevicius2009} Luko\v{s}evi\v{c}ius M, Jaeger H. 2009. Reservoir
-  computing approaches to recurrent neural network training. \emph{Computer Science Review} \textbf{3}:127--149.
-\bibitem[Markowitz et al.(2013)]{markowitz2013} Markowitz JE, Ivie E, Kligler L, Gardner TJ. 2013. Long-range order
-  in canary song. \emph{PLoS Computational Biology} \textbf{9}:e1003052.
-\bibitem[Sussillo and Barak(2013)]{sussillo2013} Sussillo D, Barak O. 2013. Opening the black box: low-dimensional
-  dynamics in high-dimensional recurrent neural networks. \emph{Neural Computation} \textbf{25}:626--649.
-\bibitem[Trouvain and Hinaut(2021)]{trouvain2021} Trouvain N, Hinaut X. 2021. Canary song decoder: transduction and
-  implicit segmentation with ESNs and LTSMs. \emph{Artificial Neural Networks and Machine Learning, ICANN 2021}:
-  71--82.
+\bibitem[Akiba et al.(2019)]{optuna} Akiba T, Sano S, Yanase T, Ohta T, Koyama M. 2019. Optuna: a next-generation hyperparameter optimization framework. \emph{Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}: 2623--2631.
+\bibitem[Cohen et al.(2020)]{cohen2020} Cohen Y, Shen J, Semu D, Leman DP, Liberti WA, Perkins LN, Liberti DC, Kotton DN, Gardner TJ. 2020. Hidden neural states underlie canary song syntax. \emph{Nature} \textbf{582}:539--544.
+\bibitem[Cohen et al.(2022)]{cohen2022} Cohen Y, Nicholson DA, Sanchioni A, Mallaber EK, Skidanova V, Gardner TJ. 2022. Automated annotation of birdsong with a neural network that segments spectrograms. \emph{eLife} \textbf{11}:e63853.
+\bibitem[Cohen(2022)]{cohen2022data} Cohen Y. 2022. Song recordings and annotation files of 3 canaries used to evaluate training of TweetyNet models for birdsong segmentation and annotation. Dryad, Dataset. \url{https://doi.org/10.5061/dryad.xgxd254f4}.
+\bibitem[Gardner et al.(2005)]{gardner2005} Gardner TJ, Naef F, Nottebohm F. 2005. Freedom and rules: the acquisition and reprogramming of a bird's learned song. \emph{Science} \textbf{308}:1046--1049.
+\bibitem[Giraudon et al.(2021)]{giraudon2021} Giraudon J, Trouvain N, Cazala A, Del Negro C, Hinaut X. 2021. Labeled songs of domestic canary M1-2016-spring (\emph{Serinus canaria}). Zenodo, Dataset, version 0.0.2. \url{https://doi.org/10.5281/zenodo.6521932}.
+\bibitem[Jaeger(2001)]{jaeger2001} Jaeger H. 2001. The ``echo state'' approach to analysing and training recurrent neural networks. GMD Report 148, German National Research Center for Information Technology.
+\bibitem[Luko\v{s}evi\v{c}ius and Jaeger(2009)]{lukosevicius2009} Luko\v{s}evi\v{c}ius M, Jaeger H. 2009. Reservoir computing approaches to recurrent neural network training. \emph{Computer Science Review} \textbf{3}:127--149.
+\bibitem[Markowitz et al.(2013)]{markowitz2013} Markowitz JE, Ivie E, Kligler L, Gardner TJ. 2013. Long-range order in canary song. \emph{PLoS Computational Biology} \textbf{9}:e1003052.
+\bibitem[Sussillo and Barak(2013)]{sussillo2013} Sussillo D, Barak O. 2013. Opening the black box: low-dimensional dynamics in high-dimensional recurrent neural networks. \emph{Neural Computation} \textbf{25}:626--649.
+\bibitem[Trouvain and Hinaut(2021)]{trouvain2021} Trouvain N, Hinaut X. 2021. Canary song decoder: transduction and implicit segmentation with ESNs and LTSMs. \emph{Artificial Neural Networks and Machine Learning, ICANN 2021}: 71--82.
 \end{thebibliography}
 \endgroup
 
