@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Les attracteurs du réservoir</title>
+<script>try { const theme = localStorage.getItem('canopy-theme'); if (theme) document.documentElement.dataset.theme = theme; } catch (e) {}</script>
 <style>
 :root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--card:#f4f3ef;--good:#0ca30c;--bad:#d03b3b}
-@media (prefers-color-scheme: dark){:root{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--card:#1f1f1e}}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--card:#1f1f1e}}
+:root[data-theme=dark]{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--card:#1f1f1e}
+.theme-toggle{float:right;margin-top:4px;font:inherit;font-size:12px;color:var(--ink2);background:var(--bg);border:1px solid var(--grid);padding:3px 9px;cursor:pointer}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
 main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
@@ -52,6 +55,7 @@ table.t th{font-weight:500;color:var(--ink2)}
 </head>
 <body><style id="home-link-style">.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}@media print{.home-link{display:none}}</style>
 <main>
+<button type="button" id="theme" class="theme-toggle"></button>
 <h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Les attracteurs du réservoir</h1>
 <nav class="switch" id="canary" aria-label="Canari" style="margin:8px 0 4px"></nav>
 <p id="intro"></p>
@@ -119,7 +123,7 @@ table.t th{font-weight:500;color:var(--ink2)}
 </div>
 <p class="side" id="focus-text" style="max-width:980px;margin-top:12px"></p>
 
-<h2>Ce que décide le readout dans l'espace des états de la phrase</h2>
+<h2>Ce que décide le readout dans le plan de la vue choisie</h2>
 <p class="note" id="decision-note"></p>
 <div class="withside"><div><span class="switch" id="decision-view"><button type="button" data-view="3d">en 3D</button><button type="button" data-view="2d">dans le plan</button></span> <label class="note"><span id="decision-pc3-name">PC3</span> = <b id="decision-pc3-value"></b> <input type="range" id="decision-pc3" style="vertical-align:middle;width:260px"></label><div class="key" id="decision-key"></div><div id="decision-map" style="height:600px"></div></div><p class="side" id="decision-text"></p></div>
 </main>
@@ -327,7 +331,7 @@ const renderFocus = () => {
   const slider = document.getElementById('decision-pc3');
   document.getElementById('decision-pc3').closest('.withside').style.display = Rmap ? '' : 'none';
   document.getElementById('decision-note').textContent = Rmap
-    ? `La phrase ${N} et la version (${{focus: 'chants enregistrés', focus_denoised: 'chants débruités', focus_day_gain: 'plancher + gain par bande'}[version]}) choisies plus haut. Le plan coloré donne la phrase que choisit le readout en chaque point du plan des deux premières composantes, à la valeur de la troisième que fixe le curseur, les autres composantes au centre des états (${{all: "l'ACP de tous les états des chants, choisie plus haut : son centre est la moyenne de tous les états", end: "l'ACP des états à la fin de la phrase, choisie plus haut : son centre est la moyenne de ces états", wout: "le sous-espace du readout, choisi plus haut : son centre est la moyenne des états à la fin de la phrase", dpca: "la dPCA, choisie plus haut : son centre est la moyenne des états moyens des suites"}[space] ?? "l'ACP des états de la phrase, choisie plus haut : son centre est la moyenne des états pendant la phrase"}). En 3D, le curseur déplace ce plan le long de PC3 et la figure tourne à la souris. Le score d'une classe est linéaire dans l'état, donc les frontières sont droites. Les points sont les fins des occurrences tracées plus haut : leur remplissage donne la phrase que le readout prédit de leur état complet, leur bordure la vraie suite.`
+    ? `La phrase ${N} et la version (${{focus: 'chants enregistrés', focus_denoised: 'chants débruités', focus_day_gain: 'plancher + gain par bande'}[version]}) choisies plus haut. Le plan coloré donne la phrase que choisit le readout en chaque point du plan des deux premières composantes, à la valeur de la troisième que fixe le curseur. Les axes sont ceux de la vue choisie plus haut (${{all: "l'ACP de tous les états des chants", end: "l'ACP des états à la fin de la phrase", wout: "le sous-espace du readout", dpca: "la dPCA"}[space] ?? "l'ACP des états de la phrase"}), et toutes les autres composantes gardent leur moyenne à la fin de la phrase, là où le readout prédit. Un vrai état a aussi des composantes hors de ces trois axes : le fond n'a donc pas toujours la couleur du point. Dans cette vue, il l'a pour ${pct(Rmap.agreement, 0)} des ${Rmap.ends} fins de la phrase. En 3D, le curseur déplace ce plan le long de PC3 et la figure tourne à la souris. Le score d'une classe est linéaire dans l'état, donc les frontières sont droites. Les points sont les fins des occurrences tracées plus haut : leur remplissage donne la phrase que le readout prédit de leur état complet, leur bordure la vraie suite.`
     : `Le readout n'est pas enregistré pour cette phrase.`;
   if (Rmap) {
     const [z0, z1] = range(K3), middle = [...ends.map(e => e.z)].sort((a, b) => a - b)[Math.floor(ends.length / 2)];
@@ -433,6 +437,19 @@ document.getElementById('focus-phrase').onchange = event => { focusPhrase = even
 document.querySelectorAll('#focus-space button').forEach(b => { b.onclick = () => { if (!b.disabled) { pcaSpace = b.dataset.view; Plotly.purge('focus-3d'); Plotly.purge('decision-map'); renderFocus(); } }; });
 document.querySelectorAll('#focus-paths button').forEach(b => { b.onclick = () => { pathsShown = b.dataset.view; renderFocus(); }; });
 document.querySelectorAll('#focus-version button').forEach(b => { b.onclick = () => { if (!b.disabled) { chosenVersion = b.dataset.view; renderFocus(); } }; });
+// ---- light or dark mode: the system's by default, the button's choice kept for the next visits
+const themeButton = document.getElementById('theme');
+const darkMode = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+const themeLabel = () => { themeButton.textContent = darkMode() ? 'Mode clair' : 'Mode sombre'; themeButton.setAttribute('aria-pressed', darkMode()); };
+themeButton.onclick = () => {
+  const theme = darkMode() ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem('canopy-theme', theme); } catch (e) {}
+  themeLabel();
+  drawn3d = drawnReadout = drawnTime = null;  // (the Plotly figures read their colours when drawn: drawn again)
+  renderFocus();
+};
+themeLabel();
 renderFocus();
 </script>
 </body>

@@ -134,17 +134,24 @@ for canary, page in available.items():
             means_during = paths[paths.time >= 0].groupby("occurrence")[["pc1", "pc2", "pc3"]].mean().reindex(compared_occurrences.index)
             clusters = KMeans(2, n_init=10, random_state=0).fit_predict(means_during.fillna(means_during.mean()).to_numpy())
             compared_occurrences = compared_occurrences.assign(variant=np.where(clusters == np.bincount(clusters).argmax(), 1, 2))
-            # (the readout on the space of the three components, the other components at the centre of the states: the score
-            # of each class, offset + pc @ coefficients; with the components of another version rotated by R, pc' = pc R, the
-            # coefficients become coefficients R; absent without readout_map.csv)
+            # (the readout on the space of the three components, the other components at their mean at the end of the phrase:
+            # the score of each class, offset + pc @ coefficients; with the components of another version rotated by R,
+            # pc' = pc R, the coefficients become coefficients R; agreement: the share of the ends of the phrase whose class
+            # on this plane is the one the readout predicts from their full state; absent without readout_map.csv)
             readout, readouts = None, {}
             if (folder / f"{variant}_{MODEL}_{SIZE}_phrase_{phrase}{tag}_readout_map.csv").exists():
                 scores = read(f"phrase_{phrase}{tag}_readout_map")
-                readout = dict(labels=scores.label.astype(str).tolist(), offset=scores.offset.round(5).tolist(),
-                               coefficients=(scores[["pc1", "pc2", "pc3"]].to_numpy() @ rotations["pc"]).round(5).tolist())
-                readouts = {f"readout_{space}": dict(labels=readout["labels"], offset=scores[f"offset_{space}"].round(5).tolist(),
-                                                     coefficients=(scores[[f"{space}{k}" for k in (1, 2, 3)]].to_numpy() @ rotations[space]).round(5).tolist())
-                            for space in rotations if space != "pc" and f"offset_{space}" in scores}
+                ends = paths[paths.to_end == 0].drop_duplicates("occurrence").set_index("occurrence")
+                predicted = compared_occurrences.predicted.astype(str).reindex(ends.index).to_numpy()
+                for space in rotations:
+                    offset, columns = "offset" if space == "pc" else f"offset_{space}", [f"{space}{k}" for k in (1, 2, 3)]
+                    if offset in scores:
+                        coefficients = scores[columns].to_numpy() @ rotations[space]
+                        on_plane = scores.label.astype(str).to_numpy()[(scores[offset].to_numpy() + ends[columns].to_numpy() @ coefficients.T).argmax(axis=1)]
+                        readouts["readout" if space == "pc" else f"readout_{space}"] = dict(
+                            labels=scores.label.astype(str).tolist(), offset=scores[offset].round(5).tolist(), coefficients=coefficients.round(5).tolist(),
+                            agreement=round(float(np.mean(on_plane == predicted)), 4), ends=len(ends))
+                readout = readouts.pop("readout")
             keys = [f"{space}{k}" for space in rotations for k in (1, 2, 3)]
             # (the quartiles of each next phrase on each axis, frame by frame over the last QUARTILE_WINDOW seconds of the
             # phrase, on all its occurrences: to_end the time before the end, q25, q50 and q75 by axis)

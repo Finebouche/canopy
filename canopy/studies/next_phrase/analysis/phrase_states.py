@@ -29,8 +29,8 @@ trajectories.csv (time, next phrase, readout outputs, projection), units.csv (un
 (the share of variance of the first ten principal components of the states during the phrase, and the balanced
 accuracy of the next phrase on each one at the end), pca_paths.csv (each occurrence on the first PATH_COMPONENTS, from
 BEFORE_START s before its start to its end) and readout_map.csv (the readout on the space of the first three components,
-the others at the centre of the states: for each class, the score offset + pc1 * pc1_coefficient + ..., columns label,
-offset, pc1, pc2, pc3). The same on the principal components of all the states of all the songs (every frame, train and
+the others at their mean at the end of the phrase, where the readout predicts: for each class, the score
+offset + pc1 * pc1_coefficient + ..., columns label, offset, pc1, pc2, pc3). The same on the principal components of all the states of all the songs (every frame, train and
 test): the columns all1, all2, all3 of pca_paths.csv, explained_all of pca.csv, and offset_all, all1, all2, all3 of
 readout_map.csv. The same on the principal components of the states at the end of the phrase (one per occurrence, where
 the readout predicts): the columns end1, end2, end3 of pca_paths.csv, explained_end of pca.csv, and offset_end, end1,
@@ -321,14 +321,19 @@ if __name__ == "__main__":
                                      **{f"all{k + 1}": pc_all[k] for k in range(3)}, **{f"end{k + 1}": pc_end[k] for k in range(3)},
                                      **{f"wout{k + 1}": pc_wout[k] for k in range(3)}, **({f"dpca{k + 1}": pc_dpca[k] for k in range(3)} if pc_dpca is not None else {})))
             pca_paths = pd.DataFrame(rows).round(4)
-            # (the readout on the space of the first three components: the state centre + pc1 V1 + pc2 V2 + pc3 V3, the other
-            # components at the centre, gives to each class the score offset + pc1 a1 + pc2 a2 + pc3 a3)
-            readout_map = pd.DataFrame(dict(label=[str(c) for c in classes], offset=center @ Wout + bout, **{f"pc{k + 1}": V[k] @ Wout for k in range(3)},
-                                            offset_all=center_all @ Wout + bout, **{f"all{k + 1}": V_all[k] @ Wout for k in range(3)},
-                                            offset_end=center_end @ Wout + bout, **{f"end{k + 1}": V_end[k] @ Wout for k in range(3)},
-                                            offset_wout=center_end @ Wout + bout, **{f"wout{k + 1}": pattern_wout[k] @ Wout for k in range(3)},
-                                            **(dict(offset_dpca=center_dpca @ Wout + bout, **{f"dpca{k + 1}": encoder_dpca[:, k] @ Wout for k in range(3)})
-                                               if len(demixed) >= 2 else {})))
+            # (the readout on the first three components of each space, in the plane through the mean state at the end of the
+            # phrase: with m the components of center_end, the state center_end + (z1 - m1) V1 + (z2 - m2) V2 + (z3 - m3) V3
+            # gives to each class the score offset + z1 a1 + z2 a2 + z3 a3, where a_k = V_k Wout and
+            # offset = center_end Wout + bout - m a. The other components keep their mean at the end of the phrase, where the
+            # readout predicts; with the centre of the space instead, the plane of the states of all the songs lies far
+            # from the states of the phrase, and agrees with the prediction of 22 % of the ends only)
+            planes = [("pc", V[:3], (center_end - center) @ V[:3].T), ("all", V_all[:3], (center_end - center_all) @ V_all[:3].T),
+                      ("end", V_end[:3], np.zeros(3)), ("wout", pattern_wout[:3], np.zeros(3))]
+            if len(demixed) >= 2:
+                planes.append(("dpca", encoder_dpca.T[:3], decoder_dpca @ (center_end - center_dpca)))
+            readout_map = pd.DataFrame(dict(label=[str(c) for c in classes], **{column: value for space, directions, at_end in planes for column, value in
+                                            [("offset" if space == "pc" else f"offset_{space}", center_end @ Wout + bout - at_end @ (directions @ Wout))]
+                                            + [(f"{space}{k + 1}", directions[k] @ Wout) for k in range(3)]}))
             pca_explained = pd.DataFrame(dict(component=np.arange(1, 11), explained=explained[:10], explained_all=explained_all[:10],
                                                explained_end=explained_end[:10], explained_wout=np.pad(explained_wout[:10], (0, max(0, 10 - len(explained_wout))), constant_values=np.nan),
                                                **(dict(explained_dpca=np.pad(explained_dpca, (0, 7), constant_values=np.nan)) if len(demixed) >= 2 else {})))
