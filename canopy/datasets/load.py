@@ -1,8 +1,8 @@
 """
 Loading of the datasets, one call for all of them: load_dataset(dataset=...) gives the recordings of a dataset of
 DATASETS with their MFCC, their phrases and their train/test split. This module reads the files (annotations, audio,
-caches of the MFCC); what it computes from them is in canopy.datasets.preprocessing (MFCC, phrases, split, scaling) and
-in canopy.datasets.denoising (denoising and corrections of the drift of the recordings). The data are in DATASETS_DIR
+caches of the MFCC); what it computes from them is in canopy.preprocessing.preprocessing (MFCC, phrases, split, scaling) and
+in canopy.preprocessing.denoising (denoising and corrections of the drift of the recordings). The data are in DATASETS_DIR
 (canopy/datasets/data, apart from the code of this package), one folder per dataset.
 
 marron1 (CANARY_DIR): the canary M1 of Giraudon et al. 2021 (M1-2016-spring, https://zenodo.org/records/6521932). Canary
@@ -40,10 +40,11 @@ import soundfile as sf
 from joblib import Parallel, delayed
 from sklearn.preprocessing import LabelEncoder, OneHotEncoder
 
-from canopy.datasets import denoising, download_giraudon2021
-from canopy.datasets.preprocessing import (CANARY_SPLIT_SEED, SONGS_SAMPLING_RATE, SPLIT_BY_DAY, build_phrase_sequences,
-                                           canary_mfcc_config, phrase_boundaries, recording_day, scaled, song_phrases, songs_mfcc,
-                                           split_canary_songs)
+from canopy.datasets import download_giraudon2021
+from canopy.preprocessing import denoising
+from canopy.preprocessing.preprocessing import (CANARY_SPLIT_SEED, SONGS_SAMPLING_RATE, SPLIT_BY_DAY, build_phrase_sequences,
+                                              canary_mfcc_config, phrase_boundaries, recording_day, scaled, song_phrases, songs_mfcc,
+                                              split_canary_songs)
 
 DATASETS_DIR = Path(__file__).resolve().parent / "data"  # (the data of all the datasets, apart from the code of this package)
 CANARY_DIR = DATASETS_DIR / "marron1"  # (tracked: the annotations only)
@@ -62,13 +63,13 @@ ANNOTATIONS_DIR = CANARY_DIR / "annotations"
 
 @dataclass(frozen=True)
 class Vocalizations:
-    """Settings of a dataset: mfcc, the librosa arguments of its MFCC (canopy.datasets.preprocessing.songs_mfcc, at its
-    sampling rate sr); merge_repeats, whether the consecutive segments of the same label are merged (canary phrases);
+    """Settings of a dataset: mfcc, the librosa arguments of its MFCC (canopy.preprocessing.preprocessing.songs_mfcc, at its
+    sampling rate sr), None for a dataset of annotations without audio; merge_repeats, whether the consecutive segments of the same label are merged (canary phrases);
     spectrogram, (n_fft, hop_length, highest frequency in Hz) of the spectrograms shown; context, seconds of silence
     played before and after a segment, at most; speed, playback speed of the audio (sped up or slowed down to be
     audible and playable by a browser: infrasounds, ultrasounds); denoise, whether the audio listened to is denoised by
-    default (canopy.datasets.denoising)."""
-    mfcc: dict
+    default (canopy.preprocessing.denoising)."""
+    mfcc: dict | None
     merge_repeats: bool = False
     spectrogram: tuple = (1024, 256, 10000)
     context: float = 0.2
@@ -88,6 +89,9 @@ DATASETS = {
     "llb11": Vocalizations(dict(canary_mfcc_config(44100), top_db=None), merge_repeats=True),
     "llb16": Vocalizations(dict(canary_mfcc_config(44100), top_db=None), merge_repeats=True),
     **{f"markowitz{bird}": Vocalizations(dict(canary_mfcc_config(48000), top_db=None), merge_repeats=True, ignored_labels=("SIL", "TRASH")) for bird in range(1, 7)},
+    # (the canaries imaged by Cohen et al. 2020, canopy.datasets.convert_cohen2020: annotations by syllable, no audio; ignored:
+    # the label -1, written TRASH, and 100 to 103, the labels left out as noises by canopy.studies.next_phrase.analysis.context_tests)
+    **{f"cohen2020_{bird}": Vocalizations(None, merge_repeats=True, ignored_labels=("SIL", "TRASH", "100", "101", "102", "103")) for bird in range(1, 4)},
     "mouse_usv": Vocalizations(dict(sr=300000, n_mfcc=13, n_fft=1024, win_length=1024, hop_length=256, fmin=20000,
                                     fmax=120000, n_mels=64, lifter=40, deltas=True, top_db=None), spectrogram=(1024, 128, 125000), context=0.05, speed=1 / 16),
 }
@@ -99,7 +103,7 @@ NO_FLOOR_FEATURES_CACHE = FEATURES_CACHE.with_name(f"boundary_features_{SONGS_SA
 # the same MFCC of the recordings denoised (load_dataset(top_db=None, denoise=True))
 DENOISED_FEATURES_CACHE = FEATURES_CACHE.with_name(f"boundary_features_{SONGS_SAMPLING_RATE}_no_floor_denoised.pkl")
 # the same MFCC with a fixed floor of the dB of each mel band (load_dataset(top_db=None, band_floor=True)), in a file named
-# after the settings of this floor (canopy.datasets.denoising); with the gain of each day by mel band too (day_gain=True):
+# after the settings of this floor (canopy.preprocessing.denoising); with the gain of each day by mel band too (day_gain=True):
 # the file of the floor with _band_gain after _no_floor
 BAND_FLOOR_FEATURES_CACHE = FEATURES_CACHE.with_name(f"boundary_features_{SONGS_SAMPLING_RATE}_no_floor_band_floor_{denoising.BAND_FLOOR_FRAMES_PERCENTILE}"
                                                      f"_{denoising.BAND_FLOOR_PERCENTILES[0]}_{denoising.BAND_FLOOR_PERCENTILES[1]}_{denoising.BAND_FLOOR_SPLIT}.pkl")
@@ -158,6 +162,8 @@ def dataset_mfcc(name):
     """({wave: MFCC (frames, 39)}, frame duration (s)) of the recordings of the dataset name (not marron1), from
     its cache, computed and cached if missing."""
     settings, audio_dir, cache = DATASETS[name], DATASETS_DIR / name, mfcc_cache(name)
+    if settings.mfcc is None:
+        raise ValueError(f"{name}: annotations without audio, no MFCC")
     if cache.exists():
         with open(cache, "rb") as f:
             return pickle.load(f)
@@ -259,7 +265,9 @@ def load_dataset(top_db=80.0, dataset="marron1", denoise=False, band_floor=False
     repeated labels merged; ignored: IGNORED_LABELS for marron1, the labels ignored by its dataset in DATASETS for
     another canary, whose songs without any phrase are left out), the train/test split by song of split_canary_songs
     (20 % of the songs in the test set, the same seed for all the canaries; by day of recording with
-    CANOPY_SPLIT_BY_DAY), and the MFCC MinMax-scaled (0, 1) on the train songs.
+    CANOPY_SPLIT_BY_DAY), and the MFCC MinMax-scaled (0, 1) on the train songs. A canary of annotations without audio
+    (cohen2020_1 to 3, for the models of the labels): its songs with their phrases, their boundaries and their split, no
+    MFCC, and None as frame duration.
 
     all_recordings (the analyses of the annotated segments, any dataset): every annotated recording, with its segments
     as its dataset defines them in DATASETS (labels ignored, repeated labels merged or not). marron1 keeps its split
@@ -272,20 +280,27 @@ def load_dataset(top_db=80.0, dataset="marron1", denoise=False, band_floor=False
     top_db: floor of the dB of the mel spectrogram below the maximum of the whole song (librosa's default, 80); None:
     no floor (NO_FLOOR_FEATURES_CACHE), for the next-phrase prediction, since this maximum depends on the future of
     each frame. denoise (marron1, top_db=None only): the MFCC of the recordings denoised
-    (canopy.datasets.denoising.denoised, cached in DENOISED_FEATURES_CACHE): the noise of each recording is the median
+    (canopy.preprocessing.denoising.denoised, cached in DENOISED_FEATURES_CACHE): the noise of each recording is the median
     power of its frames outside its annotated segments (SIL and TRASH are not segments), subtracted DENOISE_OVER times
-    (the settings of canopy.datasets.denoising);
+    (the settings of canopy.preprocessing.denoising);
     a recording without enough such frames is kept as it is. band_floor (marron1, top_db=None, not denoised, cached in
     BAND_FLOOR_FEATURES_CACHE): the dB of each mel band at least a fixed floor, just above the background of the train
     recordings (BAND_FLOOR_PERCENTILES, lower above BAND_FLOOR_SPLIT): the bands with the background only take the same
     value in all the recordings, whatever their noise, the song above the floor is unchanged, and no frame depends on
     its future. day_gain (marron1, top_db=None, with band_floor, not denoised, split by song only): after the floor,
-    the dB of each mel band minus the gain of the day of recording in this band (canopy.datasets.denoising.day_band_gains on the train recordings
+    the dB of each mel band minus the gain of the day of recording in this band (canopy.preprocessing.denoising.day_band_gains on the train recordings
     as they are), on the cells above the floor only: the song has the same level and spectrum every day, wherever the
     bird and the microphone were (a path between them that changes the spectrum of all the classes alike), and the
     background, the same every day, stays at the floor.
     """
     settings = DATASETS[dataset]
+    if settings.mfcc is None:  # (annotations without audio: the phrases of the songs and their split, no MFCC)
+        if all_recordings or denoise or band_floor or day_gain:
+            raise ValueError(f"{dataset}: annotations without audio, only its songs for the studies of the labels")
+        by_song = dict(tuple(annotations_of(dataset).groupby("wave")))
+        phrases = {w: song_phrases(rows, w, settings.ignored_labels, settings.merge_repeats) for w, rows in by_song.items()}
+        train_songs, test_songs = split_canary_songs(sorted(w for w in phrases if phrases[w]))
+        return {w: dict(phrases=phrases[w], boundaries=phrase_boundaries(phrases[w])) for w in train_songs + test_songs}, train_songs, test_songs, None
     if dataset != "marron1":
         if top_db is not None or band_floor or day_gain:
             raise ValueError(f"{dataset}: its MFCC are cached without floor of the dB (top_db=None, no band_floor, no day_gain) only")

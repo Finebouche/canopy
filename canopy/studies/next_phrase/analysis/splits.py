@@ -5,7 +5,7 @@ test day is also in training; with whole days drawn at random, its neighboring d
 can be interpolated; with the last days in test, only extrapolated. Three splits, about TEST_SPLIT of the songs in
 test each:
   - "songs at random": the songs drawn at random (sklearn's GroupShuffleSplit by song, the former split of canopy);
-  - "days at random": whole days drawn at random (canopy.datasets.preprocessing.split_canary_songs with by_day);
+  - "days at random": whole days drawn at random (canopy.preprocessing.preprocessing.split_canary_songs with by_day);
   - "last days": the latest days, as long as each one brings the test set closer to TEST_SPLIT of the songs;
 the first two with the seeds SEEDS (the last one has a single draw). For each split, the reservoir MODEL of each size
 of SIZES (the hyperparameters of the best trial of its study, optimized with the former split: the same for every
@@ -24,7 +24,7 @@ import pandas as pd
 from sklearn.model_selection import GroupShuffleSplit
 
 from canopy.common import pretrain_phrases
-from canopy.datasets.preprocessing import recording_day, split_canary_songs
+from canopy.preprocessing.preprocessing import recording_day, split_canary_songs
 from canopy.models.reservoirs import build
 from canopy.settings import PREFIXES, outputs_dir, study_name
 from canopy.studies.common import best_trial

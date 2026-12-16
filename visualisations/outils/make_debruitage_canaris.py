@@ -3,7 +3,7 @@ Writes visualisations/résultats/debruitage_des_canaris.html: the background noi
 fridge or a fan near the cage: a steady noise, strong below 1 kHz, whose level changes from one recording to another)
 and its removal, shown before and after on a few recordings.
 
-Denoising (canopy.datasets.denoising.noise_profile and denoised): the noise of a recording is, for each frequency,
+Denoising (canopy.preprocessing.denoising.noise_profile and denoised): the noise of a recording is, for each frequency,
 the median power of its frames outside the phrases (SIL and TRASH are not phrases) divided by ln 2: the mean power of a
 steady noise, whatever the loud sounds outside the phrases (calls, other birds). Each bin of the spectrogram of the
 recording is then multiplied by 1 - OVER * noise power / its power (spectral subtraction, Wiener gain), at least
@@ -28,8 +28,8 @@ visualisations/résultats/debruitage_des_canaris/. The page gives, for the whole
 The current treatment of the drift between the days of marron1, for the next-phrase prediction
 (canopy.datasets.load.load_dataset(band_floor=True, day_gain=True)), is heard on two recordings, the first ones in the order of
 their names of each day of FLOOR_DAYS (May 26: a low noise added from May 23 to 28; June 11: without it). Each receives
-the fixed floor of each mel band of the MFCC (canopy.datasets.denoising.mel_band_floor on the train recordings), then, on the cells
-above the floor, the gain of its day of recording in each band (canopy.datasets.denoising.day_band_gains on the train recordings):
+the fixed floor of each mel band of the MFCC (canopy.preprocessing.denoising.mel_band_floor on the train recordings), then, on the cells
+above the floor, the gain of its day of recording in each band (canopy.preprocessing.denoising.day_band_gains on the train recordings):
 the same extract before and after, marron1_gain_<k>_before.ogg, _after.ogg and their spectrograms. What the reservoir receives of the floor, in the sound: the MinMax scaling of the MFCC removes a constant floor, so only
 how far each mel band is above its floor is left. In each frame of the spectrogram of the MFCC, a band at its floor is
 made silent and a band above it keeps its excess, over a floor brought to the same level in all the bands (the median of
@@ -83,9 +83,9 @@ import pandas as pd
 import soundfile as sf
 from scipy.signal import resample_poly
 
-from canopy.datasets.denoising import BAND_FLOOR_SPLIT, day_band_gains, denoised, mel_band_floor, noise_profile
+from canopy.preprocessing.denoising import BAND_FLOOR_SPLIT, day_band_gains, denoised, mel_band_floor, noise_profile
 from canopy.datasets.load import DATASETS_DIR, annotations_of_songs, download_canary_if_needed, load_songs
-from canopy.datasets.preprocessing import SONGS_SAMPLING_RATE, canary_mfcc_config, recording_day, song_phrases
+from canopy.preprocessing.preprocessing import SONGS_SAMPLING_RATE, canary_mfcc_config, recording_day, song_phrases
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "visualisations" / "résultats" / "debruitage_des_canaris.html"

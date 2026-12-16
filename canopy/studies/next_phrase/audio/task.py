@@ -29,13 +29,13 @@ from sklearn.metrics import f1_score
 
 from canopy.common import pretrain_phrases
 from canopy.datasets.load import annotations_of_songs, load_dataset
-from canopy.datasets.preprocessing import SONGS_SAMPLING_RATE, canary_mfcc_config, song_phrases
+from canopy.preprocessing.preprocessing import SONGS_SAMPLING_RATE, canary_mfcc_config, song_phrases
 from canopy.models.reservoirs import CHUNK, build, state_chunks, states
 from canopy.settings import CALLS, DATASET_NAME, DELTAS_ONLY, FLOOR_BAND_GAIN, MFCC_AND_DELTAS, RESET, RIDGE_SOLVER
 
 START, END = "START", "END"
 N_STATIC = 13  # MFCC, before their deltas and delta-deltas in the cached features
-DELTA_WIDTH = 9  # (frames of the window of librosa.feature.delta, its default, in canopy.datasets.preprocessing.songs_mfcc)
+DELTA_WIDTH = 9  # (frames of the window of librosa.feature.delta, its default, in canopy.preprocessing.preprocessing.songs_mfcc)
 DELAY = canary_mfcc_config(SONGS_SAMPLING_RATE)["win_length"] / 2 / SONGS_SAMPLING_RATE
 BACKGROUND_MARGIN, MIN_BACKGROUND = 2, 50  # (frames: load_task_dataset with background_mean)
 
@@ -47,11 +47,14 @@ def prepare(songs, train_songs, frame):
     these delayed deltas and delta-deltas) and, for each song, its phrases
     songs[w]["next_phrases"] (with the calls if CALLS) and the prediction points: songs[w]["points"] (frame of each
     point, -1 for the initial zero state), songs[w]["starts"] (first frame of the phrase ending at each point, -1 for
-    the point before the first phrase) and songs[w]["next"] (label of the next phrase, END after the last one).
+    the point before the first phrase) and songs[w]["next"] (label of the next phrase, END after the last one). A song
+    without MFCC (a canary of annotations without audio) has its phrases and its next labels only.
     Returns the classes (the phrase labels and END).
     """
     annotations = annotations_of_songs() if CALLS else None
     for song in songs.values():
+        if "mfcc" not in song:  # (a canary of annotations without audio, for the models of the labels: no input, no frame)
+            continue
         if DELTAS_ONLY or MFCC_AND_DELTAS:
             # (the deltas of librosa.feature.delta are centred on a window of DELTA_WIDTH frames: at a frame they would
             # see DELTA_WIDTH // 2 frames of the future, twice that for the delta-deltas, the beginning of the next phrase
@@ -69,9 +72,10 @@ def prepare(songs, train_songs, frame):
         song["next_phrases"] = phrases
         labels = [label for _, _, label in phrases]
         times = [phrases[0][0]] + [end for _, end, _ in phrases]  # before the 1st, after each phrase
-        song["points"] = np.array([min(int(np.floor((t - DELAY) / frame)), len(song["mfcc"]) - 1) for t in times])
-        song["points"] = np.maximum(song["points"], -1)
-        song["starts"] = np.array([-1] + [int(np.floor(start / frame)) for start, _, _ in phrases])
+        if "mfcc" in song:
+            song["points"] = np.array([min(int(np.floor((t - DELAY) / frame)), len(song["mfcc"]) - 1) for t in times])
+            song["points"] = np.maximum(song["points"], -1)
+            song["starts"] = np.array([-1] + [int(np.floor(start / frame)) for start, _, _ in phrases])
         song["next"] = np.array(labels + [END], dtype=object)
     return np.array(sorted({label for song in songs.values() for label in song["next"]} - {END}) + [END], dtype=object)
 

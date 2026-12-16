@@ -20,7 +20,7 @@ import sys
 import numpy as np
 
 from canopy.common import RIDGES, pretrain_phrases
-from canopy.datasets.preprocessing import cv_folds
+from canopy.preprocessing.preprocessing import cv_folds
 from canopy.studies.common import longest_phrase, run_study
 from canopy.models.reservoirs import ESN_MODELS, HAG_MODELS, build, normal_equations, parts, readout_outputs, ridge_readout
 from canopy.settings import CV_SEED, FOLD_SEED, N_FOLDS

@@ -39,7 +39,7 @@ from scipy.linalg import orthogonal_procrustes
 from sklearn.cluster import KMeans
 
 from canopy.common import label_colors, phrase_colors
-from canopy.datasets.preprocessing import recording_day
+from canopy.preprocessing.preprocessing import recording_day
 
 # (canary: the prefix of its studies, the phrase shown first, its page)
 CANARIES = dict(marron1=("next_phrase_calls_leak", "N", "attracteurs.html"), llb16=("llb16_next_phrase_leak", "8", "attracteurs_llb16.html"))

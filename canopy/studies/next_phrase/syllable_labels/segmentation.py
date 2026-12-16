@@ -5,8 +5,9 @@ syllable per step (canopy.studies.next_phrase.syllable_labels.task).
     in the audio as for the GAN of the syllables (canopy.studies.syllable_generation.syllables: threshold crossings of
     the smoothed power of the song, the threshold relative to the level of the phrase), and a phrase where none is
     found counts one syllable;
-  - llb3, llb11 and llb16 are annotated by syllable: the syllables of a phrase are its annotated segments.
-Phrases: those of the next phrase (canopy.datasets.preprocessing.song_phrases: the ignored labels removed, SIL and TRASH for
+  - llb3, llb11 and llb16, and cohen2020_1 to 3 (no audio), are annotated by syllable: the syllables of a phrase are its
+    annotated segments.
+Phrases: those of the next phrase (canopy.preprocessing.preprocessing.song_phrases: the ignored labels removed, SIL and TRASH for
 marron1 with its calls, those of canopy.datasets.load for the others, and the repeated labels merged), in
 their order in the song.
 
@@ -24,7 +25,7 @@ from scipy.signal import resample_poly
 
 from canopy.datasets.load import (DATASETS as VOCALIZATIONS, DATASETS_DIR, annotations_of_songs,
                                   download_canary_if_needed)
-from canopy.datasets.preprocessing import song_phrases
+from canopy.preprocessing.preprocessing import song_phrases
 from canopy.settings import DATASET_NAME
 from canopy.studies.next_phrase.syllable_labels.task import COUNTS
 from canopy.studies.syllable_generation.syllables import SAMPLING_RATE, smoothed_power, syllable_bounds
@@ -56,8 +57,9 @@ if __name__ == "__main__":
         annotations["syll"] = annotations["syll"].astype(str)
         ignored = VOCALIZATIONS[DATASET_NAME].ignored_labels
     paths = {path.name: path for path in audio_dir.rglob("*.wav")}
-    waves = sorted(set(annotations["wave"]) & set(paths))
-    if DATASET_NAME.startswith("llb"):
+    # (the annotated recordings with their audio; all of them for a canary of annotations without audio)
+    waves = sorted(set(annotations["wave"]) & set(paths)) if VOCALIZATIONS[DATASET_NAME].mfcc is not None else sorted(set(annotations["wave"]))
+    if DATASET_NAME.startswith(("llb", "cohen2020")):
         # annotated by syllable: the phrases of song_phrases (ignored labels removed, the consecutive segments of the
         # same label merged), each counting the segments merged into it
         by_song = []

@@ -33,6 +33,9 @@ CLAUDE.md
 /canopy/datasets/data/bengalese_gy6or6/
 /canopy/datasets/data/canary_song_archive/
 /canopy/datasets/data/cohen2020/
+/canopy/datasets/data/cohen2020_[1-3]/
+# (archives of data folders made by hand: too large for GitHub)
+/canopy/datasets/data/*.zip
 /canopy/datasets/data/kerguelen2014/
 /canopy/datasets/data/llb3/
 /canopy/datasets/data/llb11/

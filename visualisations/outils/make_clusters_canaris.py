@@ -4,7 +4,7 @@ Writes visualisations/résultats/clusters_des_canaris.html: one UMAP in 3D of th
 they are or from the MFCC of their denoised recordings.
 
 Phrases: the annotated segments, silences (SIL) and noises (TRASH) ignored, the consecutive segments of the same label
-merged (canopy.datasets.preprocessing.song_phrases). JOINT_POINTS phrases of each canary, drawn at random, are reduced together
+merged (canopy.preprocessing.preprocessing.song_phrases). JOINT_POINTS phrases of each canary, drawn at random, are reduced together
 by one UMAP in 3D (15 neighbors, min_dist 0.1).
 
 Description of a phrase: its rhythm, without the mean of its MFCC. The trajectory x(t) of its 13 MFCC (those of
@@ -23,7 +23,7 @@ the phrases of at least 3 annotated syllables, the period is within 15 % of the 
 are of its class with this description, 93.5 % with the mean of the 13 MFCC that the page used before.
 
 Denoised MFCC (the page "Débruitage des canaris"): the same description from each recording after the removal of its
-background noise (canopy.datasets.denoising.denoised, OVER times the noise subtracted, nothing kept below the lowest frequency
+background noise (canopy.preprocessing.denoising.denoised, OVER times the noise subtracted, nothing kept below the lowest frequency
 of the MFCC, the short noises over all the frequencies detected between LOW_BAND[0] and LOW_BAND[1] Hz and subtracted).
 The noise of a recording: the median
 power of each frequency over its frames outside the phrases, divided by ln 2 (noise_profile). A recording without
@@ -66,8 +66,8 @@ from scipy.linalg import orthogonal_procrustes
 from sklearn.neighbors import NearestNeighbors
 
 from canopy.datasets.load import DATASETS, annotations_of, load_dataset, recordings_of
-from canopy.datasets.preprocessing import song_phrases, songs_mfcc
-from canopy.datasets.denoising import denoised, noise_profile
+from canopy.preprocessing.preprocessing import song_phrases, songs_mfcc
+from canopy.preprocessing.denoising import denoised, noise_profile
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "visualisations" / "résultats" / "clusters_des_canaris.html"

@@ -13,7 +13,7 @@ context was not seen, it keeps a longer context only if it was seen often enough
     candidate shorter than max_order is extended by one older label.
   - predict: the distribution of the next label after the longest suffix of the history in the tree, smoothed:
     (1 - |classes| gamma_min) P(σ|s) + gamma_min.
-p_min and r are chosen on the train songs, by the cross-validation of the studies (canopy.datasets.preprocessing.cv_folds,
+p_min and r are chosen on the train songs, by the cross-validation of the studies (canopy.preprocessing.preprocessing.cv_folds,
 N_FOLDS folds by song), as the pair of P_MINS × RATIOS with the best mean accuracy; then the tree is grown on all the
 train songs and scored on the test songs.
 
@@ -27,7 +27,7 @@ from collections import Counter
 import numpy as np
 import pandas as pd
 
-from canopy.datasets.preprocessing import cv_folds
+from canopy.preprocessing.preprocessing import cv_folds
 from canopy.settings import CALLS, DATASET_PREFIX, FOLD_SEED, N_FOLDS, outputs_dir
 from canopy.studies.next_phrase.audio.task import load_task_dataset, metrics
 from canopy.studies.next_phrase.phrase_labels.ngrams import phrase_sequence

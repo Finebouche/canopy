@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from canopy.datasets.load import annotations_of_songs
-from canopy.datasets.preprocessing import build_phrase_sequences
+from canopy.preprocessing.preprocessing import build_phrase_sequences
 
 RIDGES = 10.0 ** np.arange(-14, 3)
 NB_PRETRAIN_PHRASES = 500

@@ -31,7 +31,7 @@ from hag.performances.batched_reservoir import PARAMETERS, _run  # noqa: E402
 from hag.performances.esn_model_evaluation import to_jax_node  # noqa: E402
 
 from canopy.common import pretrain_phrases  # noqa: E402
-from canopy.datasets.preprocessing import cv_folds# noqa: E402
+from canopy.preprocessing.preprocessing import cv_folds# noqa: E402
 from canopy.studies.common import conditions  # noqa: E402
 from canopy.models.reservoirs import build  # noqa: E402
 from canopy.settings import FOLD_SEED, N_FOLDS, PREFIXES  # noqa: E402

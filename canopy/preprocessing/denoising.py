@@ -17,7 +17,7 @@ import pandas as pd
 from joblib import Parallel, delayed
 from scipy.ndimage import maximum_filter1d, median_filter, uniform_filter, uniform_filter1d
 
-from canopy.datasets.preprocessing import SONGS_SAMPLING_RATE, recording_day, song_phrases
+from canopy.preprocessing.preprocessing import SONGS_SAMPLING_RATE, recording_day, song_phrases
 
 MIN_NOISE_FRAMES = 20  # frames of the STFT without segment, at least, for a noise profile
 GAIN_FLOOR = 0.05  # lowest gain of the denoising (-26 dB: some background left, fewer artifacts)

@@ -6,7 +6,7 @@ journals, canopy/datasets/data/corrections/<canary>.csv, and written into these 
 of marron1, tracked, are corrected in their own files).
 
 A journal has one row per correction of a phrase: "wave" (its recording), "start" and "end" (s, the phrase as merged by
-canopy.datasets.preprocessing.song_phrases: its consecutive segments of the same label), "label" (its label in the source),
+canopy.preprocessing.preprocessing.song_phrases: its consecutive segments of the same label), "label" (its label in the source),
 "new_label" (the corrected one) and "note" (why). Every annotated segment of the recording with this label between start
 and end (to TOLERANCE s) takes the new label. Applying a journal again changes nothing: the segments already corrected
 no longer have the old label.

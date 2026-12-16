@@ -4,7 +4,7 @@ spectrogram per phrase in a grid, the canary and the class chosen in lists (the 
 phrases des canaris", their classes with their family of classes_des_canaris/groupes.json). The thumbnails share the
 same scales (PX_PER_SECOND pixels per second, phrases cut to MAX_SECONDS; 0 to MAX_HZ Hz in HEIGHT bands; dB relative
 to the maximum of the phrase, DB_RANGE dB shown), computed on the recording denoised as in the page "Débruitage des
-canaris" (canopy.datasets.denoising.denoised: noise of the recording, the median power of each frequency outside
+canaris" (canopy.preprocessing.denoising.denoised: noise of the recording, the median power of each frequency outside
 its phrases, subtracted OVER times, nothing kept below BAND[0] Hz, the short noises over all the frequencies detected
 between LOW_BAND[0] and LOW_BAND[1] Hz; a recording with too few frames outside its phrases: the QUANTILE of the power
 of each frequency instead). Above the grid, the mean thumbnail of the class (the mean dB of its phrases aligned on
@@ -18,7 +18,7 @@ seconds before and after, resampled to AUDIO_RATE Hz and normalized to the same 
 canopy/datasets/data, from its start to its end: the page plays it only on this machine).
 
 Phrases: the annotated segments, silences (SIL) and noises (TRASH) ignored, the consecutive segments of the same label
-merged (canopy.datasets.preprocessing.song_phrases); the calls of marron1 are a class.
+merged (canopy.preprocessing.preprocessing.song_phrases); the calls of marron1 are a class.
 
 Written in visualisations/résultats/phrases_des_classes/ (not tracked: about 100 000 thumbnails): <canary>.js (the
 phrases of its classes, read by the page with a script tag: the page works opened as a file), <canary>/<class>.webp
@@ -46,8 +46,8 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 from canopy.datasets.load import DATASETS_DIR, annotations_of_songs, download_canary_if_needed
-from canopy.datasets.preprocessing import song_phrases
-from canopy.datasets.denoising import denoised, noise_profile
+from canopy.preprocessing.preprocessing import song_phrases
+from canopy.preprocessing.denoising import denoised, noise_profile
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "visualisations" / "résultats" / "phrases_des_classes.html"

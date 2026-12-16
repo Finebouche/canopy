@@ -1,7 +1,7 @@
 """
 Level of the song of marron1 by day of recording: does the gain of the recordings drift from one day to another?
 
-The level of a phrase is that of canopy.datasets.denoising.day_gains: the 90th percentile over its frames of the dB of each mel band
+The level of a phrase is that of canopy.preprocessing.denoising.day_gains: the 90th percentile over its frames of the dB of each mel band
 of the MFCC, averaged over the 15 bands where its class is the loudest, and level = level of the class + gain of the
 day. It is measured on the recordings denoised as for canopy.datasets.load.load_dataset(denoise=True) (the noise of each
 recording subtracted: the level is that of the song alone), on all the songs, and compared with:
@@ -12,7 +12,7 @@ recording subtracted: the level is that of the song alone), on all the songs, an
     frames away, averaged over the mel bands under and above BAND_FLOOR_SPLIT): a gain of the recording moves the
     background too, the distance or the loudness of the bird does not.
 
-The gain of each day by mel band (canopy.datasets.denoising.day_band_gains, on the train songs as recorded, BAND_GAIN_BAND Hz): a
+The gain of each day by mel band (canopy.preprocessing.denoising.day_band_gains, on the train songs as recorded, BAND_GAIN_BAND Hz): a
 place of the microphone or of the bird changes the shape of the spectrum, not only its level.
 
 The gain of each class of phrase by mel band (all the songs as recorded, the bands of the MFCC), each period of
@@ -43,11 +43,11 @@ import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
 
-from canopy.datasets.denoising import (BACKGROUND_MARGIN, BAND_FLOOR_SPLIT, DAY_GAIN_PERCENTILE, DENOISE_LOW_BAND,
-                                       DENOISE_OVER, DENOISE_WINDOW, MIN_BACKGROUND, day_band_gains, day_gains,
-                                       denoised, noise_profile)
+from canopy.preprocessing.denoising import (BACKGROUND_MARGIN, BAND_FLOOR_SPLIT, DAY_GAIN_PERCENTILE, DENOISE_LOW_BAND,
+                                          DENOISE_OVER, DENOISE_WINDOW, MIN_BACKGROUND, day_band_gains, day_gains,
+                                          denoised, noise_profile)
 from canopy.datasets.load import annotations_of_songs, load_songs
-from canopy.datasets.preprocessing import SONGS_SAMPLING_RATE, canary_mfcc_config, recording_day, song_phrases
+from canopy.preprocessing.preprocessing import SONGS_SAMPLING_RATE, canary_mfcc_config, recording_day, song_phrases
 from canopy.settings import outputs_dir
 
 BAND_GAIN_BAND = (500, 10000)  # (Hz: the band of the gain by mel band)

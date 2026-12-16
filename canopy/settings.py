@@ -23,7 +23,7 @@ their names, their storage, the cross-validation.
     or "cmaes", and CANOPY_SAMPLER_REPEAT: its repetition, 0 (default), 1... (canopy.studies.next_phrase.samplers;
     studies "next_phrase_..._<sampler>_r<repetition>_"); the other studies always use TPE;
   CANOPY_SPLIT_BY_DAY=1: the train/test split and the folds of the studies by day of recording instead of by song
-    (canopy.datasets.preprocessing.split_canary_songs and cv_folds; studies "days_..."; the results are the same:
+    (canopy.preprocessing.preprocessing.split_canary_songs and cv_folds; studies "days_..."; the results are the same:
     canopy.studies.next_phrase.analysis.splits);
   CANOPY_N_TRIALS: trials of a study (400); CANOPY_WORKERS: processes optimizing a study (1);
   CANOPY_JOB_STUDIES_DIR: folder of the Optuna database of a job (set by slurm/canary.sbatch, in /dev/shm during the
@@ -33,7 +33,9 @@ their names, their storage, the cross-validation.
     decomposition of the centered states, stable with the smallest coefficients);
   CANOPY_DATASET: the canary of the studies, "marron1" (default), or "llb3", "llb11" or "llb16" (three other canaries,
     Cohen et al. 2022, eLife; canopy.datasets.load.load_dataset), or "markowitz1" to "markowitz6" (six Waterslager canaries,
-    Markowitz et al. 2013, PLoS Comput. Biol.; canopy.datasets.convert_markowitz2013). Only the next phrase from the audio, from the labels and
+    Markowitz et al. 2013, PLoS Comput. Biol.; canopy.datasets.convert_markowitz2013), or "cohen2020_1" to "cohen2020_3" (the three
+    canaries imaged by Cohen et al. 2020, Nature; canopy.datasets.convert_cohen2020: annotations without audio). Only the next
+    phrase from the audio (not for cohen2020_1 to 3), from the labels and
     from the syllables run on them (DATASET_STUDIES), without calls (they have none); their Optuna studies, in
     outputs/<study>/hpo/<dataset>_db.sqlite3, and their results are prefixed with "<dataset>_" (PREFIXES,
     DATASET_PREFIX);
@@ -90,7 +92,8 @@ RIDGE_SOLVER = os.environ.get("CANOPY_RIDGE_SOLVER", "svd")
 XENO_CANTO_KEY = os.environ.get("CANOPY_XENO_CANTO_KEY")
 
 DATASET_NAME = os.environ.get("CANOPY_DATASET", "marron1")
-DATASETS = ("marron1", "llb3", "llb11", "llb16", *(f"markowitz{bird}" for bird in range(1, 7)))
+# (cohen2020_1 to 3: the canaries imaged by Cohen et al. 2020, annotations without audio, for the studies of the labels only)
+DATASETS = ("marron1", "llb3", "llb11", "llb16", *(f"markowitz{bird}" for bird in range(1, 7)), *(f"cohen2020_{bird}" for bird in range(1, 4)))
 DATASET_STUDIES = ("next_phrase", "next_phrase_labels", "next_syllable")  # (the studies which run on the other datasets than marron1)
 if DATASET_NAME not in DATASETS:
     raise ValueError(f"CANOPY_DATASET={DATASET_NAME}: one of {DATASETS}")
@@ -99,7 +102,7 @@ if DATASET_NAME != "marron1" and CALLS:
 DATASET_PREFIX = "" if DATASET_NAME == "marron1" else f"{DATASET_NAME}_"  # (names of the studies and of the results)
 DATABASE_NAME = f"{DATASET_NAME}_db.sqlite3"
 
-N_FOLDS = 3  # (cross-validation by song on the train songs, by day with CANOPY_SPLIT_BY_DAY=1: canopy.datasets.preprocessing.cv_folds)
+N_FOLDS = 3  # (cross-validation by song on the train songs, by day with CANOPY_SPLIT_BY_DAY=1: canopy.preprocessing.preprocessing.cv_folds)
 FOLD_SEED = 0
 CV_SEED = 1000  # (the matrices of fold k drawn with np.random.seed(CV_SEED + k), the same for all the trials)
 
@@ -114,7 +117,7 @@ PREFIXES = {"phrase_boundaries": "",  # (the boundary studies have no variant: n
             "syllables_classification": "syllables_" + "gains_" * INPUT_GAINS + "leak_" * LEAK}
 
 
-# (CANOPY_SPLIT_BY_DAY=1: the split by day of recording, canopy.datasets.preprocessing.SPLIT_BY_DAY; studies "days_...")
+# (CANOPY_SPLIT_BY_DAY=1: the split by day of recording, canopy.preprocessing.preprocessing.SPLIT_BY_DAY; studies "days_...")
 SPLIT_BY_DAY = os.environ.get("CANOPY_SPLIT_BY_DAY") == "1"
 PREFIXES = {study: DATASET_PREFIX + "days_" * SPLIT_BY_DAY + prefix for study, prefix in PREFIXES.items()}
 

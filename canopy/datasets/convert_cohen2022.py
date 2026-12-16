@@ -17,7 +17,7 @@ import pandas as pd
 import soundfile as sf
 
 from canopy.datasets.load import DATASETS_DIR
-from canopy.datasets.preprocessing import SONGS_SAMPLING_RATE
+from canopy.preprocessing.preprocessing import SONGS_SAMPLING_RATE
 
 
 def convert(archive, bird):

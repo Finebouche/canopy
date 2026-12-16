@@ -33,7 +33,8 @@ optimized with Optuna on the train songs, and evaluated on the test songs with p
 
 | Folder | Content |
 |:--|:--|
-| `canopy/datasets` | The loading of all the datasets, one call for all of them (`load.py`: `load_dataset`, their annotations, their recordings and the caches of their MFCC), what it computes from the files (`preprocessing.py`: MFCC, phrases, train/test split by song, scaling), the denoising and the corrections of the drift of the recordings (`denoising.py`), the scripts that fetch the data (`download_<source>.py`, `convert_<source>.py`) and the corrections of the annotations; the data are in `canopy/datasets/data` |
+| `canopy/datasets` | The loading of all the datasets, one call for all of them (`load.py`: `load_dataset`, their annotations, their recordings and the caches of their MFCC), the scripts that fetch the data (`download_<source>.py`, `convert_<source>.py`) and the corrections of the annotations; the data are in `canopy/datasets/data` |
+| `canopy/preprocessing` | What the loading computes from the files (`preprocessing.py`: MFCC, phrases, train/test split by song, scaling), and the denoising and the corrections of the drift of the recordings (`denoising.py`) |
 | `canopy/datasets/data/marron1` | The dataset: its annotations (`annotations/`, tracked), those of the Zenodo record corrected (5 shifted songs, 21 relabeled phrases then 41 relabeled segments, see `load.py`); its audio and MFCC caches (not tracked) |
 | `canopy` | Shared parts: the settings of the studies from the variables `CANOPY_*`, their names and their output folders (`settings.py`), the ridge coefficients, the colors of the labels and the HAG pretraining phrases (`common.py`) |
 | `canopy/models` | Reservoirs of the tasks (`reservoirs.py`, in JAX); the readouts trained online and of order 2 are studied in [bachue](https://github.com/Finebouche/bachue) |
@@ -47,7 +48,7 @@ optimized with Optuna on the train songs, and evaluated on the test songs with p
 | `visualisations` | HTML pages that gather the results and explanations of a paper, `papiers.html` (the six papers planned), `cours/` (explanations and state of the art) and `résultats/` (the results: `effet_des_annotations.html`, `modes_de_lecture.html`); listed in `visualisations/index.html` |
 | `slurm` | Jobs on PlaFRIM: HPO, evaluations (`submit_canary.sh`, `submit_next_phrase.sh`, `submit_syllables.sh`, `canary.sbatch`) |
 | `ETAT_DES_TRAVAUX.md` | State of the work (in French): what was tested, the conclusions, what to rerun with the final annotations |
-| `notebooks` | The notebooks, each with the module of its figures: `1. Exploration.ipynb` (`exploration_plots.py`: statistics of the songs, split, next-phrase prediction along a song, space of the phrases), `2. Outliers study.ipynb` (`outliers_plots.py`: the mislabeled segments of several species), `3. Génération de syllabes.ipynb` (`syllable_generation_plots.py`: the syllables of the GAN); their first cell makes the root of canopy the working directory |
+| `notebooks` | The notebooks, each with the module of its figures: `1. Exploration.ipynb` (`exploration_plots.py`: statistics of the songs, split, next-phrase prediction along a song, space of the phrases), `2. Outliers study.ipynb` (`outliers_plots.py`: the mislabeled segments of several species), `3. Génération de syllabes.ipynb` (`syllable_generation_plots.py`: the syllables of the GAN), `4. Neurones de HVC.ipynb` (`cohen2020_plots.py`: the calcium signals of the HVC neurons of Cohen et al. 2020, with their phrases); their first cell makes the root of canopy the working directory |
 
 ---
 ## 🚀 Setup
