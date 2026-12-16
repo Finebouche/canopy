@@ -2,8 +2,8 @@
 # Canary songs on PlaFRIM (the studies of canopy.studies), from a checkout of canopy:
 #   - CANOPY_JOB_MODE=hpo (default): study of the reservoirs python -m canopy.studies.<study>.study <model> <size>, the
 #     study given by CANOPY_TASK (boundaries, default: phrase_boundaries; next_phrase; next_phrase_labels; next_syllable;
-#     next_phrase_samplers, with its variables CANOPY_SAMPLER and CANOPY_SAMPLER_REPEAT; syllables:
-#     syllables_classification),
+#     next_phrase_samplers, with its variables CANOPY_SAMPLER and CANOPY_SAMPLER_REPEAT; next_phrase_calcium, with
+#     CANOPY_CALCIUM_WITH_LABELS; syllables: syllables_classification),
 #     CANOPY_WORKERS processes sharing the cores; in a job array, "<model> <size>" is the line SLURM_ARRAY_TASK_ID
 #     (from 0) of the file CANOPY_TASK_FILE, optionally followed by variables KEY=VALUE of the study;
 #   - CANOPY_JOB_MODE=evaluate: final evaluation of the boundaries python -m
@@ -16,6 +16,8 @@
 #     (slurm/submit_next_phrase_labels.sh);
 #   - CANOPY_JOB_MODE=next_syllable: python -m canopy.studies.next_phrase.syllable_labels.evaluation [sizes] [nb_seeds]
 #     (slurm/submit_next_syllable.sh, with its variables CANOPY_SYLLABLE_READOUT and CANOPY_SYLLABLE_SCORE);
+#   - CANOPY_JOB_MODE=next_phrase_calcium: python -m canopy.studies.next_phrase.calcium.evaluation [model] [sizes]
+#     [nb_seeds] (slurm/submit_calcium.sh);
 #   - CANOPY_JOB_MODE=certainty: certainty along the phrases python -m
 #     canopy.studies.syllables_classification.certainty [size] [conditions] [nb_seeds]
 #     (canopy.studies.next_phrase.analysis.certainty with CANOPY_TASK=next_phrase).
@@ -75,7 +77,7 @@ case "${CANOPY_TASK:-boundaries}" in  # (the folder of the study, canopy.setting
 esac
 case "${CANOPY_JOB_MODE:-hpo}" in evaluate) STUDY=phrase_boundaries ;; next_phrase) STUDY=next_phrase ;;
     next_phrase_labels) STUDY=next_phrase_labels ;; next_syllable) STUDY=next_syllable ;;
-    syllables) STUDY=syllables_classification ;; esac
+    next_phrase_calcium) STUDY=next_phrase_calcium ;; syllables) STUDY=syllables_classification ;; esac
 mkdir -p slurm/logs
 if [ "${CANOPY_JOB_MODE:-hpo}" = hpo ]; then
     # the study in a database of its own (several jobs writing the same SQLite file would corrupt it), its part, merged
@@ -106,17 +108,18 @@ case "${CANOPY_JOB_MODE:-hpo}" in
         esac ;;
     next_phrase_labels) python -m canopy.studies.next_phrase.phrase_labels.evaluation "$@" ;;
     next_syllable) python -m canopy.studies.next_phrase.syllable_labels.evaluation "$@" ;;
+    next_phrase_calcium) python -m canopy.studies.next_phrase.calcium.evaluation "$@" ;;
     certainty)
         if [ "${CANOPY_TASK:-}" = next_phrase ]; then python -m canopy.studies.next_phrase.analysis.certainty "$@"
         else python -m canopy.studies.syllables_classification.certainty "$@"; fi ;;
     hpo)
         case "${CANOPY_TASK:-boundaries}" in
-            boundaries|next_phrase|next_phrase_labels|next_syllable|next_phrase_samplers|syllables)
+            boundaries|next_phrase|next_phrase_labels|next_syllable|next_phrase_samplers|next_phrase_calcium|syllables)
                 # (the next phrase from the audio, its controls and the comparison of its samplers are subpackages of
                 # canopy.studies.next_phrase)
                 case "$STUDY" in next_phrase) MODULE=next_phrase.audio ;; next_phrase_labels) MODULE=next_phrase.phrase_labels ;;
                     next_syllable) MODULE=next_phrase.syllable_labels ;; next_phrase_samplers) MODULE=next_phrase.samplers ;;
-                    *) MODULE=$STUDY ;; esac
+                    next_phrase_calcium) MODULE=next_phrase.calcium ;; *) MODULE=$STUDY ;; esac
                 python -m "canopy.studies.$MODULE.study" "$@" ;;
             *) echo "unknown CANOPY_TASK=$CANOPY_TASK" >&2; exit 1 ;;
         esac ;;

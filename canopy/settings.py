@@ -72,6 +72,9 @@ FLOOR_BAND_GAIN = os.environ.get("CANOPY_FLOOR_BAND_GAIN") == "1"
 RESET = os.environ.get("CANOPY_RESET_EACH_PHRASE") == "1"
 INPUT_GAINS = os.environ.get("CANOPY_SEARCH_INPUT_GAINS") == "1"
 LABELS_WITH_DURATIONS = os.environ.get("CANOPY_LABELS_WITH_DURATIONS") == "1"
+# (CANOPY_CALCIUM_WITH_LABELS=1: the readout of the reservoirs on the calcium signals also reads the labels of the last two
+# phrases, canopy.studies.next_phrase.calcium; studies "next_phrase_calcium_labels_...")
+CALCIUM_WITH_LABELS = os.environ.get("CANOPY_CALCIUM_WITH_LABELS") == "1"
 # (canopy.studies.next_phrase.syllable_labels: the readout trained on the next syllable of every step, "syllables", or on the next
 # phrase at the ends of the phrases only, "phrases"; the score of its studies at the ends of the phrases, "raw" or
 # knowing that the phrase changes, "change_known")
@@ -94,7 +97,7 @@ XENO_CANTO_KEY = os.environ.get("CANOPY_XENO_CANTO_KEY")
 DATASET_NAME = os.environ.get("CANOPY_DATASET", "marron1")
 # (cohen2020_1 to 3: the canaries imaged by Cohen et al. 2020, annotations without audio, for the studies of the labels only)
 DATASETS = ("marron1", "llb3", "llb11", "llb16", *(f"markowitz{bird}" for bird in range(1, 7)), *(f"cohen2020_{bird}" for bird in range(1, 4)))
-DATASET_STUDIES = ("next_phrase", "next_phrase_labels", "next_syllable")  # (the studies which run on the other datasets than marron1)
+DATASET_STUDIES = ("next_phrase", "next_phrase_labels", "next_syllable", "next_phrase_calcium")  # (the studies which run on the other datasets than marron1)
 if DATASET_NAME not in DATASETS:
     raise ValueError(f"CANOPY_DATASET={DATASET_NAME}: one of {DATASETS}")
 if DATASET_NAME != "marron1" and CALLS:
@@ -114,6 +117,7 @@ PREFIXES = {"phrase_boundaries": "",  # (the boundary studies have no variant: n
                               + "change_" * (SYLLABLE_SCORE == "change_known") + "leak_" * LEAK),
             "next_phrase_samplers": ("next_phrase_" + "calls_" * CALLS + "reset_" * RESET + "leak_" * LEAK
                                      + f"{SAMPLER}_r{SAMPLER_REPEAT}_"),
+            "next_phrase_calcium": "next_phrase_calcium_" + "labels_" * CALCIUM_WITH_LABELS + "leak_" * LEAK,
             "syllables_classification": "syllables_" + "gains_" * INPUT_GAINS + "leak_" * LEAK}
 
 
@@ -130,7 +134,8 @@ def study_name(study, model, size):
 # (the folders of the studies of canopy.studies.next_phrase, in the code as in the outputs: the next phrase from the
 # audio, its controls on the labels of the phrases and of the syllables, and the comparison of its samplers)
 STUDY_FOLDERS = {"next_phrase": "next_phrase/audio", "next_phrase_labels": "next_phrase/phrase_labels",
-                 "next_syllable": "next_phrase/syllable_labels", "next_phrase_samplers": "next_phrase/samplers"}
+                 "next_syllable": "next_phrase/syllable_labels", "next_phrase_samplers": "next_phrase/samplers",
+                 "next_phrase_calcium": "next_phrase/calcium"}
 
 
 def outputs_dir(study, kind=None):
