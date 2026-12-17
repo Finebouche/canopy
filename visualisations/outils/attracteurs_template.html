@@ -15,6 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,
 main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
 h1{font-size:22px;font-weight:500;margin:0 0 4px}
 h2{font-size:17px;font-weight:500;margin:40px 0 4px}
+h3{font-size:15px;font-weight:500;margin:26px 0 2px}
 p{margin:6px 0;color:var(--ink2);max-width:980px}
 .note{font-size:13px}
 code{font-size:13px}
@@ -126,6 +127,18 @@ table.t th{font-weight:500;color:var(--ink2)}
 <h2>Ce que décide le readout dans le plan de la vue choisie</h2>
 <p class="note" id="decision-note"></p>
 <div class="withside"><div><span class="switch" id="decision-view"><button type="button" data-view="3d">en 3D</button><button type="button" data-view="2d">dans le plan</button></span> <label class="note"><span id="decision-pc3-name">PC3</span> = <b id="decision-pc3-value"></b> <input type="range" id="decision-pc3" style="vertical-align:middle;width:260px"></label><div class="key" id="decision-key"></div><div id="decision-map" style="height:600px"></div></div><p class="side" id="decision-text"></p></div>
+
+<h2>Le plan qui sépare les deux suites principales, et ce qui annonce une erreur</h2>
+<h3 id="planes-title"></h3>
+<p class="note" id="planes-note"></p>
+<div class="withside" id="planes-figure"><div><div class="key" id="planes-key"></div><div id="planes-3d" style="height:560px"></div></div><p class="side" id="planes-text"></p></div>
+<div style="overflow-x:auto;max-width:980px"><table class="t" id="planes-sizes"></table></div>
+<p class="note" id="planes-all-note" style="margin-top:18px"></p>
+<div style="overflow-x:auto;max-width:980px"><table class="t" id="planes-all"></table></div>
+<h3>Les composantes principales face aux erreurs du readout</h3>
+<p class="note" id="errors-note"></p>
+<div class="withside" id="errors-figure"><div><div class="key" id="errors-key"></div><div id="errors-bars" style="height:320px"></div></div><p class="side" id="errors-text"></p></div>
+<div style="overflow-x:auto;max-width:980px"><table class="t" id="errors-phrases"></table></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
 <script>
@@ -211,7 +224,7 @@ document.getElementById('intro').innerHTML = `Le réservoir <code>${D.model}</co
 
 // ---- one phrase (D.focus, D.focus_denoised for the denoised songs, D.focus_day_gain with the floor and the gain of the day by band): its states against its two next phrases
 // (the version chosen, shown when the phrase has it, and the colour of the 3D figure: kept when the phrase or the version changes)
-let drawn3d = null, drawnReadout = null, drawnTime = null, pathsShown = 'all', showBefore = true, hiddenNext = new Set(), chosenVersion = 'focus_day_gain', focusVersion = chosenVersion, colourBy = 'next', decisionView = '3d', pcaSpace = 'end', focusPhrase = D.focus[D.focus_default] ? D.focus_default : Object.keys(D.focus)[0];
+let drawn3d = null, drawnReadout = null, drawnTime = null, drawnPlanes = null, hiddenPlanes = new Set(), pathsShown = 'all', showBefore = true, hiddenNext = new Set(), chosenVersion = 'focus_day_gain', focusVersion = chosenVersion, colourBy = 'next', decisionView = '3d', pcaSpace = 'end', focusPhrase = D.focus[D.focus_default] ? D.focus_default : Object.keys(D.focus)[0];
 const renderFocus = () => {
   focusVersion = D[chosenVersion][focusPhrase] ? chosenVersion : 'focus';
   document.querySelectorAll('#focus-version button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.view === focusVersion); b.disabled = !D[b.dataset.view][focusPhrase]; b.style.opacity = b.disabled ? 0.4 : 1; b.style.display = Object.keys(D[b.dataset.view]).length ? '' : 'none'; });
@@ -378,8 +391,106 @@ const renderFocus = () => {
   document.querySelectorAll('#decision-view button').forEach(b => { b.onclick = () => { if (b.dataset.view !== decisionView) { Plotly.purge('decision-map'); decisionView = b.dataset.view; drawReadout(); } }; });
   slider.oninput = drawReadout;
   document.querySelectorAll('#focus-colour button').forEach(b => { b.onclick = () => { colourBy = b.dataset.view; draw3d(); }; });
+  // ---- the planes that separate the two most frequent next phrases at the end of the phrase (F.planes, from
+  // separating_planes.py), in the space chosen: the plane of the data (logistic regression on the three components), the
+  // slice of the readout (the other components at their mean at the end of the phrase) and the readout projected (its
+  // score on the whole state, regressed on the three components); each one [offset, n1, n2, n3]
+  const PL = F.planes, planeKinds = [['data', 'plan des données', css('--ink')], ['readout', 'coupe du readout', '#d2552a'], ['projected', 'readout projeté', '#257de0']];
+  const spaceName = {pc: "l'ACP des états de la phrase", all: "l'ACP de tous les états des chants", end: "l'ACP des fins de la phrase"};
+  const versionName = {focus: 'chants enregistrés', focus_denoised: 'chants débruités', focus_day_gain: 'plancher + gain par bande'}[version];
+  const degrees = v => v == null ? '–' : fr(v, 0) + '°', shareOf = v => v == null ? '–' : pct(v, 0);
+  document.getElementById('planes-title').textContent = PL ? `Les plans entre ${N} → ${name(PL.a)} et ${N} → ${name(PL.b)}` : `Les plans entre les deux suites principales de ${N}`;
+  document.getElementById('planes-figure').style.display = PL && PL[space] ? '' : 'none';
+  document.getElementById('planes-sizes').style.display = PL && PL[space] ? '' : 'none';
+  document.getElementById('planes-note').textContent = !PL
+    ? `Les plans ne sont pas calculés pour ${N} dans cette version (${versionName}) : il faut deux suites entendues au moins 20 fois, dont 5 dans les chants de test, et les chants enregistrés ou le plancher + gain par bande.`
+    : !PL[space] ? `Les plans sont calculés dans les trois ACP : choisir l'une d'elles plus haut.`
+    : `La phrase ${N}, la version (${versionName}) et les axes (${spaceName[space]}) choisis plus haut. Chaque point est l'état à la fin d'une occurrence tracée, là où le readout prédit. Trois plans séparent ses deux suites les plus fréquentes. Le plan des données est une régression logistique de la suite sur les trois composantes, ajustée sur les chants d'entraînement. La coupe du readout est la frontière entre les scores des deux classes, les autres composantes à leur moyenne à la fin de la phrase, comme dans la section précédente. Le readout projeté est ce même écart de scores calculé sur l'état complet, puis régressé sur les trois composantes : c'est la décision du readout telle que la vue la montre. Un clic sur un plan de la légende l'affiche ou le cache.`;
+  const drawPlanes = () => {
+    if (!PL || !PL[space]) return;
+    const drawing = [focusVersion, focusPhrase, space].join('/');
+    if (drawing !== drawnPlanes) { Plotly.purge('planes-3d'); drawnPlanes = drawing; }
+    const r = [range(K1), range(K2), range(K3)], extent = r.map(([lo, hi]) => hi - lo), dot = (a, c) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
+    // (the polygon where the plane offset + n . z = 0 crosses the box of the axes: its points on the twelve edges, ordered
+    // by their angle around their centre in the plane, the axes scaled to the box; null when the plane misses the box)
+    const polygon = ([b, ...n]) => {
+      const points = [];
+      [0, 1, 2].forEach(axis => { const [u, v] = [0, 1, 2].filter(i => i !== axis);
+        if (n[axis]) r[u].forEach(uu => r[v].forEach(vv => { const w = -(b + n[u] * uu + n[v] * vv) / n[axis];
+          if (w >= r[axis][0] && w <= r[axis][1]) { const q = []; q[axis] = w; q[u] = uu; q[v] = vv; points.push(q); } })); });
+      if (points.length < 3) return null;
+      const centre = [0, 1, 2].map(i => points.reduce((sum, q) => sum + q[i], 0) / points.length), unit = q => q.map((x, i) => (x - centre[i]) / extent[i]);
+      const m = n.map((x, i) => x * extent[i]), e1 = unit(points[0]), e2 = [m[1] * e1[2] - m[2] * e1[1], m[2] * e1[0] - m[0] * e1[2], m[0] * e1[1] - m[1] * e1[0]];
+      return points.map(q => [q, Math.atan2(dot(unit(q), e2) / Math.hypot(...e2), dot(unit(q), e1) / Math.hypot(...e1))]).sort((a, c) => a[1] - c[1]).map(([q]) => q);
+    };
+    const polygons = Object.fromEntries(planeKinds.map(([kind]) => [kind, polygon(PL[space][kind])]));
+    const meshes = planeKinds.filter(([kind]) => polygons[kind] && !hiddenPlanes.has(kind)).map(([kind, label, colour]) => { const q = polygons[kind];
+      return {type: 'mesh3d', x: q.map(c => c[0]), y: q.map(c => c[1]), z: q.map(c => c[2]), i: q.slice(2).map(() => 0), j: q.slice(2).map((_, k) => k + 1), k: q.slice(2).map((_, k) => k + 2),
+              color: colour, opacity: 0.35, flatshading: true, hovertemplate: `${label}<extra></extra>`}; });
+    const endsOf = g => { const e = F.paths.filter(p => p.next === g);
+      return {type: 'scatter3d', mode: 'markers', x: e.map(p => p[K1].at(-1)), y: e.map(p => p[K2].at(-1)), z: e.map(p => p[K3].at(-1)), marker: {size: 3.5, color: shade(g)}, hovertemplate: `fin de ${N} → ${name(g)}<extra></extra>`}; };
+    const axis = k => ({title: {text: `${axisName(k)} (${pct(AX[k], 0)})`}, range: r[k], gridcolor: css('--grid'), zerolinecolor: css('--grid'), showspikes: false});
+    const shownCamera = document.getElementById('planes-3d')._fullLayout?.scene?.camera;
+    Plotly.react('planes-3d', [...meshes, endsOf(PL.a), endsOf(PL.b)], {margin: {l: 0, r: 0, t: 0, b: 0}, paper_bgcolor: 'rgba(0,0,0,0)', font: {color: css('--ink2'), size: 11}, showlegend: false,
+      scene: {xaxis: axis(0), yaxis: axis(1), zaxis: axis(2), aspectmode: 'cube', camera: shownCamera ? structuredClone(shownCamera) : {eye: {x: 1.5, y: 1.3, z: 0.9}}}}, {displaylogo: false, responsive: true});
+    document.getElementById('planes-key').innerHTML = planeKinds.map(([kind, label, colour]) => `<button type="button" class="key-toggle" data-plane="${kind}" aria-pressed="${!hiddenPlanes.has(kind)}" title="Afficher ou masquer"><i style="background:${colour}"></i>${label}${polygons[kind] ? '' : ' (hors du cadre)'}</button>`).join('') +
+      [PL.a, PL.b].map(g => `<span><i style="background:${shade(g)};border-radius:50%"></i>fin de ${N} → ${name(g)}</span>`).join('');
+    document.querySelectorAll('#planes-key [data-plane]').forEach(b => { b.onclick = () => { const kind = b.dataset.plane; hiddenPlanes.has(kind) ? hiddenPlanes.delete(kind) : hiddenPlanes.add(kind); drawPlanes(); }; });
+  };
+  if (PL && PL[space]) {
+    const of = (s, k) => PL.sizes.find(row => row.space === s && row.components === k), S3 = of(space, 3), whole = PL.sizes.find(row => row.space === 'states');
+    const same = S3.angle <= 20 && S3.agreement >= 0.9, projected = S3.angle_projected <= 25 && S3.agreement_projected >= 0.85;
+    document.getElementById('planes-text').innerHTML = `Sur les ${PL.test} occurrences de test de ${N} suivies de ${name(PL.a)} ou de ${name(PL.b)}, le plan des données sépare les deux suites à ${shareOf(S3.accuracy_data)}, la coupe du readout à ${shareOf(S3.accuracy_readout)} et le readout projeté à ${shareOf(S3.accuracy_projected)} (exactitude équilibrée). ` +
+      `Le plan des données fait ${degrees(S3.angle)} avec la coupe du readout et ${degrees(S3.angle_projected)} avec le readout projeté. Il met ${shareOf(S3.agreement)} des occurrences du même côté que la coupe, et ${shareOf(S3.agreement_projected)} du même côté que la projection. ` +
+      (whole ? `Sur l'état complet, les poids des deux plans font ${degrees(whole.angle)}, et les directions des états qu'ils lisent ${degrees(whole.angle_patterns)}.` : '') +
+      `<b>${same ? `Dans cette vue, le readout coupe les états là où les données se séparent.` : projected ? `La coupe du readout s'écarte du plan des données, mais le readout projeté le retrouve : le readout lit aussi des composantes que la vue ne montre pas.` : `Dans cette vue, ni la coupe ni la projection du readout ne suivent le plan des données.`}</b>`;
+    document.getElementById('planes-sizes').innerHTML = `<thead><tr><th rowspan="2">composantes de ${spaceName[space].replace("l'ACP", 'l’ACP')}</th><th colspan="3">exactitude équilibrée</th><th colspan="2">même côté que les données</th><th colspan="2">angle avec le plan des données</th></tr>` +
+      `<tr><th>données</th><th>coupe du readout</th><th>readout projeté</th><th>coupe</th><th>projeté</th><th>coupe</th><th>projeté</th></tr></thead><tbody>` +
+      PL.sizes.filter(row => row.space === space).map(row => `<tr><td>${row.components}</td><td>${shareOf(row.accuracy_data)}</td><td>${shareOf(row.accuracy_readout)}</td><td>${shareOf(row.accuracy_projected)}</td><td>${shareOf(row.agreement)}</td><td>${shareOf(row.agreement_projected)}</td><td>${degrees(row.angle)}</td><td>${degrees(row.angle_projected)}</td></tr>`).join('') +
+      (whole ? `<tr><td>état complet (${whole.components})</td><td>${shareOf(whole.accuracy_data)}</td><td>${shareOf(whole.accuracy_readout)}</td><td>–</td><td>${shareOf(whole.agreement)}</td><td>–</td><td>${degrees(whole.angle)} (motifs : ${degrees(whole.angle_patterns)})</td><td>–</td></tr>` : '') + '</tbody>';
+  }
+  // (every phrase with its planes, in the version and the space chosen, on three components; the last row their medians)
+  const withPlanes = Object.keys(D[focusVersion]).sort(byName).map(q => D[focusVersion][q]).filter(f => f.planes && f.planes[space]);
+  document.getElementById('planes-all').style.display = withPlanes.length ? '' : 'none';
+  document.getElementById('planes-all-note').textContent = withPlanes.length ? `Toutes les phrases qui ont deux suites fréquentes, sur trois composantes de ${spaceName[space]} (${versionName}). La dernière ligne donne les médianes.` : '';
+  if (withPlanes.length) {
+    const columns = ['angle', 'angle_projected', 'agreement', 'agreement_projected', 'accuracy_data', 'accuracy_readout', 'accuracy_projected'], rows = withPlanes.map(f => f.planes.sizes.find(row => row.space === space && row.components === 3));
+    const cells = row => columns.map(c => `<td>${c.startsWith('angle') ? degrees(row[c]) : shareOf(row[c])}</td>`).join('');
+    document.getElementById('planes-all').innerHTML = `<thead><tr><th rowspan="2">phrase</th><th rowspan="2">suites</th><th rowspan="2">test</th><th colspan="2">angle avec les données</th><th colspan="2">même côté que les données</th><th colspan="3">exactitude équilibrée</th></tr>` +
+      `<tr><th>coupe</th><th>projeté</th><th>coupe</th><th>projeté</th><th>données</th><th>coupe</th><th>projeté</th></tr></thead><tbody>` +
+      withPlanes.map((f, i) => `<tr><td>${chip(f.phrase)}</td><td>${chip(f.planes.a)} ${chip(f.planes.b)}</td><td>${f.planes.test}</td>${cells(rows[i])}</tr>`).join('') +
+      `<tr><td><b>médiane</b></td><td></td><td></td>${cells(Object.fromEntries(columns.map(c => [c, median(rows.map(row => row[c]))])))}</tr></tbody>`;
+  }
+  // ---- the principal components of all the states against the errors of the readout (D.errors, from error_components.py)
+  const E = D.errors[focusVersion], strength = auc => Math.max(auc, 1 - auc);
+  document.getElementById('errors-figure').style.display = E ? '' : 'none';
+  document.getElementById('errors-phrases').style.display = E ? '' : 'none';
+  document.getElementById('errors-note').textContent = !E ? `Cette analyse n'est pas calculée pour cette version (${versionName}).`
+    : `Le vecteur d'erreur vaut 1 de la trame d'une prédiction fausse jusqu'au début de la phrase suivante, et 0 partout ailleurs : quand la prédiction est juste, et quand il n'y en a pas. Sur les chants de test (${versionName}), il compte ${E.wrong} erreurs sur ${E.predictions} prédictions et ${E.frames} trames à 1 (intervalle médian d'une prédiction : ${fr(E.median_interval, 0)} trames). Chaque barre pleine est la corrélation entre ce vecteur et la trajectoire d'une des 20 premières composantes de l'ACP de tous les états des chants. La barre grise est la corrélation attendue d'un vecteur placé au hasard aux fins de phrase : les erreurs y sont permutées entre les prédictions. Les barres pâles ne passent pas le test où les erreurs sont permutées entre les fins d'un même type de phrase (Benjamini-Hochberg à 5 %).`;
+  const drawErrors = () => {
+    if (!E) return;
+    const C = E.components.filter(c => c.signal !== 'margin'), margin = E.components.find(c => c.signal === 'margin'), labels = C.map(c => c.signal.replace('all', ''));
+    Plotly.react('errors-bars', [
+      {type: 'bar', name: 'observée', x: labels, y: C.map(c => c.correlation), marker: {color: C.map(c => c.significant ? '#d2552a' : 'rgba(210,85,42,0.35)')}, customdata: C.map(c => [strength(c.auc), c.p_within_phrase]),
+       hovertemplate: 'composante %{x}<br>corrélation %{y:.3f}<br>AUC fausses contre justes %{customdata[0]:.2f}<br>p dans un même type de phrase %{customdata[1]:.3f}<extra></extra>'},
+      {type: 'bar', name: 'attendue', x: labels, y: C.map(c => c.expected), marker: {color: css('--muted')}, hovertemplate: 'composante %{x}<br>attendue %{y:.3f}<extra></extra>'}],
+      {margin: {l: 55, r: 10, t: 10, b: 45}, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: css('--ink2'), size: 11}, showlegend: false, barmode: 'group', bargap: 0.25,
+       xaxis: {title: {text: "composante de l'ACP de tous les états"}, type: 'category', gridcolor: 'rgba(0,0,0,0)'}, yaxis: {title: {text: "corrélation avec le vecteur d'erreur"}, gridcolor: css('--grid'), zerolinecolor: css('--ink2')}},
+      {displaylogo: false, responsive: true});
+    document.getElementById('errors-key').innerHTML = `<span><i style="background:#d2552a"></i>corrélation observée</span><span><i style="background:rgba(210,85,42,0.35)"></i>non significative dans un même type de phrase</span><span><i style="background:${css('--muted')}"></i>attendue d'un vecteur placé au hasard aux fins de phrase</span>`;
+    const strongest = C.reduce((a, c) => Math.abs(c.correlation) > Math.abs(a.correlation) ? c : a), clearest = C.reduce((a, c) => strength(c.auc) > strength(a.auc) ? c : a);
+    const decoded = key => E.decoding.find(row => row.features === key)?.auc, count = C.filter(c => c.significant).length;
+    document.getElementById('errors-text').innerHTML = `La plus forte corrélation est celle de la composante ${strongest.signal.replace('all', '')} : ${fr(strongest.correlation, 3)}, pour ${fr(strongest.expected, 3)} attendus d'un vecteur placé au hasard aux fins de phrase. ` +
+      `Entre prédictions fausses et justes, la composante ${clearest.signal.replace('all', '')} sépare le mieux, avec une AUC de ${fr(strength(clearest.auc), 2)}${clearest.significant ? '' : `, qui ne résiste pas à la permutation dans un même type de phrase`}. ${count} composantes sur ${C.length} gardent un effet significatif après ce contrôle. ` +
+      `La marge du readout atteint ${fr(strength(margin.auc), 2)}. Décodée par validation croisée, l'erreur se lit à ${fr(decoded('margin'), 2)} depuis la marge, ${fr(decoded(`${C.length} components`), 2)} depuis les ${C.length} composantes, ${fr(decoded(`${C.length} components + margin`), 2)} depuis les deux, et ${fr(decoded('whole state at the prediction'), 2)} depuis l'état complet.` +
+      `<b>${strength(clearest.auc) < 0.7 ? `Aucune composante seule ne suit l'erreur : la marge du readout l'annonce mieux que les ${C.length} composantes réunies.` : `La composante ${clearest.signal.replace('all', '')} suit l'erreur.`}</b>`;
+    document.getElementById('errors-phrases').innerHTML = `<thead><tr><th>phrase qui finit</th><th>prédictions</th><th>erreurs</th><th>composante la plus liée à l'erreur</th><th>son AUC</th><th>significative</th><th>AUC de la marge</th></tr></thead><tbody>` +
+      [...E.by_phrase].sort((a, b) => byName(a.phrase, b.phrase)).map(row => `<tr><td>${chip(row.phrase)}</td><td>${row.predictions}</td><td>${row.errors}</td><td>${row.signal.replace('all', '')}</td><td>${fr(strength(row.auc), 2)}</td><td>${row.significant ? 'oui' : 'non'}</td><td>${fr(strength(row.margin), 2)}</td></tr>`).join('') + '</tbody>';
+  };
   draw3d();
   drawTime();
+  drawPlanes();
+  drawErrors();
   if (Rmap) {
     drawReadout();
     // (the ends of the occurrences: how often the readout predicts the true next phrase, and its most frequent error)

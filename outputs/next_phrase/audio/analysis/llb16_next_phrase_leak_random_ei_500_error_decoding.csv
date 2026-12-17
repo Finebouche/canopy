@@ -1,0 +1,5 @@
+features,auc
+margin,0.7289038298461484
+20 components,0.7348939134347472
+20 components + margin,0.8156789194053614
+whole state at the prediction,0.6841242233875016

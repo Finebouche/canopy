@@ -16,6 +16,11 @@ other point; the day of recording
 of each song, from its name; two variants of the phrase, the two clusters of the mean of its occurrences on the first
 three components; the three components of the other versions rotated together onto those of the songs as recorded,
 so that the figure keeps its orientation from one version to another), and embeds them in the page with the colors of the phrases (canopy.common.phrase_colors).
+And, where they exist, for the songs as recorded and for the floor and the gain of the day (<variant>_<model>_<size>_ and
+<variant>_<model>_<size>_day_gain_band_floor_): separating_planes.csv (canopy.studies.next_phrase.analysis.separating_planes: the
+planes of the data and of the readout between the two most frequent next phrases of each phrase, rotated as the paths),
+and error_components.csv, error_components_by_phrase.csv, error_decoding.csv and error_events.csv
+(canopy.studies.next_phrase.analysis.error_components: the principal components against the errors of the readout).
 
 The other canaries have the songs as recorded only (no denoising, floor nor gain of the day: canopy.datasets.load.load_dataset).
 
@@ -27,6 +32,8 @@ phrase_states with its phrase of CANARIES in place of N):
     CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 PYTHONPATH=$PWD python -m canopy.studies.next_phrase.analysis.phrase_states all
     CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 PYTHONPATH=$PWD python -m canopy.studies.next_phrase.analysis.phrase_states all --band-floor --pca-only
     CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 PYTHONPATH=$PWD python -m canopy.studies.next_phrase.analysis.phrase_states all --day-gain --band-floor --pca-only
+    CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 PYTHONPATH=$PWD python -m canopy.studies.next_phrase.analysis.separating_planes all [--band-floor --day-gain]
+    CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 PYTHONPATH=$PWD python -m canopy.studies.next_phrase.analysis.error_components [--band-floor --day-gain]
     PYTHONPATH=$PWD python visualisations/outils/make_attracteurs.py [model] [size]
 """
 import json
@@ -79,6 +86,25 @@ for canary, page in available.items():
                      for f in folder.glob(f"{variant}_{MODEL}_{SIZE}_phrase_*_occurrences.csv")
                      if not any(tag in f.name for tag in ("_denoised", "_band_floor", "_background_mean", "_day_gain")))
     data["focus"], data["focus_denoised"], data["focus_day_gain"], data["focus_default"] = {}, {}, {}, focus
+    # (the principal components of all the states against the errors of the readout, for the versions that have them:
+    # the signals, the errors decoded, the signal the furthest from 0.5 and the margin for each phrase, and the numbers of
+    # predictions, of wrong ones and of frames of error)
+    data["errors"], planes_of = {}, {}
+    for version, tag in [("focus", ""), ("focus_day_gain", "_day_gain_band_floor")]:
+        stem = f"{tag[1:]}_" if tag else ""
+        if (folder / f"{variant}_{MODEL}_{SIZE}{tag}_error_components.csv").exists():
+            by_phrase, events = read(f"{stem}error_components_by_phrase"), read(f"{stem}error_events")
+            by_phrase["phrase"] = by_phrase.phrase.astype(str)
+            components = by_phrase[by_phrase.signal != "margin"]
+            best = components.loc[(components.auc - 0.5).abs().groupby(components.phrase).idxmax()]
+            margin = by_phrase[by_phrase.signal == "margin"].set_index("phrase")
+            data["errors"][version] = dict(
+                components=records(read(f"{stem}error_components").round(5)), decoding=records(read(f"{stem}error_decoding").round(4)),
+                by_phrase=[dict(phrase=row.phrase, predictions=int(row.predictions), errors=int(row.errors), signal=row.signal, auc=round(row.auc, 4), significant=bool(row.significant),
+                                margin=round(float(margin.auc.loc[row.phrase]), 4)) for row in best.itertuples()],
+                predictions=len(events), wrong=int(events.wrong.sum()), frames=int(events.length[events.wrong].sum()), median_interval=float(events.length.median()))
+        if (folder / f"{variant}_{MODEL}_{SIZE}{tag}_separating_planes.csv").exists():
+            planes_of[version] = read(f"{stem}separating_planes").astype({"phrase": str, "next_a": str, "next_b": str})
     optional = lambda name: records(read(name)) if (folder / f"{variant}_{MODEL}_{SIZE}_{name}.csv").exists() else []
     for phrase in studied:
         reference = {}  # (the frames of the phrase on the components of the songs as recorded, by space)
@@ -152,6 +178,17 @@ for canary, page in available.items():
                             labels=scores.label.astype(str).tolist(), offset=scores[offset].round(5).tolist(), coefficients=coefficients.round(5).tolist(),
                             agreement=round(float(np.mean(on_plane == predicted)), 4), ends=len(ends))
                 readout = readouts.pop("readout")
+            # (the planes of the data and of the readout between the two most frequent next phrases, on three components:
+            # [offset, n1, n2, n3], the normals rotated as the paths, n R; and each number of components, with the whole state)
+            planes = None
+            if version in planes_of and (planes_of[version].phrase == phrase).any():
+                rows = planes_of[version][planes_of[version].phrase == phrase]
+                measures = ["accuracy_data", "accuracy_readout", "accuracy_projected", "agreement", "agreement_projected", "angle", "angle_projected", "angle_patterns"]
+                planes = dict(a=rows.next_a.iloc[0], b=rows.next_b.iloc[0], test=int(rows.test.iloc[0]),
+                              sizes=[dict(space=row.space, components=int(row.components), **{m: None if pd.isna(getattr(row, m)) else round(float(getattr(row, m)), 4) for m in measures}) for row in rows.itertuples()])
+                for row in rows[(rows.components == 3) & rows.space.isin(rotations)].itertuples():
+                    planes[row.space] = {kind: [round(float(getattr(row, f"{kind}_offset")), 6), *(np.array([getattr(row, f"{kind}{k}") for k in (1, 2, 3)]) @ rotations[row.space]).round(6).tolist()]
+                                         for kind in ("data", "readout", "projected")}
             keys = [f"{space}{k}" for space in rotations for k in (1, 2, 3)]
             # (the quartiles of each next phrase on each axis, frame by frame over the last QUARTILE_WINDOW seconds of the
             # phrase, on all its occurrences: to_end the time before the end, q25, q50 and q75 by axis)
@@ -163,7 +200,7 @@ for canary, page in available.items():
                     by_frame = last[last.next == g].groupby("frame")[keys]
                     quartiles[g] = dict(to_end=(by_frame.size().index.to_numpy() * step).round(4).tolist(),
                                         **{f"q{round(100 * q)}": by_frame.quantile(q).round(3).to_dict("list") for q in (0.25, 0.5, 0.75)})
-            data[version][phrase] = dict(readout=readout, **readouts,
+            data[version][phrase] = dict(readout=readout, **readouts, planes=planes,
                 phrase=phrase, compared=compared, first_day=str(dates.min().date()), axes=axes["pc"].round(4).tolist(),
                 **{f"axes_{space}": axes[space].round(4).tolist() for space in axes if space != "pc"},
                 occurrences=records(compared_occurrences[["next", "duration", "syllables", "before", "day", "date", "variant"]]),
