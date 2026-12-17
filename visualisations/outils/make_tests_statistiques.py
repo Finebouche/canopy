@@ -9,13 +9,17 @@ Read, in outputs/next_phrase/audio/analysis/ (canopy.studies.next_phrase.analysi
 cohen2020_hvc_context_calibration.csv, cohen2020_hvc_context_tests.csv and, for the three canaries,
 <canary>_next_phrase_leak_random_ei_1000_context_summary.csv and ..._context_tests.csv (one row per test and signal); and the cache of the signals of the neurons (canopy/datasets/data/cohen2020/phrase_signals.pkl, computed if
 missing: about five minutes) for the numbers of ROIs; and next_phrase_calls_leak_random_ei_1000_hidden_states_summary.csv
-(the older test on the reservoir of marron1). The details of each result are folded under its section. The values reported by the article are those of its text and Methods.
+(the older test on the reservoir of marron1); and, in outputs/next_phrase/calcium/performances/
+(canopy.studies.next_phrase.calcium), <canary>_next_phrase_calcium_[labels_][leak_]hpo.csv (the reservoirs driven by the
+calcium signals, one row per condition, size, seed and day), <canary>_calcium_prediction.csv and ..._days.csv (the readouts
+without reservoir on every modelled day), for the section on the prediction of the next phrase from the ROIs. The details of each result are folded under its section. The values reported by the article are those of its text and Methods.
 Usage: python visualisations/outils/make_tests_statistiques.py
 """
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.stats import wilcoxon
 
 from canopy.studies.next_phrase.analysis.context_tests import neuron_days
 
@@ -178,6 +182,98 @@ next_question = ("future given past", "1")
 next_bars = "\n".join(f'<div class="bar"><span class="name">{name}</span><span class="track"><span class="fill" style="width:{100 * 100 * summary.loc[(signal, *next_question), "decoding"] / scale:.1f}%;background:{COLOUR[signal]}"></span></span>'
                       f'<span class="value">{signed(100 * summary.loc[(signal, *next_question), "decoding"])} <small>{pct(summary.loc[(signal, *next_question), "decoding_significant"], 0)}</small></span></div>' for signal, name in SIGNALS)
 
+# ---- the prediction of the next phrase from the calcium signals (canopy.studies.next_phrase.calcium): on the days kept
+# out of the studies, the readouts without reservoir and the reservoirs of each input of the readout, leak and size
+CALCIUM = ROOT / "outputs" / "next_phrase" / "calcium" / "performances"
+IMAGED = ["cohen2020_1", "cohen2020_2", "cohen2020_3"]
+SIZE = 1000  # (the size of the figure; the other one in the folded table)
+pooled = lambda rows: (rows.accuracy * rows.points).sum() / rows.points.sum()  # (the accuracy over the points of all the days)
+calcium = {}
+for canary in IMAGED:
+    rois_of_day = pd.read_csv(CALCIUM / f"{canary}_calcium_prediction_days.csv").drop_duplicates("day").set_index("day").rois
+    for with_labels in (False, True):
+        for leak in (True, False):
+            results = pd.read_csv(CALCIUM / f"{canary}_next_phrase_calcium_{'labels_' * with_labels}{'leak_' * leak}hpo.csv")
+            reference = results[results.condition == ("labels 2" if with_labels else "rois")].set_index("day")
+            for condition in ("labels 2", "rois", "rois + labels 2"):
+                calcium[canary, condition] = pooled(results[results.condition == condition])
+            calcium[canary, "days"], calcium[canary, "points"], calcium[canary, "rois per day"] = len(reference), int(reference.points.sum()), rois_of_day[reference.index].median()
+            for size in (500, 1000):
+                rows = results[(results.condition == ("reservoir + labels 2" if with_labels else "reservoir")) & (results.network_size == size)]
+                seeds = rows.groupby("seed").apply(pooled, include_groups=False)
+                gain = 100 * (rows.groupby("day").accuracy.mean() - reference.accuracy)  # (per day: the mean over the seeds minus the readout without reservoir)
+                calcium[canary, with_labels, leak, size] = dict(accuracy=seeds.mean(), std=seeds.std(), gain=gain.mean(), positive=int((gain > 0).sum()),
+                                                               p=wilcoxon(gain).pvalue if len(gain) > 5 else None)  # (signed-rank test over the days)
+shown = lambda canary, with_labels: calcium[canary, with_labels, True, SIZE]
+ROI_COLOUR, LABELS_COLOUR = COLOUR["neurons"], "var(--labels)"
+INPUTS = [("ROI, readout direct", f"color-mix(in srgb, {ROI_COLOUR} 45%, transparent)"), ("ROI dans un réservoir", ROI_COLOUR), ("Étiquettes des deux dernières phrases", LABELS_COLOUR),
+          ("Réservoir sur les ROI + étiquettes", f"repeating-linear-gradient(135deg, {LABELS_COLOUR} 0 7px, {ROI_COLOUR} 7px 14px)")]
+calcium_bars = "\n".join(
+    f'<p class="note" style="margin:{0 if k == 0 else 12}px 0 4px"><b>{canary}</b> : {calcium[canary, "days"]} jour{"s" * (calcium[canary, "days"] > 1)}, {count(calcium[canary, "points"])} phrases, {fr(calcium[canary, "rois per day"], 0)} ROI par jour en médiane</p>\n<div class="bars">\n'
+    + "\n".join(f'<div class="bar"><span class="name">{name}</span><span class="track"><span class="fill" style="width:{100 * value:.1f}%;background:{colour}"></span>'
+                + (f'<span class="mark" style="left:{100 * mark:.1f}%"></span>' if mark else "") + f'</span><span class="value">{pct(value)}' + (f" <small>± {fr(100 * std)}</small>" if std else "") + "</span></div>"
+                for (name, colour), (value, mark, std) in zip(INPUTS, [(calcium[canary, "rois"], None, None), (shown(canary, False)["accuracy"], calcium[canary, "rois"], shown(canary, False)["std"]),
+                                                                        (calcium[canary, "labels 2"], None, None), (shown(canary, True)["accuracy"], calcium[canary, "labels 2"], shown(canary, True)["std"])]))
+    + "\n</div>" for k, canary in enumerate(IMAGED))
+calcium_legend = "".join(f'<span><span class="dot" style="background:{colour}"></span>{name}</span>' for name, colour in INPUTS)
+p_value = lambda p: "un seul jour" if p is None else "<i>p</i> &lt; 0,001" if p < 0.001 else f"<i>p</i> = {fr(p, 3 if p < 0.01 else 2)}"
+gain_cell = lambda canary, result: f'{signed(result["gain"])}<br><small>' + ("un seul jour" if result["p"] is None else f'{result["positive"]} jours sur {calcium[canary, "days"]}<br>{p_value(result["p"])}') + "</small>"
+calcium_table = ('<table>\n<tr><th rowspan="2">Canari</th><th rowspan="2" class="n">Jours</th><th colspan="3">Sans les étiquettes</th><th colspan="4">Avec les étiquettes des deux dernières phrases</th></tr>\n'
+                 '<tr><th class="n">ROI, direct</th><th class="n">Réservoir</th><th class="n">Gain par jour</th><th class="n">Étiquettes seules</th><th class="n">+ ROI, direct</th><th class="n">+ réservoir</th><th class="n">Gain par jour</th></tr>\n'
+                 + "\n".join("<tr><td>" + canary + "</td>" + "".join(f'<td class="n">{cell}</td>' for cell in (
+                     calcium[canary, "days"], pct(calcium[canary, "rois"]), pct(shown(canary, False)["accuracy"]), gain_cell(canary, shown(canary, False)),
+                     pct(calcium[canary, "labels 2"]), pct(calcium[canary, "rois + labels 2"]), pct(shown(canary, True)["accuracy"]), gain_cell(canary, shown(canary, True)))) + "</tr>" for canary in IMAGED)
+                 + "\n</table>")
+calcium_variants = table(["Entrée du readout", "Fuite", "Neurones"] + IMAGED,
+                         [("Réservoir sur les ROI + étiquettes" if with_labels else "Réservoir sur les ROI", "avec" if leak else "sans", count(size),
+                           *(f'{pct(calcium[canary, with_labels, leak, size]["accuracy"])} <small>± {fr(100 * calcium[canary, with_labels, leak, size]["std"])}</small>' for canary in IMAGED))
+                          for with_labels in (False, True) for leak in (True, False) for size in (500, 1000)], numeric=range(2, 6))
+direct = {canary: pd.read_csv(CALCIUM / f"{canary}_calcium_prediction.csv").set_index("model") for canary in IMAGED}  # (the readouts without reservoir on every modelled day)
+calcium_direct = table(["Entrée du readout, sans réservoir"] + [f'{canary} <small>{direct[canary].days.iloc[0]} jours</small>' for canary in IMAGED],
+                       [(name, *(pct(direct[canary].loc[model, column]) for canary in IMAGED)) for name, model, column in
+                        [("ROI", "rois", "accuracy"), ("Étiquette de la dernière phrase", "labels 1", "accuracy"), ("Étiquettes des deux dernières phrases", "labels 2", "accuracy"),
+                         ("ROI + étiquette de la dernière phrase", "rois + labels 1", "accuracy"), ("ROI + étiquettes des deux dernières phrases", "rois + labels 2", "accuracy"),
+                         ("ROI permutées + étiquettes des deux dernières phrases", "rois + labels 2", "shuffled_accuracy")]]
+                       + [("Valeur <i>p</i> de la permutation", *(fr(direct[canary].loc["rois + labels 2", "p"], 2) for canary in IMAGED))], numeric=range(1, 4))
+best, second = shown(IMAGED[0], True), shown(IMAGED[1], True)
+reservoir_gains = sorted(100 * (shown(canary, False)["accuracy"] - calcium[canary, "rois"]) for canary in IMAGED)
+without_leak = sorted(100 * calcium[canary, False, False, SIZE]["accuracy"] for canary in IMAGED)
+calcium_section = f"""<h2>5. Lus par un réservoir, les neurones prédisent mieux la phrase suivante, et ajoutent environ un point aux étiquettes</h2>
+<p>Les sections précédentes testent une dépendance. Celle-ci mesure une prédiction : à la fin de chaque phrase, un modèle qui reçoit le Δ<i>f</i>/<i>f</i> des ROI donne la phrase suivante. Un modèle est ajusté par jour, puisque les ROI changent chaque jour, sur les jours qui ont au moins 5 ROI et 200 phrases. Son exactitude vient d'une validation croisée entre les enregistrements du jour.</p>
+<p>Quatre entrées du readout sont comparées.</p>
+<ul>
+<li><b>Les ROI en readout direct</b> sont résumées par deux moyennes par ROI : le Δ<i>f</i>/<i>f</i> sur la phrase, et sur ses 0,3 dernières secondes.</li>
+<li><b>Les ROI dans un réservoir</b> passent par un réservoir de {count(SIZE)} neurones avec fuite, qui reçoit leurs traces à 30 images par seconde. Le readout reçoit l'état du réservoir à la fin de la phrase.</li>
+<li><b>Les étiquettes</b> des deux dernières phrases servent de référence sans neurone.</li>
+<li><b>Le réservoir et les étiquettes</b> sont donnés ensemble au readout.</li>
+</ul>
+<p>Chaque réservoir a sa propre recherche de 400 essais, faite sur un jour sur deux. Les chiffres portent sur les autres jours, avec 10 graines.</p>
+<div class="sim">
+<p class="note" style="margin:0 0 8px">Exactitude de la prédiction de la phrase suivante, sur les jours tenus hors de la recherche. Le trait noir marque la même entrée sans réservoir ; ± : écart-type entre les 10 graines.</p>
+{calcium_bars}
+<div class="legend">{calcium_legend}</div>
+</div>
+<ul>
+<li><b>Le réservoir tire des ROI {fr(reservoir_gains[0], 0)} à {fr(reservoir_gains[-1], 0)} points de plus que le readout direct.</b> La trace complète contient donc davantage que deux moyennes par phrase. Le gain est positif {shown(IMAGED[0], False)["positive"]} jours sur {calcium[IMAGED[0], "days"]} chez {IMAGED[0]}, et {shown(IMAGED[1], False)["positive"]} sur {calcium[IMAGED[1], "days"]} chez {IMAGED[1]}.</li>
+<li><b>Ajouté aux étiquettes, le réservoir gagne {fr(best["gain"])} point chez {IMAGED[0]}</b>, le canari qui a le plus de ROI. Le gain est positif {best["positive"]} jours sur {calcium[IMAGED[0], "days"]} (test des rangs signés entre les jours, {p_value(best["p"])}).</li>
+<li><b>Chez {IMAGED[1]}, le gain de {fr(second["gain"])} point n'est pas significatif</b> : il est positif {second["positive"]} jours sur {calcium[IMAGED[1], "days"]} ({p_value(second["p"])}). {IMAGED[2]} n'a qu'un jour d'évaluation, donc son gain ne compte pas.</li>
+<li><b>Les ROI seules restent loin des étiquettes</b>, {fr(100 * (calcium[IMAGED[0], "labels 2"] - shown(IMAGED[0], False)["accuracy"]), 0)} points en dessous chez {IMAGED[0]}. Quelques dizaines de neurones ne suffisent pas à identifier la phrase en cours.</li>
+<li><b>La fuite est indispensable</b> : sans elle, le réservoir sur les ROI tombe entre {fr(without_leak[0], 0)} et {fr(without_leak[-1], 0)} %, sous le readout direct.</li>
+</ul>
+<p>Ce gain d'environ un point va dans le sens de la section 4 : une fois le passé immédiat connu, la population enregistrée porte une petite information sur la phrase suivante.</p>
+{calcium_table}
+<p class="note">Gain par jour : écart moyen entre le réservoir et la même entrée sans réservoir, en points, puis nombre de jours où il est positif et test des rangs signés de Wilcoxon entre les jours.</p>
+<details><summary>Les réservoirs de 500 et de 1 000 neurones, avec et sans fuite</summary>
+{calcium_variants}
+<p class="note">Chaque ligne a sa propre recherche d'hyperparamètres. Exactitude sur les jours tenus hors de la recherche, et écart-type entre les 10 graines.</p>
+</details>
+<details><summary>Les readouts sans réservoir sur tous les jours modélisés, et le contrôle par permutation</summary>
+{calcium_direct}
+<p class="note">Le contrôle permute 50 fois les ROI entre les phrases qui ont les mêmes deux dernières étiquettes. Il garde ce que les ROI disent des phrases déjà chantées, et retire ce qu'elles disent de la suite. La valeur <i>p</i> de 0,02 est la plus petite possible avec 50 permutations.</p>
+</details>
+<p class="note">Deux limites encadrent ce résultat. Le contrôle par permutation n'est fait que pour le readout direct, pas pour le réservoir. Ces exactitudes ne se comparent pas à celles de la <a href="comparaison_canaris.html">comparaison des canaris</a> : elles portent sur les jours imagés, avec un modèle par jour.</p>
+"""
+
 # ---- the older test on the reservoir of marron1 (hidden_states.py): the share of the pairs with P < ALPHA at the controlled ANOVA
 marron1 = pd.read_csv(ANALYSIS / "next_phrase_calls_leak_random_ei_1000_hidden_states_summary.csv").set_index(["signal", "direction", "order"]).significant_controlled
 marron1 = [(("Passé, " if direction == "past" else "Futur, ") + distance(direction, order), *(pct(marron1[signal, direction, order]) for signal in ("whole song", "current phrase only", "mfcc", "shuffled")))
@@ -190,8 +286,8 @@ page = f"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Les tests du contexte, comparés</title>
 <style>
-:root{{--text-primary:#0b0b0b;--text-secondary:#52514e;--text-muted:#898781;--bg:#fcfcfb;--bg-neutral:#eceae3;--border:#e1e0d9;--border-strong:#c3c2b7;--font-mono:ui-monospace,Menlo,Consolas,monospace;--series-1:#257de0;--series-2:#d2552a;--series-3:#8dbcf2;--series-4:#b9b8ad}}
-@media (prefers-color-scheme: dark){{:root{{--text-primary:#f0efec;--text-secondary:#c3c2b7;--text-muted:#898781;--bg:#151515;--bg-neutral:#232321;--border:#2c2c2a;--border-strong:#5a5a55;--series-1:#338ced;--series-2:#e8734a;--series-3:#1f5a9e;--series-4:#6f6e68}}}}
+:root{{--text-primary:#0b0b0b;--text-secondary:#52514e;--text-muted:#898781;--bg:#fcfcfb;--bg-neutral:#eceae3;--border:#e1e0d9;--border-strong:#c3c2b7;--font-mono:ui-monospace,Menlo,Consolas,monospace;--series-1:#257de0;--series-2:#d2552a;--series-3:#8dbcf2;--series-4:#b9b8ad;--labels:#7b61c4}}
+@media (prefers-color-scheme: dark){{:root{{--text-primary:#f0efec;--text-secondary:#c3c2b7;--text-muted:#898781;--bg:#151515;--bg-neutral:#232321;--border:#2c2c2a;--border-strong:#5a5a55;--series-1:#338ced;--series-2:#e8734a;--series-3:#1f5a9e;--series-4:#6f6e68;--labels:#a08be0}}}}
 :root{{color-scheme:light dark}}
 *{{box-sizing:border-box}}
 body{{background:var(--bg);color:var(--text-primary);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:24px 16px 56px}}
@@ -248,6 +344,7 @@ svg.chart .tick{{fill:var(--text-muted)}}svg.chart .group{{font-weight:600}}svg.
 <li><b>Les proportions de l'article se reproduisent, mais elles tiennent au seuil non corrigé.</b> {pct(significant.roi.nunique() / rois, 0)} des ROI ont une relation significative sans correction, contre 21,2 % dans l'article, et {pct(kept["ANOVA contrôlée, puis Benjamini-Hochberg"].roi.nunique() / rois, 0)} avec les deux corrections.</li>
 <li><b>Les neurones gardent la trace d'une phrase du passé, nos réservoirs de deux.</b> À deux phrases de distance, le décodage vaut {signed(100 * past("neurons", 2, "decoding"))} points pour les neurones et {signed(100 * past("whole song", 2, "decoding"))} points pour le réservoir.</li>
 <li><b>Pour la phrase suivante, les neurones ne font pas mieux que le son de la phrase.</b> Leur décodage vaut {signed(100 * neuron(next_question, "decoding"))} points, comme celui des MFCC.</li>
+<li><b>Lus par un réservoir, les neurones ajoutent environ un point aux étiquettes pour prédire la phrase suivante.</b> Chez le canari qui a le plus de ROI, le gain vaut {fr(best["gain"])} point, et il est positif {best["positive"]} jours sur {calcium[IMAGED[0], "days"]}.</li>
 </ul></div>
 <div class="legend">{"".join(f"<span>{dot(signal)}{name}</span>" for signal, name in SIGNALS)}<span>Chaque signal garde sa couleur dans toute la page.</span></div>
 
@@ -362,7 +459,8 @@ svg.chart .tick{{fill:var(--text-muted)}}svg.chart .group{{font-weight:600}}svg.
 <p class="note">Part des couples d'une unité et d'un test avec <i>p</i> &lt; 0,05, et ω² médian.</p>
 </details>
 
-<h2>5. Quatre réserves limitent ces conclusions</h2>
+{calcium_section}
+<h2>6. Quatre réserves limitent ces conclusions</h2>
 <ul>
 <li><b>Les oiseaux ne sont pas les mêmes</b> : les trois canaris de l'imagerie d'un côté, llb3, llb11 et llb16 de l'autre. Le dépôt des neurones ne contient pas l'audio.</li>
 <li><b>Les neurones d'un jour sont un petit échantillon de HVC</b>, de 2 à 22 ROI en médiane selon le canari, déjà triées par l'étape 1. Toutes les unités d'un réservoir sont lues.</li>
@@ -375,6 +473,7 @@ svg.chart .tick{{fill:var(--text-muted)}}svg.chart .group{{font-weight:600}}svg.
 <li>Cohen, Shen, Semu, Leman, Liberti, Perkins, Liberti, Kotton, Gardner (2020). Hidden neural states underlie canary song syntax. <i>Nature</i> 582, 539-544. La colonne « Article » reprend son texte et ses Méthodes.</li>
 <li>Cohen (2020). Nature2020_Hidden_neural_states_underlie_canary_song_syntax.zip. Figshare, <a href="https://doi.org/10.6084/m9.figshare.12006657">doi:10.6084/m9.figshare.12006657</a>, téléchargé par <code>canopy/datasets/download_cohen2020.py</code>.</li>
 <li>Les tests sont calculés par <code>canopy/studies/next_phrase/analysis/context_tests.py</code>, et cette page par <code>visualisations/outils/make_tests_statistiques.py</code> à partir de ses fichiers <code>*_context_*.csv</code>.</li>
+<li>La prédiction depuis les signaux calciques est dans <code>canopy/studies/next_phrase/calcium/</code> : <code>prediction.py</code> pour les readouts sans réservoir, <code>study.py</code> et <code>evaluation.py</code> pour les réservoirs. Ses fichiers sont dans <code>outputs/next_phrase/calcium/performances/</code>.</li>
 </ul>
 </main>
 </body>

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Les tests du contexte, comparés</title>
 <style>
-:root{--text-primary:#0b0b0b;--text-secondary:#52514e;--text-muted:#898781;--bg:#fcfcfb;--bg-neutral:#eceae3;--border:#e1e0d9;--border-strong:#c3c2b7;--font-mono:ui-monospace,Menlo,Consolas,monospace;--series-1:#257de0;--series-2:#d2552a;--series-3:#8dbcf2;--series-4:#b9b8ad}
-@media (prefers-color-scheme: dark){:root{--text-primary:#f0efec;--text-secondary:#c3c2b7;--text-muted:#898781;--bg:#151515;--bg-neutral:#232321;--border:#2c2c2a;--border-strong:#5a5a55;--series-1:#338ced;--series-2:#e8734a;--series-3:#1f5a9e;--series-4:#6f6e68}}
+:root{--text-primary:#0b0b0b;--text-secondary:#52514e;--text-muted:#898781;--bg:#fcfcfb;--bg-neutral:#eceae3;--border:#e1e0d9;--border-strong:#c3c2b7;--font-mono:ui-monospace,Menlo,Consolas,monospace;--series-1:#257de0;--series-2:#d2552a;--series-3:#8dbcf2;--series-4:#b9b8ad;--labels:#7b61c4}
+@media (prefers-color-scheme: dark){:root{--text-primary:#f0efec;--text-secondary:#c3c2b7;--text-muted:#898781;--bg:#151515;--bg-neutral:#232321;--border:#2c2c2a;--border-strong:#5a5a55;--series-1:#338ced;--series-2:#e8734a;--series-3:#1f5a9e;--series-4:#6f6e68;--labels:#a08be0}}
 :root{color-scheme:light dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--text-primary);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:24px 16px 56px}
@@ -63,6 +63,7 @@ svg.chart .tick{fill:var(--text-muted)}svg.chart .group{font-weight:600}svg.char
 <li><b>Les proportions de l'article se reproduisent, mais elles tiennent au seuil non corrigé.</b> 25 % des ROI ont une relation significative sans correction, contre 21,2 % dans l'article, et 3 % avec les deux corrections.</li>
 <li><b>Les neurones gardent la trace d'une phrase du passé, nos réservoirs de deux.</b> À deux phrases de distance, le décodage vaut +3,8 points pour les neurones et +16,4 points pour le réservoir.</li>
 <li><b>Pour la phrase suivante, les neurones ne font pas mieux que le son de la phrase.</b> Leur décodage vaut +6,2 points, comme celui des MFCC.</li>
+<li><b>Lus par un réservoir, les neurones ajoutent environ un point aux étiquettes pour prédire la phrase suivante.</b> Chez le canari qui a le plus de ROI, le gain vaut 1,4 point, et il est positif 19 jours sur 23.</li>
 </ul></div>
 <div class="legend"><span><span class="dot" style="background:var(--series-2)"></span>Neurones de HVC</span><span><span class="dot" style="background:var(--series-1)"></span>Réservoir, chant entier</span><span><span class="dot" style="background:var(--series-3)"></span>Réservoir, phrase cible seule</span><span><span class="dot" style="background:var(--series-4)"></span>MFCC de la phrase cible</span><span>Chaque signal garde sa couleur dans toute la page.</span></div>
 
@@ -310,7 +311,87 @@ svg.chart .tick{fill:var(--text-muted)}svg.chart .group{font-weight:600}svg.char
 <p class="note">Part des couples d'une unité et d'un test avec <i>p</i> &lt; 0,05, et ω² médian.</p>
 </details>
 
-<h2>5. Quatre réserves limitent ces conclusions</h2>
+<h2>5. Lus par un réservoir, les neurones prédisent mieux la phrase suivante, et ajoutent environ un point aux étiquettes</h2>
+<p>Les sections précédentes testent une dépendance. Celle-ci mesure une prédiction : à la fin de chaque phrase, un modèle qui reçoit le Δ<i>f</i>/<i>f</i> des ROI donne la phrase suivante. Un modèle est ajusté par jour, puisque les ROI changent chaque jour, sur les jours qui ont au moins 5 ROI et 200 phrases. Son exactitude vient d'une validation croisée entre les enregistrements du jour.</p>
+<p>Quatre entrées du readout sont comparées.</p>
+<ul>
+<li><b>Les ROI en readout direct</b> sont résumées par deux moyennes par ROI : le Δ<i>f</i>/<i>f</i> sur la phrase, et sur ses 0,3 dernières secondes.</li>
+<li><b>Les ROI dans un réservoir</b> passent par un réservoir de 1 000 neurones avec fuite, qui reçoit leurs traces à 30 images par seconde. Le readout reçoit l'état du réservoir à la fin de la phrase.</li>
+<li><b>Les étiquettes</b> des deux dernières phrases servent de référence sans neurone.</li>
+<li><b>Le réservoir et les étiquettes</b> sont donnés ensemble au readout.</li>
+</ul>
+<p>Chaque réservoir a sa propre recherche de 400 essais, faite sur un jour sur deux. Les chiffres portent sur les autres jours, avec 10 graines.</p>
+<div class="sim">
+<p class="note" style="margin:0 0 8px">Exactitude de la prédiction de la phrase suivante, sur les jours tenus hors de la recherche. Le trait noir marque la même entrée sans réservoir ; ± : écart-type entre les 10 graines.</p>
+<p class="note" style="margin:0px 0 4px"><b>cohen2020_1</b> : 23 jours, 12 179 phrases, 32 ROI par jour en médiane</p>
+<div class="bars">
+<div class="bar"><span class="name">ROI, readout direct</span><span class="track"><span class="fill" style="width:45.5%;background:color-mix(in srgb, var(--series-2) 45%, transparent)"></span></span><span class="value">45,5 %</span></div>
+<div class="bar"><span class="name">ROI dans un réservoir</span><span class="track"><span class="fill" style="width:52.2%;background:var(--series-2)"></span><span class="mark" style="left:45.5%"></span></span><span class="value">52,2 % <small>± 0,2</small></span></div>
+<div class="bar"><span class="name">Étiquettes des deux dernières phrases</span><span class="track"><span class="fill" style="width:68.4%;background:var(--labels)"></span></span><span class="value">68,4 %</span></div>
+<div class="bar"><span class="name">Réservoir sur les ROI + étiquettes</span><span class="track"><span class="fill" style="width:69.8%;background:repeating-linear-gradient(135deg, var(--labels) 0 7px, var(--series-2) 7px 14px)"></span><span class="mark" style="left:68.4%"></span></span><span class="value">69,8 % <small>± 0,1</small></span></div>
+</div>
+<p class="note" style="margin:12px 0 4px"><b>cohen2020_2</b> : 9 jours, 3 173 phrases, 8 ROI par jour en médiane</p>
+<div class="bars">
+<div class="bar"><span class="name">ROI, readout direct</span><span class="track"><span class="fill" style="width:31.5%;background:color-mix(in srgb, var(--series-2) 45%, transparent)"></span></span><span class="value">31,5 %</span></div>
+<div class="bar"><span class="name">ROI dans un réservoir</span><span class="track"><span class="fill" style="width:46.3%;background:var(--series-2)"></span><span class="mark" style="left:31.5%"></span></span><span class="value">46,3 % <small>± 0,4</small></span></div>
+<div class="bar"><span class="name">Étiquettes des deux dernières phrases</span><span class="track"><span class="fill" style="width:78.4%;background:var(--labels)"></span></span><span class="value">78,4 %</span></div>
+<div class="bar"><span class="name">Réservoir sur les ROI + étiquettes</span><span class="track"><span class="fill" style="width:79.1%;background:repeating-linear-gradient(135deg, var(--labels) 0 7px, var(--series-2) 7px 14px)"></span><span class="mark" style="left:78.4%"></span></span><span class="value">79,1 % <small>± 0,1</small></span></div>
+</div>
+<p class="note" style="margin:12px 0 4px"><b>cohen2020_3</b> : 1 jour, 232 phrases, 17 ROI par jour en médiane</p>
+<div class="bars">
+<div class="bar"><span class="name">ROI, readout direct</span><span class="track"><span class="fill" style="width:42.7%;background:color-mix(in srgb, var(--series-2) 45%, transparent)"></span></span><span class="value">42,7 %</span></div>
+<div class="bar"><span class="name">ROI dans un réservoir</span><span class="track"><span class="fill" style="width:50.3%;background:var(--series-2)"></span><span class="mark" style="left:42.7%"></span></span><span class="value">50,3 % <small>± 0,9</small></span></div>
+<div class="bar"><span class="name">Étiquettes des deux dernières phrases</span><span class="track"><span class="fill" style="width:59.5%;background:var(--labels)"></span></span><span class="value">59,5 %</span></div>
+<div class="bar"><span class="name">Réservoir sur les ROI + étiquettes</span><span class="track"><span class="fill" style="width:63.1%;background:repeating-linear-gradient(135deg, var(--labels) 0 7px, var(--series-2) 7px 14px)"></span><span class="mark" style="left:59.5%"></span></span><span class="value">63,1 % <small>± 1,6</small></span></div>
+</div>
+<div class="legend"><span><span class="dot" style="background:color-mix(in srgb, var(--series-2) 45%, transparent)"></span>ROI, readout direct</span><span><span class="dot" style="background:var(--series-2)"></span>ROI dans un réservoir</span><span><span class="dot" style="background:var(--labels)"></span>Étiquettes des deux dernières phrases</span><span><span class="dot" style="background:repeating-linear-gradient(135deg, var(--labels) 0 7px, var(--series-2) 7px 14px)"></span>Réservoir sur les ROI + étiquettes</span></div>
+</div>
+<ul>
+<li><b>Le réservoir tire des ROI 7 à 15 points de plus que le readout direct.</b> La trace complète contient donc davantage que deux moyennes par phrase. Le gain est positif 22 jours sur 23 chez cohen2020_1, et 9 sur 9 chez cohen2020_2.</li>
+<li><b>Ajouté aux étiquettes, le réservoir gagne 1,4 point chez cohen2020_1</b>, le canari qui a le plus de ROI. Le gain est positif 19 jours sur 23 (test des rangs signés entre les jours, <i>p</i> &lt; 0,001).</li>
+<li><b>Chez cohen2020_2, le gain de 1,1 point n'est pas significatif</b> : il est positif 5 jours sur 9 (<i>p</i> = 0,30). cohen2020_3 n'a qu'un jour d'évaluation, donc son gain ne compte pas.</li>
+<li><b>Les ROI seules restent loin des étiquettes</b>, 16 points en dessous chez cohen2020_1. Quelques dizaines de neurones ne suffisent pas à identifier la phrase en cours.</li>
+<li><b>La fuite est indispensable</b> : sans elle, le réservoir sur les ROI tombe entre 29 et 35 %, sous le readout direct.</li>
+</ul>
+<p>Ce gain d'environ un point va dans le sens de la section 4 : une fois le passé immédiat connu, la population enregistrée porte une petite information sur la phrase suivante.</p>
+<table>
+<tr><th rowspan="2">Canari</th><th rowspan="2" class="n">Jours</th><th colspan="3">Sans les étiquettes</th><th colspan="4">Avec les étiquettes des deux dernières phrases</th></tr>
+<tr><th class="n">ROI, direct</th><th class="n">Réservoir</th><th class="n">Gain par jour</th><th class="n">Étiquettes seules</th><th class="n">+ ROI, direct</th><th class="n">+ réservoir</th><th class="n">Gain par jour</th></tr>
+<tr><td>cohen2020_1</td><td class="n">23</td><td class="n">45,5 %</td><td class="n">52,2 %</td><td class="n">+7,0<br><small>22 jours sur 23<br><i>p</i> &lt; 0,001</small></td><td class="n">68,4 %</td><td class="n">68,9 %</td><td class="n">69,8 %</td><td class="n">+1,4<br><small>19 jours sur 23<br><i>p</i> &lt; 0,001</small></td></tr>
+<tr><td>cohen2020_2</td><td class="n">9</td><td class="n">31,5 %</td><td class="n">46,3 %</td><td class="n">+14,4<br><small>9 jours sur 9<br><i>p</i> = 0,004</small></td><td class="n">78,4 %</td><td class="n">78,8 %</td><td class="n">79,1 %</td><td class="n">+1,1<br><small>5 jours sur 9<br><i>p</i> = 0,30</small></td></tr>
+<tr><td>cohen2020_3</td><td class="n">1</td><td class="n">42,7 %</td><td class="n">50,3 %</td><td class="n">+7,7<br><small>un seul jour</small></td><td class="n">59,5 %</td><td class="n">62,9 %</td><td class="n">63,1 %</td><td class="n">+3,6<br><small>un seul jour</small></td></tr>
+</table>
+<p class="note">Gain par jour : écart moyen entre le réservoir et la même entrée sans réservoir, en points, puis nombre de jours où il est positif et test des rangs signés de Wilcoxon entre les jours.</p>
+<details><summary>Les réservoirs de 500 et de 1 000 neurones, avec et sans fuite</summary>
+<table>
+<tr><th>Entrée du readout</th><th>Fuite</th><th class=n>Neurones</th><th class=n>cohen2020_1</th><th class=n>cohen2020_2</th><th class=n>cohen2020_3</th></tr>
+<tr><td>Réservoir sur les ROI</td><td>avec</td><td class=n>500</td><td class=n>51,9 % <small>± 0,2</small></td><td class=n>45,1 % <small>± 0,4</small></td><td class=n>48,4 % <small>± 1,2</small></td></tr>
+<tr><td>Réservoir sur les ROI</td><td>avec</td><td class=n>1 000</td><td class=n>52,2 % <small>± 0,2</small></td><td class=n>46,3 % <small>± 0,4</small></td><td class=n>50,3 % <small>± 0,9</small></td></tr>
+<tr><td>Réservoir sur les ROI</td><td>sans</td><td class=n>500</td><td class=n>32,3 % <small>± 0,2</small></td><td class=n>27,1 % <small>± 0,9</small></td><td class=n>32,3 % <small>± 1,5</small></td></tr>
+<tr><td>Réservoir sur les ROI</td><td>sans</td><td class=n>1 000</td><td class=n>34,5 % <small>± 0,4</small></td><td class=n>29,0 % <small>± 0,7</small></td><td class=n>33,0 % <small>± 2,0</small></td></tr>
+<tr><td>Réservoir sur les ROI + étiquettes</td><td>avec</td><td class=n>500</td><td class=n>69,6 % <small>± 0,1</small></td><td class=n>79,1 % <small>± 0,1</small></td><td class=n>61,6 % <small>± 0,5</small></td></tr>
+<tr><td>Réservoir sur les ROI + étiquettes</td><td>avec</td><td class=n>1 000</td><td class=n>69,8 % <small>± 0,1</small></td><td class=n>79,1 % <small>± 0,1</small></td><td class=n>63,1 % <small>± 1,6</small></td></tr>
+<tr><td>Réservoir sur les ROI + étiquettes</td><td>sans</td><td class=n>500</td><td class=n>68,9 % <small>± 0,1</small></td><td class=n>78,3 % <small>± 0,3</small></td><td class=n>62,6 % <small>± 0,9</small></td></tr>
+<tr><td>Réservoir sur les ROI + étiquettes</td><td>sans</td><td class=n>1 000</td><td class=n>68,9 % <small>± 0,1</small></td><td class=n>78,4 % <small>± 0,1</small></td><td class=n>59,8 % <small>± 0,6</small></td></tr>
+</table>
+<p class="note">Chaque ligne a sa propre recherche d'hyperparamètres. Exactitude sur les jours tenus hors de la recherche, et écart-type entre les 10 graines.</p>
+</details>
+<details><summary>Les readouts sans réservoir sur tous les jours modélisés, et le contrôle par permutation</summary>
+<table>
+<tr><th>Entrée du readout, sans réservoir</th><th class=n>cohen2020_1 <small>47 jours</small></th><th class=n>cohen2020_2 <small>18 jours</small></th><th class=n>cohen2020_3 <small>3 jours</small></th></tr>
+<tr><td>ROI</td><td class=n>45,2 %</td><td class=n>29,8 %</td><td class=n>34,4 %</td></tr>
+<tr><td>Étiquette de la dernière phrase</td><td class=n>67,0 %</td><td class=n>77,1 %</td><td class=n>50,0 %</td></tr>
+<tr><td>Étiquettes des deux dernières phrases</td><td class=n>68,4 %</td><td class=n>78,0 %</td><td class=n>51,7 %</td></tr>
+<tr><td>ROI + étiquette de la dernière phrase</td><td class=n>68,2 %</td><td class=n>78,4 %</td><td class=n>50,9 %</td></tr>
+<tr><td>ROI + étiquettes des deux dernières phrases</td><td class=n>68,4 %</td><td class=n>78,6 %</td><td class=n>53,1 %</td></tr>
+<tr><td>ROI permutées + étiquettes des deux dernières phrases</td><td class=n>67,4 %</td><td class=n>77,6 %</td><td class=n>50,5 %</td></tr>
+<tr><td>Valeur <i>p</i> de la permutation</td><td class=n>0,02</td><td class=n>0,02</td><td class=n>0,02</td></tr>
+</table>
+<p class="note">Le contrôle permute 50 fois les ROI entre les phrases qui ont les mêmes deux dernières étiquettes. Il garde ce que les ROI disent des phrases déjà chantées, et retire ce qu'elles disent de la suite. La valeur <i>p</i> de 0,02 est la plus petite possible avec 50 permutations.</p>
+</details>
+<p class="note">Deux limites encadrent ce résultat. Le contrôle par permutation n'est fait que pour le readout direct, pas pour le réservoir. Ces exactitudes ne se comparent pas à celles de la <a href="comparaison_canaris.html">comparaison des canaris</a> : elles portent sur les jours imagés, avec un modèle par jour.</p>
+
+<h2>6. Quatre réserves limitent ces conclusions</h2>
 <ul>
 <li><b>Les oiseaux ne sont pas les mêmes</b> : les trois canaris de l'imagerie d'un côté, llb3, llb11 et llb16 de l'autre. Le dépôt des neurones ne contient pas l'audio.</li>
 <li><b>Les neurones d'un jour sont un petit échantillon de HVC</b>, de 2 à 22 ROI en médiane selon le canari, déjà triées par l'étape 1. Toutes les unités d'un réservoir sont lues.</li>
@@ -323,6 +404,7 @@ svg.chart .tick{fill:var(--text-muted)}svg.chart .group{font-weight:600}svg.char
 <li>Cohen, Shen, Semu, Leman, Liberti, Perkins, Liberti, Kotton, Gardner (2020). Hidden neural states underlie canary song syntax. <i>Nature</i> 582, 539-544. La colonne « Article » reprend son texte et ses Méthodes.</li>
 <li>Cohen (2020). Nature2020_Hidden_neural_states_underlie_canary_song_syntax.zip. Figshare, <a href="https://doi.org/10.6084/m9.figshare.12006657">doi:10.6084/m9.figshare.12006657</a>, téléchargé par <code>canopy/datasets/download_cohen2020.py</code>.</li>
 <li>Les tests sont calculés par <code>canopy/studies/next_phrase/analysis/context_tests.py</code>, et cette page par <code>visualisations/outils/make_tests_statistiques.py</code> à partir de ses fichiers <code>*_context_*.csv</code>.</li>
+<li>La prédiction depuis les signaux calciques est dans <code>canopy/studies/next_phrase/calcium/</code> : <code>prediction.py</code> pour les readouts sans réservoir, <code>study.py</code> et <code>evaluation.py</code> pour les réservoirs. Ses fichiers sont dans <code>outputs/next_phrase/calcium/performances/</code>.</li>
 </ul>
 </main>
 </body>
