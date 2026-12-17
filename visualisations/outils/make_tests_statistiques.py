@@ -2,7 +2,8 @@
 Writes visualisations/résultats/tests_statistiques.html: the statistical tests of the dependence of a signal on the
 phrases sung before or after it. One table gives the verdict on each test (what it compares, the flaw it corrects, what
 it lacks here, its measured false positives); then their results, by correction and by distance to the target phrase, on the HVC neurons of Cohen et al. 2020 and on the reservoirs of
-the next phrase of llb3, llb11 and llb16. The derivations of the tests are in visualisations/cours/anova_et_alternatives.html.
+the next phrase of llb3, llb11 and llb16; then every test up to ten phrases before and five after, the intermediate
+phrases fixed as in the article or free (a figure per test, a line per signal). The derivations of the tests are in visualisations/cours/anova_et_alternatives.html.
 
 Read, in outputs/next_phrase/audio/analysis/ (canopy.studies.next_phrase.analysis.context_tests, sources "neurons",
 "calibration" and "reservoir"): cohen2020_hvc_context_pairs.csv (one row per ROI and test), cohen2020_hvc_context_summary.csv,
@@ -42,7 +43,7 @@ table = lambda head, rows, numeric=(): "<table>\n<tr>" + "".join(f"<th{' class=n
 pairs = pd.read_csv(ANALYSIS / "cohen2020_hvc_context_pairs.csv")
 days = neuron_days()
 rois, selected = sum(len(day["tested"]) for day in days), sum(int(day["tested"].any(axis=1).sum()) for day in days)
-article = pairs[pairs.direction.isin(["past", "future"])]
+article = pairs[pairs.direction.isin(["past", "future"]) & (pairs.intermediate_phrases == "fixed") & (pairs.order <= 4)]  # (the tests of the article)
 significant = article[article.anova < ALPHA]
 first, higher = significant[significant.order == 1], significant[significant.order > 1]
 kruskal = article[article.kruskal < ALPHA]
@@ -77,12 +78,12 @@ order_bars = "\n".join(f'<div class="bar"><span class="name">{distance("past", o
 
 # ---- neurons and reservoirs (the mean of the three canaries), by signal, direction and order
 summaries = pd.concat([pd.read_csv(ANALYSIS / "cohen2020_hvc_context_summary.csv")] + [pd.read_csv(ANALYSIS / f"{canary}_next_phrase_leak_random_ei_1000_context_summary.csv") for canary in CANARIES])
-summary = summaries.groupby(["signal", "direction", "orders"]).mean(numeric_only=True)
-questions = [(("past", "1"), "Phrase précédente"), (("future given past", "1"), "Phrase suivante, la précédente fixée")]
+summary = summaries[summaries.intermediate_phrases == "fixed"].groupby(["signal", "direction", "order"]).mean(numeric_only=True)
+questions = [(("past", 1), "Phrase précédente"), (("future given past", 1), "Phrase suivante, la précédente fixée")]
 comparison = [[dot(signal) + name] + [cell for question, _ in questions for cell in (pct(summary.loc[(signal, *question), "anova"]), pct(summary.loc[(signal, *question), "controlled"]),
                                                                     pct(summary.loc[(signal, *question), "controlled_fdr"]), fr(summary.loc[(signal, *question), "omega2"], 3))]
               for signal, name in SIGNALS]
-occurrences = {signal: summary.loc[(signal, "past", "1"), "occurrences"] for signal in ("neurons", "whole song")}
+occurrences = {signal: summary.loc[(signal, "past", 1), "occurrences"] for signal in ("neurons", "whole song")}
 scale = 100 * max(summary.loc[(signal, *question), "decoding"] for signal, _ in SIGNALS for question, _ in questions) * 1.15
 neuron = lambda question, column: summary.loc[("neurons", *question), column]
 
@@ -90,7 +91,8 @@ neuron = lambda question, column: summary.loc[("neurons", *question), column]
 # pairs (each test weighted by its units), the median omega2 of the tests, the decoding over the tests decoded
 by_distance = []
 for source, name in [("neurons", "cohen2020_hvc")] + [(canary, f"{canary}_next_phrase_leak_random_ei_1000") for canary in CANARIES]:
-    for (signal, direction, order), group in pd.read_csv(ANALYSIS / f"{name}_context_tests.csv").groupby(["signal", "direction", "order"]):
+    rows = pd.read_csv(ANALYSIS / f"{name}_context_tests.csv")
+    for (signal, direction, order), group in rows[(rows.intermediate_phrases == "fixed") & (rows.order <= 4)].groupby(["signal", "direction", "order"]):
         tested, decoded = group[group.anova.notna() & (group.units > 0)], group[group.decoding.notna()]
         by_distance.append(dict(source=source, signal=signal, direction=direction, order=order, occurrences=tested.occurrences.median(), omega2=tested.omega2.median(),
                                 **{column: np.average(tested[column], weights=tested.units) for column in ("anova", "controlled", "controlled_fdr")},
@@ -178,9 +180,111 @@ memory = "\n".join("<tr><td>" + ("Passé, " if direction == "past" else "Futur, 
                    + "".join(f'<td class="n">{signed(100 * by_distance.loc[(signal, direction, order), "decoding"])}</td>' for signal, _, _ in CHART) + "</tr>" for direction, order in SHOWN)
 
 # ---- the next phrase, the previous one fixed: the decoding of each signal
-next_question = ("future given past", "1")
+next_question = ("future given past", 1)
 next_bars = "\n".join(f'<div class="bar"><span class="name">{name}</span><span class="track"><span class="fill" style="width:{100 * 100 * summary.loc[(signal, *next_question), "decoding"] / scale:.1f}%;background:{COLOUR[signal]}"></span></span>'
                       f'<span class="value">{signed(100 * summary.loc[(signal, *next_question), "decoding"])} <small>{pct(summary.loc[(signal, *next_question), "decoding_significant"], 0)}</small></span></div>' for signal, name in SIGNALS)
+
+
+# ---- up to ten phrases before and five after, test by test: the share of the (unit, test) pairs with P < ALPHA (each
+# test weighted by its units) and the share of the tests decoded with P < ALPHA, with the intermediate phrases fixed (as
+# in the article) or free (the marginal dependence on the k-th phrase); the reservoirs averaged over the three canaries
+FAMILIES = [("anova", "ANOVA de l'article"), ("controlled", "ANOVA contrôlée pour les durées"), ("welch", "ANOVA de Welch"), ("kruskal", "Kruskal-Wallis"),
+            ("permutation", "Permutation par chant"), ("mixed", "Modèle mixte (neurones)"), ("controlled_fdr", "ANOVA contrôlée, puis Benjamini-Hochberg"), ("decoding_significant", "Décodage par la population")]
+PAST_RANGE, FUTURE_RANGE = range(1, 11), range(1, 6)
+reach = []
+for source, name in [("neurons", "cohen2020_hvc")] + [(canary, f"{canary}_next_phrase_leak_random_ei_1000") for canary in CANARIES]:
+    rows = pd.read_csv(ANALYSIS / f"{name}_context_tests.csv")
+    rows = pd.concat([rows, rows[rows.order == 1].assign(intermediate_phrases="free")])  # (at one phrase, nothing lies in between: the same tests)
+    for (signal, direction, mode, order), group in rows.groupby(["signal", "direction", "intermediate_phrases", "order"]):
+        tested, decoded = group[group.anova.notna() & (group.units > 0)], group[group.decoding.notna()]
+        reach.append(dict(source=source, signal=signal, direction=direction, mode=mode, order=order, tests=len(group), pairs=tested.units.sum(), occurrences=tested.occurrences.median(),
+                          **{family: np.average(tested.loc[tested[family].notna(), family], weights=tested.loc[tested[family].notna(), "units"]) if (tested[family].notna() & (tested.units > 0)).any() else np.nan
+                             for family, _ in FAMILIES[:-1] if family in tested},
+                          decoding_significant=(decoded.decoding_p < ALPHA).mean() if len(decoded) else np.nan))
+reach = pd.DataFrame(reach)
+reach_tests = reach.groupby(["signal", "direction", "mode", "order"]).tests.agg(["sum", "count"])  # (tests over the canaries, canaries with tests)
+reach = reach.groupby(["signal", "direction", "mode", "order"]).mean(numeric_only=True)
+value_at = lambda signal, direction, mode, order, family: reach[family].get((signal, direction, mode, order), np.nan) if family in reach else np.nan
+slots = [("past", order) for order in reversed(PAST_RANGE)] + [(None, None)] + [("future", order) for order in FUTURE_RANGE]  # (x positions: past, gap, future)
+slot_label = lambda direction, order: f"−{order}" if direction == "past" else f"+{order}"
+panels = []
+for family, title in FAMILIES:
+    top = max(0.1, np.nanmax([value_at(signal, direction, mode, order, family) for signal, _ in SIGNALS for direction in ("past", "future", "future given past")
+                              for mode in ("fixed", "free") for order in PAST_RANGE]))
+    top = np.ceil(top * 10) / 10
+    x = lambda slot: 34 + 16.5 * slot
+    y = lambda value: 150 - 130 * value / top
+    svg = [f'<text class="group" x="34" y="11">{title}</text>']
+    for level in np.arange(0, top + 1e-9, 0.1 if top <= 0.5 else 0.2):
+        svg.append(f'<line class="grid" x1="34" x2="298" y1="{y(level):.1f}" y2="{y(level):.1f}"/><text class="tick" x="30" y="{y(level) + 3.5:.1f}" text-anchor="end">{100 * level:.0f}</text>')
+    svg.append(f'<line x1="34" x2="298" y1="{y(ALPHA):.1f}" y2="{y(ALPHA):.1f}" stroke="var(--text-muted)" stroke-dasharray="2 3"/>')
+    for slot, (direction, order) in enumerate(slots):
+        if direction and (direction == "future" or order % 2 == 0 or order == 1):  # (past: every other distance, and the previous phrase)
+            svg.append(f'<text class="tick" x="{x(slot):.1f}" y="164" text-anchor="middle">{slot_label(direction, order)}</text>')
+    for future in ("future", "future given past"):
+        group = []
+        for signal, signal_name in SIGNALS:
+            for mode, dash in (("fixed", ""), ("free", ' stroke-dasharray="4 3"')):
+                points = [(slot, value_at(signal, future if direction == "future" else direction, mode, order, family)) for slot, (direction, order) in enumerate(slots) if direction]
+                points = [(slot, value) for slot, value in points if np.isfinite(value)]
+                for segment in np.split(np.array(points), np.flatnonzero(np.diff([slot for slot, _ in points]) > 1) + 1) if points else []:  # (no line across a missing distance, nor from the past to the future)
+                    if len(segment) > 1:
+                        group.append(f'<polyline fill="none" stroke="{COLOUR[signal]}" stroke-width="1.6"{dash} points="' + " ".join(f"{x(slot):.1f},{y(value):.1f}" for slot, value in segment) + '"/>')
+                for slot, value in points:
+                    direction, order = slots[int(slot)]
+                    key = (signal, future if direction == "future" else direction, mode, order)
+                    tests_here = int(reach_tests["sum"].get(key, 0))
+                    group.append(f'<circle cx="{x(slot):.1f}" cy="{y(value):.1f}" r="{2.4 if mode == "fixed" else 1.8}" fill="{COLOUR[signal] if mode == "fixed" else "var(--bg)"}" stroke="{COLOUR[signal]}">'
+                                 f'<title>{signal_name}, {distance("past" if direction == "past" else "future", order)}, intermédiaires {"fixées" if mode == "fixed" else "libres"} : {pct(value)} ({count(tests_here)} tests)</title></circle>')
+        svg.append(f'<g class="{"plain" if future == "future" else "given"}">' + "".join(group) + "</g>")
+    panels.append('<svg class="panel" viewBox="0 0 306 172" role="img" aria-label="' + title + ' selon la distance">' + "".join(svg) + "</svg>")
+reach_panels = "\n".join(panels)
+reach_legend = "".join(f"<span>{dot(signal)}{name}</span>" for signal, name in SIGNALS) + '<span><svg width="26" height="8"><line x1="0" x2="26" y1="4" y2="4" stroke="var(--text-secondary)" stroke-width="1.6"/></svg>&nbsp;intermédiaires fixées</span><span><svg width="26" height="8"><line x1="0" x2="26" y1="4" y2="4" stroke="var(--text-secondary)" stroke-width="1.6" stroke-dasharray="4 3"/></svg>&nbsp;intermédiaires libres</span>'
+# the number of tests at each distance, neurons and reservoirs (summed over the three canaries)
+count_rows = []
+for direction, order in [slot for slot in slots if slot[0]]:
+    cells = []
+    for signal in ("neurons", "whole song"):
+        for mode in ("fixed", "free"):
+            cells.append(count(reach_tests["sum"].get((signal, direction, mode, order), 0)))
+    count_rows.append([("Passé, " if direction == "past" else "Futur, ") + distance(direction, order)] + cells)
+reach_counts = table(["Distance à la phrase cible", "Neurones, fixées", "Neurones, libres", "Réservoirs, fixées", "Réservoirs, libres"], count_rows, numeric=(1, 2, 3, 4))
+# the shares of each signal, test by test, in tables (fixed / free)
+reach_tables = "\n".join(f'<p class="note" style="margin:12px 0 0"><b>{dot(signal)}{signal_name}</b></p>' + table(["Distance"] + [title for family, title in FAMILIES if signal == "neurons" or family != "mixed"], [
+    [slot_label(direction, order)] + [" / ".join("—" if not np.isfinite(value_at(signal, direction, mode, order, family)) else pct(value_at(signal, direction, mode, order, family), 0) for mode in ("fixed", "free"))
+                                     for family, _ in FAMILIES if signal == "neurons" or family != "mixed"] for direction, order in [slot for slot in slots if slot[0]]], numeric=tuple(range(1, 9)))
+    for signal, signal_name in SIGNALS)
+
+
+far = lambda signal, mode, direction="past", family="controlled_fdr", orders=None: np.nanmax([value_at(signal, direction, mode, order, family) for order in (orders or (PAST_RANGE if direction == "past" else FUTURE_RANGE)) if order > 1])
+at_reach = lambda signal, mode, order, direction="past", family="controlled_fdr": value_at(signal, direction, mode, order, family)
+free_anova = [value_at("neurons", "past", "free", order, "anova") for order in PAST_RANGE if order > 1]
+reach_conclusions = f"""<ul>
+<li><b>À phrases intermédiaires fixées, la trace du passé s'arrête à une phrase pour les neurones et à deux pour le réservoir.</b> Après le contrôle des durées et Benjamini-Hochberg, {pct(at_reach("neurons", "fixed", 1))} des couples des neurones restent significatifs pour la phrase précédente, et au plus {pct(far("neurons", "fixed"))} au-delà. Le réservoir « chant entier » passe de {pct(at_reach("whole song", "fixed", 1))} à une phrase à {pct(at_reach("whole song", "fixed", 2))} à deux, puis {pct(at_reach("whole song", "fixed", 3))} à trois.</li>
+<li><b>À phrases intermédiaires libres, la dépendance décroît lentement, même pour le son de la phrase cible.</b> Pour le réservoir, {pct(at_reach("whole song", "free", 4))} des couples restent significatifs à quatre phrases et {pct(at_reach("whole song", "free", 6))} à six. Pour les MFCC de la phrase cible, ces parts valent {pct(at_reach("mfcc", "free", 4))} et {pct(at_reach("mfcc", "free", 6))}. Les MFCC n'ont aucune mémoire : cette portée vient de l'enchaînement des phrases, où la phrase lointaine annonce les phrases intermédiaires, qui façonnent la cible.</li>
+<li><b>Les neurones restent au niveau du hasard à toutes les distances libres</b>, avec au plus {pct(far("neurons", "free"))} des couples après les deux corrections. Sans aucune correction, l'ANOVA de l'article dépasse pourtant son taux de faux positifs, {false_positives("anova")}, à {sum(value > calibration.false_positives["anova"] for value in free_anova)} des {len(free_anova)} distances de 2 à 10 phrases, avec jusqu'à {pct(max(free_anova))}. Le test marginal sans correction suffirait donc à « montrer » une mémoire de plusieurs phrases.</li>
+<li><b>Après la phrase cible, le profil est le même.</b> À phrases intermédiaires fixées, le réservoir passe de {pct(at_reach("whole song", "fixed", 1, "future"))} à une phrase à {pct(at_reach("whole song", "fixed", 2, "future"))} à deux. Les neurones ne dépassent pas {pct(max(at_reach("neurons", "fixed", 1, "future"), far("neurons", "fixed", "future")))}, même à une phrase.</li>
+</ul>"""
+
+long_range = f"""<h2>4. Jusqu'à dix phrases avant et cinq après, test par test</h2>
+<p>Les mêmes tests sont prolongés jusqu'à la dixième phrase avant la phrase cible et la cinquième après. Au-delà d'une phrase, les phrases situées entre le contexte et la cible sont soit <i>fixées</i>, comme dans l'article, soit <i>libres</i>. Fixées, elles isolent l'effet de la phrase lointaine, mais les suites identiques deviennent rares : il ne reste plus aucun test au-delà de {max(order for (signal, direction, mode, order) in reach_tests.index if signal == "neurons" and direction == "past" and mode == "fixed")} phrases pour les neurones. Libres, elles gardent un test par phrase cible à toutes les distances, mais l'effet d'une phrase lointaine peut alors venir des phrases plus proches, qui en dépendent.</p>
+<div class="sim">
+<p class="note" style="margin:0 0 6px">Part des couples d'une unité et d'un test avec <i>p</i> &lt; 0,05 pour chaque test, en %, et part des tests où le décodage par la population a <i>p</i> &lt; 0,05. Le pointillé gris marque 5 %. L'axe donne la distance à la phrase cible : −3 pour trois phrases avant, +2 pour deux phrases après. Le survol d'un point donne sa valeur et son nombre de tests.</p>
+<p class="note" style="margin:0 0 8px">Phrases après la cible : <label><input type="radio" name="future" value="plain" checked> sans condition</label> <label><input type="radio" name="future" value="given"> la phrase précédente fixée</label></p>
+<div class="panels" data-future="plain">
+{reach_panels}
+</div>
+<div class="legend">{reach_legend}</div>
+</div>
+{reach_conclusions}
+<details><summary>Le nombre de tests à chaque distance</summary>
+{reach_counts}
+<p class="note">Pour les réservoirs, la somme sur llb3, llb11 et llb16. Un test est une phrase cible avec une suite de phrases intermédiaires (fixées) ou toutes ses occurrences (libres), dont au moins 10 occurrences et 2 contextes, chacun dans 2 chants au moins.</p>
+</details>
+<details><summary>Les parts pour chaque signal, test par test (intermédiaires fixées / libres)</summary>
+{reach_tables}
+<p class="note">Phrases après la cible sans condition. « — » : aucun test à cette distance.</p>
+</details>"""
 
 # ---- the prediction of the next phrase from the calcium signals (canopy.studies.next_phrase.calcium): on the days kept
 # out of the studies, the readouts without reservoir and the reservoirs of each input of the readout, leak and size
@@ -238,7 +342,7 @@ calcium_direct = table(["Entrée du readout, sans réservoir"] + [f'{canary} <sm
 best, second = shown(IMAGED[0], True), shown(IMAGED[1], True)
 reservoir_gains = sorted(100 * (shown(canary, False)["accuracy"] - calcium[canary, "rois"]) for canary in IMAGED)
 without_leak = sorted(100 * calcium[canary, False, False, SIZE]["accuracy"] for canary in IMAGED)
-calcium_section = f"""<h2>5. Lus par un réservoir, les neurones prédisent mieux la phrase suivante, et ajoutent environ un point aux étiquettes</h2>
+calcium_section = f"""<h2>6. Lus par un réservoir, les neurones prédisent mieux la phrase suivante, et ajoutent environ un point aux étiquettes</h2>
 <p>Les sections précédentes testent une dépendance. Celle-ci mesure une prédiction : à la fin de chaque phrase, un modèle qui reçoit le Δ<i>f</i>/<i>f</i> des ROI donne la phrase suivante. Un modèle est ajusté par jour, puisque les ROI changent chaque jour, sur les jours qui ont au moins 5 ROI et 200 phrases. Son exactitude vient d'une validation croisée entre les enregistrements du jour.</p>
 <p>Quatre entrées du readout sont comparées.</p>
 <ul>
@@ -260,7 +364,7 @@ calcium_section = f"""<h2>5. Lus par un réservoir, les neurones prédisent mieu
 <li><b>Les ROI seules restent loin des étiquettes</b>, {fr(100 * (calcium[IMAGED[0], "labels 2"] - shown(IMAGED[0], False)["accuracy"]), 0)} points en dessous chez {IMAGED[0]}. Quelques dizaines de neurones ne suffisent pas à identifier la phrase en cours.</li>
 <li><b>La fuite est indispensable</b> : sans elle, le réservoir sur les ROI tombe entre {fr(without_leak[0], 0)} et {fr(without_leak[-1], 0)} %, sous le readout direct.</li>
 </ul>
-<p>Ce gain d'environ un point va dans le sens de la section 4 : une fois le passé immédiat connu, la population enregistrée porte une petite information sur la phrase suivante.</p>
+<p>Ce gain d'environ un point va dans le sens de la section 5 : une fois le passé immédiat connu, la population enregistrée porte une petite information sur la phrase suivante.</p>
 {calcium_table}
 <p class="note">Gain par jour : écart moyen entre le réservoir et la même entrée sans réservoir, en points, puis nombre de jours où il est positif et test des rangs signés de Wilcoxon entre les jours.</p>
 <details><summary>Les réservoirs de 500 et de 1 000 neurones, avec et sans fuite</summary>
@@ -328,6 +432,9 @@ details[open]{{margin-bottom:18px}}details[open] summary{{margin-bottom:6px}}
 svg.chart{{display:block;width:100%;max-width:820px;height:auto}}
 svg.chart text{{font-size:11px;fill:var(--text-primary);font-variant-numeric:tabular-nums}}
 svg.chart .tick{{fill:var(--text-muted)}}svg.chart .group{{font-weight:600}}svg.chart .grid{{stroke:var(--border-strong);stroke-width:.6}}
+.panels{{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px 14px}}
+svg.panel{{display:block;width:100%;height:auto}}svg.panel text{{font-size:10px;fill:var(--text-primary);font-variant-numeric:tabular-nums}}svg.panel .tick{{fill:var(--text-muted)}}svg.panel .group{{font-weight:600;font-size:11px}}svg.panel .grid{{stroke:var(--border);stroke-width:.6}}
+.panels[data-future=plain] g.given,.panels[data-future=given] g.plain{{display:none}}
 .legend{{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--text-secondary);margin:6px 0 0}}
 .legend span{{display:inline-flex;align-items:center}}
 .home-link{{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}}
@@ -441,7 +548,9 @@ svg.chart .tick{{fill:var(--text-muted)}}svg.chart .group{{font-weight:600}}svg.
 {table(["Distance à la phrase cible", dot("whole song") + "Chant entier", dot("current phrase only") + "Phrase cible seule", dot("mfcc") + "MFCC", "Contextes permutés"], marron1, numeric=(1, 2, 3, 4))}
 </details>
 
-<h2>4. À phrase précédente fixée, les neurones prédisent la phrase suivante comme les MFCC</h2>
+{long_range}
+
+<h2>5. À phrase précédente fixée, les neurones prédisent la phrase suivante comme les MFCC</h2>
 <p>Ce test demande si le signal annonce la phrase suivante une fois la phrase précédente connue. C'est la question du readout de la tâche de prédiction : le signal porte-t-il un choix qui n'est pas déjà écrit dans le passé immédiat ?</p>
 <div class="sim">
 <p class="note" style="margin:0 0 8px">Décodage de la phrase suivante, la précédente fixée : exactitude équilibrée au-dessus du hasard, en points, puis part des tests décodés avec <i>p</i> &lt; 0,05.</p>
@@ -460,7 +569,7 @@ svg.chart .tick{{fill:var(--text-muted)}}svg.chart .group{{font-weight:600}}svg.
 </details>
 
 {calcium_section}
-<h2>6. Quatre réserves limitent ces conclusions</h2>
+<h2>7. Quatre réserves limitent ces conclusions</h2>
 <ul>
 <li><b>Les oiseaux ne sont pas les mêmes</b> : les trois canaris de l'imagerie d'un côté, llb3, llb11 et llb16 de l'autre. Le dépôt des neurones ne contient pas l'audio.</li>
 <li><b>Les neurones d'un jour sont un petit échantillon de HVC</b>, de 2 à 22 ROI en médiane selon le canari, déjà triées par l'étape 1. Toutes les unités d'un réservoir sont lues.</li>
@@ -476,6 +585,7 @@ svg.chart .tick{{fill:var(--text-muted)}}svg.chart .group{{font-weight:600}}svg.
 <li>La prédiction depuis les signaux calciques est dans <code>canopy/studies/next_phrase/calcium/</code> : <code>prediction.py</code> pour les readouts sans réservoir, <code>study.py</code> et <code>evaluation.py</code> pour les réservoirs. Ses fichiers sont dans <code>outputs/next_phrase/calcium/performances/</code>.</li>
 </ul>
 </main>
+<script>document.querySelectorAll('input[name=future]').forEach(input => input.addEventListener('change', () => document.querySelector('.panels').dataset.future = input.value));</script>
 </body>
 </html>
 """

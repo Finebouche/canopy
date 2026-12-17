@@ -10,8 +10,10 @@ Does a signal measured during a phrase depend on the phrases sung before or afte
 
 The tests (sequence_tests), as in the Methods of the article ("Seeking ROIs with sequence correlations", step 2): the
 signal of a unit during a phrase (the target) is compared between its occurrences that differ by the k-th phrase before
-it (past) or after it (future), k from 1 to 4; for k >= 2 the phrases in between are fixed, one test per sequence of
-intermediate phrases found in at least 10 % of the occurrences. "future given past" also fixes the phrase just before
+it (past, k from 1 to 10) or after it (future, k from 1 to 5). For k >= 2, the phrases in between are either fixed, as in
+the article ("fixed": one test per sequence of intermediate phrases found in at least 10 % of the occurrences; beyond 7
+to 9 phrases, no sequence is frequent enough), or left free ("free": one test per target, the marginal dependence on the
+k-th phrase, which may come from the phrases in between). "future given past" also fixes the phrase just before
 the target (the next phrase depends on the previous one). A test needs 10 occurrences and 2 contexts, each context in 2
 songs at least (the article discards a relation whose context comes from a single song). The start and the end of the
 song count as contexts.
@@ -46,7 +48,7 @@ Results, in outputs/next_phrase/audio/analysis/, <name> being cohen2020_hvc (neu
   - <name>_context_tests.csv: one row per test and signal (direction, order, target, intermediate phrases, occurrences,
     contexts, songs, units tested, share of the units with P < ALPHA for each test, raw and after Benjamini-Hochberg,
     median omega2, decoding accuracy, its chance level and its P value);
-  - <name>_context_summary.csv: the same by signal, direction and order (1, or 2 to 4);
+  - <name>_context_summary.csv: the same by signal, direction, intermediate phrases (fixed or free) and order;
   - cohen2020_hvc_context_pairs.csv (neurons): one row per ROI and test, with every P value and omega2;
   - cohen2020_hvc_context_calibration.csv (source "calibration"): the false positives of each test on the neurons, the
     share of the pairs with P < ALPHA once the contexts are permuted between the songs (no effect left), on
@@ -68,7 +70,8 @@ from scipy.stats import chi2, f as f_distribution, rankdata
 from canopy.settings import outputs_dir
 
 MODEL, SIZE, SEED = "random_ei", 1000, 0
-ORDERS = (1, 2, 3, 4)
+PAST_ORDERS, FUTURE_ORDERS = range(1, 11), range(1, 6)  # (the distances tested, in phrases before and after the target)
+INTERMEDIATE_PHRASES = ("fixed", "free")  # (the phrases between the context and the target: fixed as in the article, or free)
 ALPHA = 0.05
 MIN_OCCURRENCES = 10  # (of the target, in a test)
 MIN_SONGS = 2  # (songs of a context, the other contexts left out)
@@ -86,20 +89,21 @@ MIN_PEAK, MIN_ACTIVE, NOISE_LABELS, MIN_PHRASES, HMM_ITERATIONS, HMM_MIN_STD, HM
 
 def sequence_tests(phrases):
     """The tests of the phrases (DataFrame "song", "index", "label", "start", "end", the phrases of a song on consecutive
-    rows in their order, rows numbered from 0): dicts direction, order, target, intermediate, rows (of the occurrences),
+    rows in their order, rows numbered from 0): dicts direction, order, intermediate_phrases
+    ("fixed" or "free", only "fixed" at order 1, where there is none), target, intermediate, rows (of the occurrences),
     contexts (their k-th phrase before or after), songs, confounds (constant, duration of the target, its time in the
     song, durations of the intermediate phrases)."""
     labels_of = {song: [START] + group.label.tolist() + [END] for song, group in phrases.groupby("song", sort=False)}
     duration = (phrases.end - phrases.start).to_numpy()
-    for direction, step, past_fixed in (("past", -1, False), ("future", 1, False), ("future given past", 1, True)):
-        for order in ORDERS:
+    for direction, step, past_fixed, orders in (("past", -1, False, PAST_ORDERS), ("future", 1, False, FUTURE_ORDERS), ("future given past", 1, True, FUTURE_ORDERS)):
+        for order, intermediate_phrases in ((order, mode) for order in orders for mode in INTERMEDIATE_PHRASES[:1 + (order > 1)]):
             for target, occurrences in phrases.groupby("label"):
                 found = []  # ((row, intermediate phrases, context))
                 for row, song, k in zip(occurrences.index, occurrences["song"], occurrences["index"]):
                     position = k + 1 + step * order  # (in labels_of: the phrase k is at k + 1)
                     if 0 <= position < len(labels_of[song]):
-                        # (the intermediate phrases, then the previous phrase if it is fixed too)
-                        between = tuple(labels_of[song][k + 1 + step * j] for j in range(1, order)) + (labels_of[song][k],) * past_fixed
+                        # (the intermediate phrases if they are fixed, then the previous phrase if it is fixed too)
+                        between = tuple(labels_of[song][k + 1 + step * j] for j in range(1, order) if intermediate_phrases == "fixed") + (labels_of[song][k],) * past_fixed
                         found.append((row, between, labels_of[song][position]))
                 for between, share in Counter(b for _, b, _ in found).items():
                     if share < MIN_INTERMEDIATE * len(occurrences):
@@ -107,7 +111,7 @@ def sequence_tests(phrases):
                     rows = np.array([row for row, b, _ in found if b == between])
                     contexts = np.array([context for _, b, context in found if b == between], dtype=object)
                     confounds = np.column_stack([np.ones(len(rows)), duration[rows], phrases.start.to_numpy()[rows]] + [duration[rows + step * j] for j in range(1, order)])
-                    yield dict(direction=direction, order=order, target=target, intermediate=" ".join(map(str, between)), rows=rows,
+                    yield dict(direction=direction, order=order, intermediate_phrases=intermediate_phrases, target=target, intermediate=" ".join(map(str, between)), rows=rows,
                                contexts=contexts, songs=phrases.song.to_numpy()[rows], confounds=confounds)
 
 
@@ -406,7 +410,7 @@ if __name__ == "__main__":
                     continue
                 rows, contexts, songs, confounds = test["rows"][kept], test["contexts"][kept], test["songs"][kept], test["confounds"][kept]
                 rois = np.flatnonzero(day["tested"][:, day["labels"].index(test["target"])])
-                row = dict(signal="neurons", bird=day["bird"], day=day["day"], **{key: test[key] for key in ("direction", "order", "target", "intermediate")},
+                row = dict(signal="neurons", bird=day["bird"], day=day["day"], **{key: test[key] for key in ("direction", "order", "intermediate_phrases", "target", "intermediate")},
                            occurrences=len(rows), contexts=len(set(contexts)), songs=len(set(songs)), units=len(rois), test=len(tests))
                 row["decoding"], row["decoding_chance"], row["decoding_p"] = decoding(day["signals"][rows], contexts, songs, rng, PERMUTATIONS[source])
                 tests.append(row)
@@ -425,7 +429,7 @@ if __name__ == "__main__":
                 continue
             rows, contexts, songs, confounds = test["rows"][kept], test["contexts"][kept], test["songs"][kept], test["confounds"][kept]
             for signal, values in signals.items():
-                row = dict(signal=signal, **{key: test[key] for key in ("direction", "order", "target", "intermediate")},
+                row = dict(signal=signal, **{key: test[key] for key in ("direction", "order", "intermediate_phrases", "target", "intermediate")},
                            occurrences=len(rows), contexts=len(set(contexts)), songs=len(set(songs)), units=values.shape[1], test=len(tests))
                 row["decoding"], row["decoding_chance"], row["decoding_p"] = decoding(values[rows], contexts, songs, rng, PERMUTATIONS[source])
                 tests.append(row)
@@ -445,8 +449,7 @@ if __name__ == "__main__":
                                                                **{family + "_fdr": g.loc[g[family].notna(), family + "_fdr"].mean() for family in families},
                                                                "omega2": g.omega2.median()}))
     tests = tests.join(shares, on="test")
-    tests["orders"] = np.where(tests.order == 1, "1", "2 to 4")
-    summary = tests.groupby(["signal", "direction", "orders"], sort=False).apply(lambda g: pd.Series({
+    summary = tests.groupby(["signal", "direction", "intermediate_phrases", "order"], sort=False).apply(lambda g: pd.Series({
         "tests": len(g), "pairs": g.units.sum(), "occurrences": g.occurrences.median(),
         **{column: np.average(g.loc[g[column].notna(), column], weights=g.loc[g[column].notna(), "units"]) if (g[column].notna() & (g.units > 0)).any() else np.nan
            for family in families for column in (family, family + "_fdr")},
@@ -459,5 +462,5 @@ if __name__ == "__main__":
     tests.drop(columns="test").to_csv(folder / f"{name}_context_tests.csv", index=False)
     summary.to_csv(folder / f"{name}_context_summary.csv", index=False)
     if source == "neurons":
-        pairs.merge(tests[["test", "bird", "day", "direction", "order", "target", "intermediate", "occurrences", "contexts", "songs"]], on="test").drop(columns="test").to_csv(folder / f"{name}_context_pairs.csv", index=False)
+        pairs.merge(tests[["test", "bird", "day", "direction", "order", "intermediate_phrases", "target", "intermediate", "occurrences", "contexts", "songs"]], on="test").drop(columns="test").to_csv(folder / f"{name}_context_pairs.csv", index=False)
     print("Saved to", folder / f"{name}_context_tests.csv")
