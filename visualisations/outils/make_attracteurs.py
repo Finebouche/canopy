@@ -18,9 +18,8 @@ three components; the three components of the other versions rotated together on
 so that the figure keeps its orientation from one version to another), and embeds them in the page with the colors of the phrases (canopy.common.phrase_colors).
 And, where they exist, for the songs as recorded and for the floor and the gain of the day (<variant>_<model>_<size>_ and
 <variant>_<model>_<size>_day_gain_band_floor_): separating_planes.csv (canopy.studies.next_phrase.analysis.separating_planes: the
-planes of the data and of the readout between the two most frequent next phrases of each phrase, rotated as the paths),
-and error_components.csv, error_components_by_phrase.csv, error_decoding.csv and error_events.csv
-(canopy.studies.next_phrase.analysis.error_components: the principal components against the errors of the readout).
+planes of the data and of the readout between the two most frequent next phrases of each phrase, rotated as the paths).
+The principal components against the errors of the readout have their own page (make_composantes_et_erreurs.py).
 
 The other canaries have the songs as recorded only (no denoising, floor nor gain of the day: canopy.datasets.load.load_dataset).
 
@@ -33,7 +32,6 @@ phrase_states with its phrase of CANARIES in place of N):
     CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 PYTHONPATH=$PWD python -m canopy.studies.next_phrase.analysis.phrase_states all --band-floor --pca-only
     CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 PYTHONPATH=$PWD python -m canopy.studies.next_phrase.analysis.phrase_states all --day-gain --band-floor --pca-only
     CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 PYTHONPATH=$PWD python -m canopy.studies.next_phrase.analysis.separating_planes all [--band-floor --day-gain]
-    CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 PYTHONPATH=$PWD python -m canopy.studies.next_phrase.analysis.error_components [--band-floor --day-gain]
     PYTHONPATH=$PWD python visualisations/outils/make_attracteurs.py [model] [size]
 """
 import json
@@ -86,23 +84,10 @@ for canary, page in available.items():
                      for f in folder.glob(f"{variant}_{MODEL}_{SIZE}_phrase_*_occurrences.csv")
                      if not any(tag in f.name for tag in ("_denoised", "_band_floor", "_background_mean", "_day_gain")))
     data["focus"], data["focus_denoised"], data["focus_day_gain"], data["focus_default"] = {}, {}, {}, focus
-    # (the principal components of all the states against the errors of the readout, for the versions that have them:
-    # the signals, the errors decoded, the signal the furthest from 0.5 and the margin for each phrase, and the numbers of
-    # predictions, of wrong ones and of frames of error)
-    data["errors"], planes_of = {}, {}
+    # (the planes of canopy.studies.next_phrase.analysis.separating_planes, for the versions that have them)
+    planes_of = {}
     for version, tag in [("focus", ""), ("focus_day_gain", "_day_gain_band_floor")]:
         stem = f"{tag[1:]}_" if tag else ""
-        if (folder / f"{variant}_{MODEL}_{SIZE}{tag}_error_components.csv").exists():
-            by_phrase, events = read(f"{stem}error_components_by_phrase"), read(f"{stem}error_events")
-            by_phrase["phrase"] = by_phrase.phrase.astype(str)
-            components = by_phrase[by_phrase.signal != "margin"]
-            best = components.loc[(components.auc - 0.5).abs().groupby(components.phrase).idxmax()]
-            margin = by_phrase[by_phrase.signal == "margin"].set_index("phrase")
-            data["errors"][version] = dict(
-                components=records(read(f"{stem}error_components").round(5)), decoding=records(read(f"{stem}error_decoding").round(4)),
-                by_phrase=[dict(phrase=row.phrase, predictions=int(row.predictions), errors=int(row.errors), signal=row.signal, auc=round(row.auc, 4), significant=bool(row.significant),
-                                margin=round(float(margin.auc.loc[row.phrase]), 4)) for row in best.itertuples()],
-                predictions=len(events), wrong=int(events.wrong.sum()), frames=int(events.length[events.wrong].sum()), median_interval=float(events.length.median()))
         if (folder / f"{variant}_{MODEL}_{SIZE}{tag}_separating_planes.csv").exists():
             planes_of[version] = read(f"{stem}separating_planes").astype({"phrase": str, "next_a": str, "next_b": str})
     optional = lambda name: records(read(name)) if (folder / f"{variant}_{MODEL}_{SIZE}_{name}.csv").exists() else []

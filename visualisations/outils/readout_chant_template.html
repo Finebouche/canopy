@@ -69,14 +69,6 @@ details{font-size:13px;color:var(--ink2);margin:6px 0}
 .mrows .track{height:16px;background:var(--grid);border-radius:3px;position:relative}
 .mrows .track div{height:100%;border-radius:3px}
 .mrows .track i{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
-.pca-panels{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1000px;margin:8px 0 16px}
-.pca-panels figure{margin:0}
-.pca-panels figcaption{font-size:13px;color:var(--ink2);min-height:30px;display:flex;align-items:center;gap:10px}
-.pca{width:100%;display:block;background:var(--card);border-radius:6px;font-size:11px;fill:var(--ink2)}
-.ramp-key{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
-.ramp-key i{display:inline-block;width:80px;height:8px;border-radius:2px;background:linear-gradient(90deg,#d4e3f6,#0b3a75)}
-.mtitle{font-size:12px;color:var(--muted);margin-top:6px}
-@media (max-width:800px){.pca-panels{grid-template-columns:1fr}}
 .strips{width:100%;max-width:720px;display:block;margin-top:6px;font-size:11px;fill:var(--ink2)}
 .strips .ref{stroke:var(--ink2);stroke-dasharray:3 3}
 .strips .tick{stroke:var(--grid)}
@@ -92,9 +84,12 @@ details{font-size:13px;color:var(--ink2);margin:6px 0}
 <p class="note" id="model"></p>
 <p class="note">À chaque point de prédiction, la fin d'une phrase (pointillés), la phrase prédite est la sortie la plus haute : son étiquette est encadrée en vert si c'est la vraie phrase suivante, en rouge sinon, et la vraie phrase est donnée au survol. La légende masque une classe d'un clic et isole une classe d'un double clic. Un clic dans la figure joue le chant à partir de cet instant ; « Écouter » le joue depuis le début.</p>
 <div class="controls">
+  <span>Readout <span class="switch" id="readout"><button type="button" data-view="point">cible au point</button><button type="button" data-view="all">rampe pour tout</button><button type="button" data-view="end">rampe pour la fin seule</button><button type="button" data-view="all_last">rampe pour tout, fin sur la dernière phrase</button></span></span>
   <label>Chant <select id="song"></select></label>
+  <label><input type="checkbox" id="targets" checked> cibles</label>
   <button id="play" type="button">▶ Écouter</button>
 </div>
+<p class="note" id="readout-note"></p>
 <p id="summary"></p>
 <div class="plot"><div id="plot"></div><div id="cursor"></div></div>
 
@@ -153,22 +148,14 @@ details{font-size:13px;color:var(--ink2);margin:6px 0}
 <p class="note">Le readout n'est entraîné qu'aux fins de phrase : ses sorties au milieu d'une phrase sont une projection de l'état, pas des prédictions entraînées. Les groupes d'erreurs répétées et propagées comptent peu de points.</p>
 
 
-<h2>Que codent les états du réservoir ?</h2>
-<p class="note" id="pca-note"></p>
-<div class="switch" id="pca-scaling" style="margin-right:16px"><button type="button" data-view="centred">états centrés</button><button type="button" data-view="standardised">centrés réduits</button></div>
-<div class="switch" id="pca-axes"><button type="button" data-view="0,1">PC1 × PC2</button><button type="button" data-view="0,2">PC1 × PC3</button><button type="button" data-view="1,2">PC2 × PC3</button></div>
-<div class="pca-panels">
-  <figure><figcaption><span class="switch" id="pca-time"><button type="button" data-view="position">position</button><button type="button" data-view="elapsed">temps écoulé</button></span> <span class="ramp-key"><span id="pca-low"></span><i></i><span id="pca-high"></span></span></figcaption><svg id="pca-position" class="pca" viewBox="0 0 400 400" role="img"></svg></figure>
-  <figure><figcaption><span class="switch" id="pca-class"><button type="button" data-view="current">phrase entendue</button><button type="button" data-view="true">phrase suivante</button></span></figcaption><svg id="pca-classes" class="pca" viewBox="0 0 400 400" role="img"></svg></figure>
-</div>
-<div class="withside"><div><div class="mtitle">part de la variance de chaque composante expliquée par</div><div class="key" id="pca-key"></div><svg id="pca-bars" class="strips" viewBox="0 0 640 190" role="img"></svg></div><p class="side" id="pca-text"></p></div>
-
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
 <script>
 const SONGS = /*SONGS*/, MODEL = /*MODEL*/, STATISTICS = /*STATISTICS*/, CLASSES = /*CLASSES*/, COLORS = /*COLORS*/, VERSION = /*VERSION*/;
-window.SONG_DATA = {};
-const DIR = 'readout_le_long_du_chant/';
+window.SONG_DATA = {}; window.RAMP_DATA = {};
+const DIR = 'readout_le_long_du_chant/', RAMPS = 'readout_rampe_le_long_du_chant/';
+let readout = 'point';  // (the readout shown: 'point', the one-hot target at the prediction points; 'all' and 'end', the ramp targets; 'all_last', as 'all' with the ramp of END along the last phrase only)
+const READOUTS = {point: 'cible au point', all: 'rampe pour tout', end: 'rampe pour la fin seule', all_last: 'rampe pour tout, fin sur la dernière phrase'};
 const fr = (v, d = 1) => v.toFixed(d).replace('.', ',');
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const color = label => label === 'END' ? css('--ink') : COLORS[label];
@@ -193,20 +180,42 @@ function load(k) {  // the data of the song k: a script tag (works when the page
 async function show(k) {
   player.pause(); cursor.style.display = 'none';
   const d = await load(k), s = SONGS[k];
+  // (the outputs, the predictions and the range of the readout shown: those of the song, or of its ramp readout)
+  const r = readout === 'point' ? null : await new Promise((resolve, reject) => {
+    if (window.RAMP_DATA[k]) return resolve(window.RAMP_DATA[k]);
+    const tag = document.createElement('script');
+    tag.src = `${RAMPS}${k}.js?v=${VERSION}`; tag.onload = () => resolve(window.RAMP_DATA[k]); tag.onerror = reject;
+    document.head.append(tag);
+  }), v = r ? r.versions[readout] : d;
+  document.querySelectorAll('#readout button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === readout));
   current = k;
   player.src = `${DIR}${k}.ogg?v=${VERSION}`;
-  const n = d.outputs[CLASSES[0]].length, times = Array.from({length: n}, (_, i) => +(i * d.frame).toFixed(3));
-  const traces = CLASSES.map(label => ({x: times, y: d.outputs[label], name: label, type: 'scattergl', mode: 'lines',
+  const n = v.outputs[CLASSES[0]].length, times = Array.from({length: n}, (_, i) => +(i * d.frame).toFixed(3));
+  const traces = CLASSES.map(label => ({x: times, y: v.outputs[label], name: label, legendgroup: label, type: 'scattergl', mode: 'lines',
     line: {color: color(label), width: label === 'END' ? 2.4 : 1.2}, hovertemplate: `${label} : %{y:.2f} à %{x:.2f} s<extra></extra>`}));
-  const pad = 0.1 * (d.range[1] - d.range[0]);
+  if (document.getElementById('targets').checked) {
+    // the targets, in the colour of their class: 1 at the prediction point (a diamond), or a ramp (thick dashes): that of each
+    // next phrase along the phrase being sung ('all', 'all_last'), and that of END along the song ('all', 'end') or along its last phrase ('all_last')
+    const target = (label, x, y, ramp) => ({x, y, name: 'cible ' + label, legendgroup: label, showlegend: false, type: 'scatter', mode: ramp ? 'lines' : 'markers',
+      line: {color: color(label), width: 2.6, dash: 'dash'}, marker: {color: color(label), size: 10, symbol: 'diamond', line: {color: css('--bg'), width: 1}},
+      hovertemplate: `cible de ${label} : %{y:.2f}<extra></extra>`});
+    const aims = v.points.filter(p => !r || p.true !== 'END');
+    if (r) traces.push(target('END', [0, readout.endsWith('last') ? r.end_start : 0, r.end_ramp, r.end_ramp, d.duration], [0, 0, 1, 0, 0], true));
+    for (const label of new Set(aims.map(p => p.true))) {
+      const mine = readout.startsWith('all') ? r.ramps.filter(ramp => ramp[2] === label) : null;
+      traces.push(mine ? target(label, mine.flatMap(([t0, t1]) => [t0, t1, t1, null]), mine.flatMap(() => [0, 1, 0, null]), true)
+                       : target(label, aims.filter(p => p.true === label).map(p => p.t), aims.filter(p => p.true === label).map(() => 1), false));
+    }
+  }
+  const pad = 0.1 * (v.range[1] - v.range[0]);
   const ink = css('--ink'), grid = css('--grid'), muted = css('--muted');
   const shapes = [], annotations = [];
-  for (const p of d.points) {  // the prediction points: a dotted line, and the predicted phrase framed green or red
+  for (const p of v.points) {  // the prediction points: a dotted line, and the predicted phrase framed green or red
     const right = p.predicted === p.true;
     shapes.push({type: 'line', xref: 'x', yref: 'y domain', x0: p.t, x1: p.t, y0: 0, y1: 1, line: {color: muted, width: 1, dash: 'dot'}});
     annotations.push({x: p.t, xref: 'x', y: 1.0, yref: 'y domain', yanchor: 'bottom', text: p.predicted, showarrow: false,
       font: {size: 10, color: color(p.predicted)}, bgcolor: css('--bg'), bordercolor: right ? css('--good') : css('--bad'), borderwidth: 1.5, borderpad: 1,
-      hovertext: right ? `prédite ${p.predicted}, juste` : `prédite ${p.predicted}, vraie ${p.true}`});
+      hovertext: (right ? `prédite ${p.predicted}, juste` : `prédite ${p.predicted}, vraie ${p.true}`) + (p.phrase && p.phrase !== p.predicted ? ` ; plus grande sortie parmi les phrases : ${p.phrase}${p.phrase === p.true ? ', juste' : ''}` : '')});
   }
   for (const [start, end, label] of d.phrases) {  // the annotated phrases, at the top of the spectrogram
     shapes.push({type: 'rect', xref: 'x', yref: 'y2', x0: start, x1: end, y0: 9300, y1: 10000, fillcolor: color(label), line: {width: 0}, opacity: 0.95});
@@ -217,13 +226,21 @@ async function show(k) {
     paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: ink, size: 12}, hovermode: 'closest', dragmode: false,
     xaxis: {anchor: 'y', matches: 'x2', showticklabels: false, range: [0, d.duration], gridcolor: grid, zeroline: false},
     xaxis2: {anchor: 'y2', range: [0, d.duration], title: {text: 'temps dans le chant (s)'}, showgrid: false, zeroline: false},
-    yaxis: {anchor: 'x', domain: [0.5, 1], range: [d.range[0] - pad, d.range[1] + pad], title: {text: 'sortie du readout'}, gridcolor: grid, zeroline: false},
+    yaxis: {anchor: 'x', domain: [0.5, 1], range: [v.range[0] - pad, v.range[1] + pad], title: {text: 'sortie du readout'}, gridcolor: grid, zeroline: false},
     yaxis2: {anchor: 'x2', domain: [0, 0.46], range: [0, 10000], title: {text: 'Hz'}, showgrid: false, zeroline: false},
     images: [{source: d.spectrogram, xref: 'x2', yref: 'y2', x: 0, y: d.image_hz, sizex: d.duration, sizey: d.image_hz, sizing: 'stretch', layer: 'below'}],
     shapes, annotations, legend: {font: {size: 11}, itemclick: 'toggle', itemdoubleclick: 'toggleothers', tracegroupgap: 0}, showlegend: true};
   traces.push({x: [0, d.duration], y: [0, 0], xaxis: 'x2', yaxis: 'y2', mode: 'markers', marker: {opacity: 0}, hoverinfo: 'skip', showlegend: false});
   await Plotly.react(div, traces, layout, {displaylogo: false, responsive: true, modeBarButtonsToRemove: ['select2d', 'lasso2d']});
-  document.getElementById('summary').innerHTML = `<b>${s.wave}</b> : ${s.phrases} phrases, ${s.correct} phrases suivantes justes sur ${s.predicted} (${fr(s.accuracy, 0)} %), ${fr(d.duration)} s.`;
+  const found = v.points.filter(p => p.predicted === p.true).length, followed = v.points.filter(p => p.true !== 'END'), phrases = followed.filter(p => (p.phrase ?? p.predicted) === p.true).length;
+  document.getElementById('summary').innerHTML = `<b>${s.wave}</b>, ${READOUTS[readout]} : ${s.phrases} phrases, ${found} phrases suivantes justes sur ${v.points.length} (${fr(100 * found / v.points.length, 0)} %)` +
+    (r ? ` ; sans comparer la fin, ${phrases} justes sur ${followed.length} (${fr(100 * phrases / followed.length, 0)} %)` : '') + `, ${fr(d.duration)} s.`;
+  const M = window.RAMP_MODEL && window.RAMP_MODEL.versions[readout], scores = M ? ` En test, pour cette graine : ${fr(M.scores.accuracy)} % sur toutes les classes, ${fr(M.scores.accuracy_no_end)} % sur les phrases seules, ${fr(M.scores.end_recall)} % des fins de chant retrouvées (étude ${M.study}, sur les MFCC bruts).` : '';
+  document.getElementById('readout-note').innerHTML = {
+    point: `<b>Cible au point.</b> Le readout du modèle décrit plus haut : chaque sortie vise 1 au point de prédiction quand sa classe est la phrase suivante (losanges), et n'est entraînée qu'à ces points. Les analyses des erreurs, plus bas, portent sur ce readout.`,
+    all: `<b>Rampe pour tout.</b> Le readout est entraîné à chaque trame. La sortie de la phrase suivante vise une rampe de 0 à 1 le long de la phrase en cours, puis 0 ; celle de la fin vise une rampe du début du chant à la dernière prédiction (pointillés épais). À chaque point, la classe encadrée est celle de la plus grande sortie. C'est presque toujours la fin : sa rampe suit le temps écoulé et dépasse les sorties des phrases. Le survol donne la plus grande sortie parmi les phrases, que mesure le score « phrases seules ».` + scores,
+    end: `<b>Rampe pour la fin seule.</b> Les sorties des phrases visent 1 au point de prédiction (losanges), comme la cible au point ; seule la fin vise une rampe du début du chant à la dernière prédiction (pointillés épais). À chaque point, la classe encadrée est la plus grande sortie, fin comprise.` + scores,
+    all_last: `<b>Rampe pour tout, fin sur la dernière phrase.</b> Le readout est entraîné à chaque trame. La sortie de la phrase suivante vise une rampe de 0 à 1 le long de la phrase en cours, puis 0. Celle de la fin vise 0 pendant le chant, puis une rampe de 0 à 1 le long de la dernière phrase seulement (pointillés épais). À chaque point, la classe encadrée est la plus grande sortie, fin comprise.` + scores}[readout];
 }
 function playFrom(t) {  // (the time is set once the audio of the song is known: before, the browser ignores it)
   if (current === null) return;
@@ -248,6 +265,15 @@ div.addEventListener('click', event => {  // a click in the figure: the song fro
   requestAnimationFrame(follow);
 })();
 select.onchange = () => show(+select.value);
+document.getElementById('targets').onchange = () => show(current);
+document.querySelectorAll('#readout button').forEach(b => { b.onclick = () => { readout = b.dataset.view; show(current); }; });
+{  // the ramp readouts are offered when their data are there, for the same songs (window.RAMP_MODEL, in index.js)
+  const ramps = [...document.querySelectorAll('#readout button')].filter(b => b.dataset.view !== 'point'), tag = document.createElement('script');
+  ramps.forEach(b => { b.style.display = 'none'; });
+  tag.src = `${RAMPS}index.js?v=${VERSION}`;
+  tag.onload = () => { if (window.RAMP_MODEL && SONGS.every((s, k) => window.RAMP_MODEL.songs[k] === s.wave)) ramps.forEach(b => { b.style.display = ''; }); };
+  document.head.append(tag);
+}
 show(0);
 
 // ---- the errors over all the test songs
@@ -501,61 +527,6 @@ const percent = (a, b, d = 0) => fr(100 * a / b, d) + ' %';
     `<b>Les erreurs répétées viennent des deux dernières phrases, pas d'un état hérité de plus loin.</b>`;
   const runErrors = Object.entries(S.runs).reduce((sum, [length, n]) => sum + length * n, 0);
   document.getElementById('runs-side').innerHTML = `${S.runs[1]} des ${runErrors} erreurs (${percent(S.runs[1], runErrors)}) sont isolées. Les ${runErrors - S.runs[1]} autres forment ${S.runs[2] ?? 0} suites de deux erreurs et ${S.runs[3] ?? 0} suites de trois. <b>Les erreurs s'enchaînent rarement.</b>`;
-  // ---- the principal components of the reservoir states at the prediction points, coloured by the position in the song
-  // and by the phrase heard last or next
-  {
-    const P = S.pca, pct = v => fr(100 * v, 1) + ' %', ramp = t => `rgb(${[[212, 11], [227, 58], [246, 117]].map(([a, b]) => Math.round(a + (b - a) * t)).join(',')})`;
-    const factors = [['position', 'la position dans le chant', '#3b6fb6'], ['current', 'la phrase entendue', '#c9932a'], ['true', 'la phrase suivante', '#2a9d8f']];
-    let axes = [0, 1], classKey = 'current', timeKey = 'position', scaling = 'centred';
-    // (the colour of each point: its position in the song or the time since the start of the song (s), from light to dark)
-    const maxElapsed = Math.max(...P.elapsed);
-    const times = {
-      position: [i => P.position[i], 'début', 'fin'],
-      elapsed: [i => P.elapsed[i] / maxElapsed, '0 s', fr(maxElapsed, 0) + ' s'],
-    };
-    const scatter = (id, colour, title) => {
-      const [a, b] = axes, { coordinates, explained } = P[scaling], xs = coordinates.map(c => c[a]), ys = coordinates.map(c => c[b]), pad = 28;
-      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-      const px = v => pad + (400 - 2 * pad) * (v - x0) / (x1 - x0), py = v => 400 - pad - (400 - 2 * pad) * (v - y0) / (y1 - y0);
-      document.getElementById(id).innerHTML = `<text x="200" y="392" text-anchor="middle">PC${a + 1} (${pct(explained[a])})</text><text x="12" y="200" text-anchor="middle" transform="rotate(-90 12 200)">PC${b + 1} (${pct(explained[b])})</text>` +
-        coordinates.map((c, i) => `<circle cx="${px(c[a]).toFixed(1)}" cy="${py(c[b]).toFixed(1)}" r="2.2" fill="${colour(i)}" fill-opacity=".75"><title>${title(i)}</title></circle>`).join('');
-    };
-    const pointTitle = i => `position ${fr(P.position[i], 2)}, ${fr(Math.max(0, P.elapsed[i]), 1)} s depuis le début, entendue ${name(P.current[i])}, suivante ${P.true[i]}${P.correct[i] ? '' : ' (erreur)'}`;
-    const draw = () => {
-      document.querySelectorAll('#pca-axes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === axes.join(',')));
-      document.querySelectorAll('#pca-class button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === classKey));
-      document.querySelectorAll('#pca-time button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === timeKey));
-      document.querySelectorAll('#pca-scaling button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === scaling));
-      [, document.getElementById('pca-low').textContent, document.getElementById('pca-high').textContent] = times[timeKey];
-      scatter('pca-position', i => ramp(times[timeKey][0](i)), pointTitle);
-      scatter('pca-classes', i => shade(P[classKey][i]), pointTitle);
-      bars();
-    };
-    document.querySelectorAll('#pca-axes button').forEach(b => b.addEventListener('click', () => { axes = b.dataset.view.split(',').map(Number); draw(); }));
-    document.querySelectorAll('#pca-class button').forEach(b => b.addEventListener('click', () => { classKey = b.dataset.view; draw(); }));
-    document.querySelectorAll('#pca-time button').forEach(b => b.addEventListener('click', () => { timeKey = b.dataset.view; draw(); }));
-    document.querySelectorAll('#pca-scaling button').forEach(b => b.addEventListener('click', () => { scaling = b.dataset.view; draw(); }));
-    document.getElementById('pca-note').textContent = `L'analyse en composantes principales des états du réservoir, centrés, ou centrés et divisés par l'écart type de chaque neurone (centrés réduits), aux ${P.position.length} points de prédiction des chants de test. Chaque point est un état, à gauche coloré, du clair au foncé, par sa position dans le chant ou par le temps écoulé depuis le début du chant, à droite par la classe de la phrase entendue ou de la phrase suivante.`;
-    // (the share of the variance of each of the first components explained by each factor: grouped bars)
-    const bars = () => {
-      const { explained_by: B, explained } = P[scaling], x0 = 40, x1 = 630, y0 = 160, y1 = 14, step = (x1 - x0) / B.length, bar = (step - 14) / 3, y = v => y0 - (y0 - y1) * v;
-      document.getElementById('pca-key').innerHTML = factors.map(([, label, colour]) => `<span><i style="background:${colour}"></i>${label}</span>`).join('');
-      document.getElementById('pca-bars').innerHTML = [0, 0.25, 0.5, 0.75, 1].map(v => `<line class="tick" x1="${x0}" x2="${x1}" y1="${y(v)}" y2="${y(v)}"/><text x="${x0 - 6}" y="${y(v) + 4}" text-anchor="end">${fr(100 * v, 0)} %</text>`).join('') +
-        B.map((row, k) => factors.map(([key, label, colour], i) => {
-          const left = x0 + k * step + 7 + i * (bar + 1);
-          return `<path d="M${left},${y0}V${y(row[key]) + 2}q0,-2 2,-2h${bar - 4}q2,0 2,2V${y0}z" fill="${colour}"><title>PC${k + 1}, ${label} : ${pct(row[key])} de sa variance</title></path>`;
-        }).join('') + `<text x="${x0 + (k + 0.5) * step}" y="${y0 + 14}" text-anchor="middle">PC${k + 1}</text><text x="${x0 + (k + 0.5) * step}" y="${y0 + 26}" text-anchor="middle" style="fill:var(--muted)">${pct(explained[k])}</text>`).join('');
-      // (each factor over the first components, weighted by the variance of each component)
-      const weighted = key => B.reduce((sum, row, k) => sum + row[key] * explained[k], 0) / explained.reduce((sum, v) => sum + v, 0);
-      const ranked = factors.map(([key, label]) => [key, label, weighted(key)]).sort((a, b) => b[2] - a[2]);
-      const firstOf = key => B.findIndex(row => factors.every(([other]) => row[key] >= row[other]));
-      document.getElementById('pca-text').innerHTML = `Les ${B.length} premières composantes portent ${pct(explained.reduce((sum, v) => sum + v, 0))} de la variance des états. ` +
-        `Pondérée par la variance des composantes, ${ranked.map(([, label, v]) => `${label} en explique ${pct(v)}`).join(', ').replace(/, ([^,]*)$/, ' et $1')}. ` +
-        factors.map(([key, label]) => firstOf(key) >= 0 ? `PC${firstOf(key) + 1} est la première composante dominée par ${label}.` : '').filter(Boolean).join(' ') +
-        ` <b>Les états codent d'abord ${ranked[0][1]}.</b>`;
-    };
-    draw();
-  }
   document.getElementById('runs').innerHTML = '<tr><th>erreurs de suite</th><th>fois</th></tr>' + Object.entries(S.runs).map(([length, n]) => `<tr><td>${length}</td><td>${n}</td></tr>`).join('');
 }
 </script>

@@ -28,7 +28,7 @@ prediction of the readout, projection at the end), separability.csv (alignment, 
 trajectories.csv (time, next phrase, readout outputs, projection), units.csv (unit, time, next phrase, mean), pca.csv
 (the share of variance of the first ten principal components of the states during the phrase, and the balanced
 accuracy of the next phrase on each one at the end), pca_paths.csv (each occurrence on the first PATH_COMPONENTS, from
-BEFORE_START s before its start to its end) and readout_map.csv (the readout on the space of the first three components,
+BEFORE_START s before its start to its end, one frame in STEP counted from its last frame, which is always written) and readout_map.csv (the readout on the space of the first three components,
 the others at their mean at the end of the phrase, where the readout predicts: for each class, the score
 offset + pc1 * pc1_coefficient + ..., columns label, offset, pc1, pc2, pc3). The same on the principal components of all the states of all the songs (every frame, train and
 test): the columns all1, all2, all3 of pca_paths.csv, explained_all of pca.csv, and offset_all, all1, all2, all3 of
@@ -311,7 +311,8 @@ if __name__ == "__main__":
                 encoder_dpca, decoder_dpca, center_dpca = Vk.T @ encoder, decoder @ Vk, center + grand @ Vk
             rows = []
             for i, (x, w, first, start, end) in enumerate(chosen):
-                for f in range(max(first, start - before), end + 1, STEP):
+                # (one frame in STEP, counted from the end of the phrase: its last frame, where the readout predicts, is always written)
+                for f in reversed(range(end, max(first, start - before) - 1, -STEP)):
                     pc, pc_all, pc_end = ((x[f - first] - center) @ V[:PATH_COMPONENTS].T, (x[f - first] - center_all) @ V_all[:3].T,
                                           (x[f - first] - center_end) @ V_end[:3].T)
                     pc_wout = decoder_wout @ (x[f - first] - center_end)

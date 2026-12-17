@@ -75,6 +75,12 @@ LABELS_WITH_DURATIONS = os.environ.get("CANOPY_LABELS_WITH_DURATIONS") == "1"
 # (CANOPY_CALCIUM_WITH_LABELS=1: the readout of the reservoirs on the calcium signals also reads the labels of the last two
 # phrases, canopy.studies.next_phrase.calcium; studies "next_phrase_calcium_labels_...")
 CALCIUM_WITH_LABELS = os.environ.get("CANOPY_CALCIUM_WITH_LABELS") == "1"
+# (CANOPY_RAMP_END_ONLY=1: in the study of the next phrase with ramp targets, canopy.studies.next_phrase.ramp, END alone
+# has its ramp along the song; the phrases keep the one-hot target at the prediction points; studies "next_phrase_ramp_end_...")
+RAMP_END_ONLY = os.environ.get("CANOPY_RAMP_END_ONLY") == "1"
+# (CANOPY_RAMP_END_LAST_PHRASE=1: in the same study, the ramp of END rises along the last phrase of the song only, as
+# those of the phrases, instead of along the whole song; studies "next_phrase_ramp_[end_]last_...")
+RAMP_END_LAST_PHRASE = os.environ.get("CANOPY_RAMP_END_LAST_PHRASE") == "1"
 # (canopy.studies.next_phrase.syllable_labels: the readout trained on the next syllable of every step, "syllables", or on the next
 # phrase at the ends of the phrases only, "phrases"; the score of its studies at the ends of the phrases, "raw" or
 # knowing that the phrase changes, "change_known")
@@ -97,7 +103,7 @@ XENO_CANTO_KEY = os.environ.get("CANOPY_XENO_CANTO_KEY")
 DATASET_NAME = os.environ.get("CANOPY_DATASET", "marron1")
 # (cohen2020_1 to 3: the canaries imaged by Cohen et al. 2020, annotations without audio, for the studies of the labels only)
 DATASETS = ("marron1", "llb3", "llb11", "llb16", *(f"markowitz{bird}" for bird in range(1, 7)), *(f"cohen2020_{bird}" for bird in range(1, 4)))
-DATASET_STUDIES = ("next_phrase", "next_phrase_labels", "next_syllable", "next_phrase_calcium")  # (the studies which run on the other datasets than marron1)
+DATASET_STUDIES = ("next_phrase", "next_phrase_labels", "next_syllable", "next_phrase_calcium", "next_phrase_ramp")  # (the studies which run on the other datasets than marron1)
 if DATASET_NAME not in DATASETS:
     raise ValueError(f"CANOPY_DATASET={DATASET_NAME}: one of {DATASETS}")
 if DATASET_NAME != "marron1" and CALLS:
@@ -118,6 +124,9 @@ PREFIXES = {"phrase_boundaries": "",  # (the boundary studies have no variant: n
             "next_phrase_samplers": ("next_phrase_" + "calls_" * CALLS + "reset_" * RESET + "leak_" * LEAK
                                      + f"{SAMPLER}_r{SAMPLER_REPEAT}_"),
             "next_phrase_calcium": "next_phrase_calcium_" + "labels_" * CALCIUM_WITH_LABELS + "leak_" * LEAK,
+            # (the next phrase from the audio with ramp targets, canopy.studies.next_phrase.ramp: on the 13 MFCC, without the
+            # variants with their deltas)
+            "next_phrase_ramp": "next_phrase_ramp_" + "end_" * RAMP_END_ONLY + "last_" * RAMP_END_LAST_PHRASE + "calls_" * CALLS + "floor_gain_" * FLOOR_BAND_GAIN + "leak_" * LEAK,
             "syllables_classification": "syllables_" + "gains_" * INPUT_GAINS + "leak_" * LEAK}
 
 
@@ -135,7 +144,7 @@ def study_name(study, model, size):
 # audio, its controls on the labels of the phrases and of the syllables, and the comparison of its samplers)
 STUDY_FOLDERS = {"next_phrase": "next_phrase/audio", "next_phrase_labels": "next_phrase/phrase_labels",
                  "next_syllable": "next_phrase/syllable_labels", "next_phrase_samplers": "next_phrase/samplers",
-                 "next_phrase_calcium": "next_phrase/calcium"}
+                 "next_phrase_calcium": "next_phrase/calcium", "next_phrase_ramp": "next_phrase/ramp"}
 
 
 def outputs_dir(study, kind=None):

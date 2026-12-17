@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les composantes des états face aux erreurs du readout</title>
+<script>try { const theme = localStorage.getItem('canopy-theme'); if (theme) document.documentElement.dataset.theme = theme; } catch (e) {}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--card:#f4f3ef;--good:#0ca30c;--bad:#d03b3b;--signal:#257de0;--observed:#d2552a}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--card:#1f1f1e;--signal:#338ced;--observed:#e8734a}}
+:root[data-theme=dark]{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--card:#1f1f1e;--signal:#338ced;--observed:#e8734a}
+.theme-toggle{float:right;margin-top:4px;font:inherit;font-size:12px;color:var(--ink2);background:var(--bg);border:1px solid var(--grid);padding:3px 9px;cursor:pointer}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:17px;font-weight:500;margin:40px 0 4px}
+p{margin:6px 0;color:var(--ink2);max-width:980px}
+.note{font-size:13px}
+code{font-size:13px}
+.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}
+.withside{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start;margin:10px 0}
+.side{font-size:13px;color:var(--ink2);border-left:2px solid var(--grid);padding-left:14px;margin:0}
+.side b{display:block;margin-top:8px;color:var(--ink);font-weight:500}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink2);margin:4px 0}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.chip{display:inline-block;min-width:30px;padding:0 6px;border-radius:4px;font-size:12px;text-align:center;line-height:20px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px 0;max-width:980px}
+.tile{background:var(--card);border-radius:8px;padding:10px 14px}
+.tile span{display:block;font-size:12px;color:var(--ink2)}
+.tile b{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
+.conclusions{background:var(--card);border-radius:10px;padding:10px 16px;margin:10px 0;max-width:980px}
+.conclusions ul{margin:0;padding-left:20px;color:var(--ink2);font-size:14px}.conclusions li{margin:4px 0}.conclusions b{color:var(--ink);font-weight:500}
+.derivation{font-size:13px;color:var(--ink2);max-width:980px;margin:8px 0 12px}.derivation p{margin:6px 0}.derivation ul{margin:4px 0;padding-left:22px}.derivation li{margin:5px 0}.derivation b{color:var(--ink);font-weight:500}.derivation .katex{color:var(--ink);font-size:1.05em}
+table.t{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.t th,table.t td{padding:3px 10px;border-bottom:1px solid var(--grid);text-align:center;white-space:nowrap}
+table.t th{font-weight:500;color:var(--ink2)}
+.switch{display:inline-flex;margin:8px 12px 6px 0}
+.switch button{font:inherit;font-size:12px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);padding:3px 9px;cursor:pointer;border-radius:0}
+.switch button:first-child{border-radius:6px 0 0 6px}.switch button:last-child{border-radius:0 6px 6px 0}
+.switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:6px;padding:2px 6px}
+@media (max-width:800px){.withside{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}}
+@media print{.home-link,.theme-toggle{display:none}}
+</style>
+</head>
+<body>
+<main>
+<button type="button" id="theme" class="theme-toggle"></button>
+<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" width="0.92em" height="0.92em" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Les composantes des états face aux erreurs du readout</h1>
+<p>Une composante principale des états du réservoir suit-elle les erreurs du readout de la phrase suivante ? Cette page compare la trajectoire de chaque composante, le long des chants de test, à un vecteur d'erreur. Le réservoir et son readout sont ceux de la page des <a href="attracteurs.html">attracteurs</a>.</p>
+<nav class="switch" id="dataset" aria-label="Jeu de données"></nav>
+<div class="conclusions"><ul id="conclusions"></ul></div>
+
+<h2>1. Le vecteur d'erreur vaut 1 après une prédiction fausse, jusqu'à la phrase suivante</h2>
+<div class="derivation">
+<p>Le readout prédit la phrase suivante à la fin de chaque phrase. La prédiction <span data-tex="k"></span> tombe à la trame <span data-tex="p_k"></span>, et la phrase suivante commence à la trame <span data-tex="d_{k+1}"></span>. Le vecteur d'erreur a une valeur par trame de chaque chant de test :</p>
+<p><span data-tex="e_t = 1 \;\text{ si }\; p_k \le t < d_{k+1} \;\text{ pour une prédiction } k \text{ fausse}, \qquad e_t = 0 \;\text{ sinon}." data-display="1"></span></p>
+<p>Il vaut donc 0 quand la prédiction est juste, et 0 quand il n'y a pas de prédiction. L'intervalle compte au moins une trame. Après la dernière phrase d'un chant, où la classe attendue est la fin, il se réduit à la trame de la prédiction. La première seconde de chaque chant est écartée : le réservoir y part d'un état nul.</p>
+</div>
+<div class="tiles" id="tiles"></div>
+
+<h2>2. Une composante et le vecteur d'erreur, sur un chant de test</h2>
+<p class="note" id="example-note"></p>
+<p class="note">Signal <select id="example-signal" aria-label="Signal"></select></p>
+<div class="key" id="example-key"></div>
+<div id="example" style="height:340px"></div>
+
+<h2>3. La corrélation de chaque composante avec le vecteur d'erreur</h2>
+<div class="derivation">
+<p>La composante <span data-tex="j"></span> est <span data-tex="z_{j,t} = v_j^\top (x_t - \bar{x})"></span>, où <span data-tex="x_t"></span> est l'état du réservoir à la trame <span data-tex="t"></span> et <span data-tex="v_j"></span> le <span data-tex="j"></span>-ième axe de l'ACP de tous les états de tous les chants. Sa corrélation avec l'erreur porte sur les <span data-tex="T"></span> trames des chants de test :</p>
+<p><span data-tex="r_j = \dfrac{\sum_t (z_{j,t} - \bar{z}_j)(e_t - \bar{e})}{T \, \sigma_{z_j} \, \sigma_e}." data-display="1"></span></p>
+<ul>
+<li><b>La corrélation attendue</b> est la moyenne de <span data-tex="r_j"></span> quand les erreurs sont permutées entre les prédictions, leurs intervalles gardés. Le vecteur <span data-tex="e"></span> est nul hors des fins de phrase, où les états diffèrent de ceux du milieu d'une phrase. Une composante est donc corrélée à tout vecteur placé là, juste ou faux.</li>
+<li><b>Le premier test</b> compare l'écart entre <span data-tex="r_j"></span> et cette valeur attendue à celui de 2 000 permutations.</li>
+<li><b>Le second test</b> ne permute les erreurs qu'entre les fins d'un même type de phrase. Une composante qui indique quelle phrase vient d'être chantée est corrélée à l'erreur dès que certaines phrases sont plus mal prédites. Ce test retire cet effet. Ses valeurs <i>p</i> sont corrigées par Benjamini-Hochberg à 5 % sur les composantes.</li>
+</ul>
+</div>
+<div class="withside"><div><div class="key" id="bars-key"></div><div id="bars" style="height:320px"></div></div><p class="side" id="bars-text"></p></div>
+
+<h2>4. Prédictions fausses contre prédictions justes</h2>
+<p class="note">Chaque signal est moyenné sur l'intervalle de chaque prédiction. L'AUC est la probabilité qu'une prédiction fausse et une prédiction juste, tirées au hasard, soient rangées dans le bon ordre par ce signal : 0,5 sans information, 1 pour une séparation parfaite. Elle est donnée sans son sens, puisqu'une composante peut monter ou descendre avec l'erreur. La marge du readout, son score le plus haut moins le deuxième, sert de référence.</p>
+<div class="withside"><div><div class="key" id="auc-key"></div><div id="auc" style="height:320px"></div></div><p class="side" id="auc-text"></p></div>
+
+<h2>5. Phrase par phrase, une composante suit l'erreur, mais pas la même</h2>
+<p class="note" id="phrases-note"></p>
+<div style="overflow-x:auto;max-width:980px"><table class="t" id="phrases"></table></div>
+
+<h2>Méthode et fichiers</h2>
+<ul class="note" style="color:var(--ink2);max-width:980px">
+<li>Le réservoir est le meilleur essai de l'étude <code>random_ei</code> à 500 neurones avec fuite. Son readout est entraîné sur les chants d'entraînement, avec le ridge de l'évaluation finale. Toutes les mesures portent sur les chants de test.</li>
+<li>L'erreur est aussi décodée de plusieurs signaux à la fois, par une régression logistique validée par chant (cinq plis) : la marge seule, les 20 composantes, les deux ensemble, et l'état complet à la trame de la prédiction.</li>
+<li>Par phrase, le test est celui de Mann-Whitney, corrigé par Benjamini-Hochberg sur tout le tableau. Une phrase y figure avec au moins 10 prédictions fausses et 10 justes.</li>
+<li>Le calcul est dans <code>canopy/studies/next_phrase/analysis/error_components.py</code>, et cette page est écrite par <code>visualisations/outils/make_composantes_et_erreurs.py</code>.</li>
+</ul>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
+<script>
+const DATASETS = /*DATA*/;
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const fr = (v, d = 1) => v.toFixed(d).replace('.', ',').replace('-', '−');
+const count = v => v.toLocaleString('fr-FR');
+const name = label => label === 'START' ? 'début' : label === 'END' ? 'fin' : label;
+const byName = (a, b) => a.localeCompare(b, 'fr', {sensitivity: 'base', numeric: true});
+const strength = auc => Math.max(auc, 1 - auc);  // (the AUC without its direction)
+const short = signal => signal === 'margin' ? 'marge du readout' : 'composante ' + signal.replace('all', '');
+document.querySelectorAll('[data-tex]').forEach(element => { element.innerHTML = katex.renderToString(element.dataset.tex, {throwOnError: false, displayMode: !!element.dataset.display}); });
+
+let chosen = 0, exampleSignal = null;
+document.getElementById('dataset').innerHTML = DATASETS.map((d, i) => `<button type="button" data-index="${i}">${d.name}</button>`).join('');
+document.querySelectorAll('#dataset button').forEach(b => { b.onclick = () => { chosen = +b.dataset.index; exampleSignal = null; render(); }; });
+
+const render = () => {
+  const D = DATASETS[chosen], C = D.components.filter(c => c.signal !== 'margin'), margin = D.components.find(c => c.signal === 'margin');
+  document.querySelectorAll('#dataset button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.index === chosen));
+  const shade = label => label === 'START' || label === 'END' ? css('--muted') : (D.colors[label] || '#888888');
+  const light = colour => { const [r, g, b] = [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16)); return 0.299 * r + 0.587 * g + 0.114 * b > 150; };
+  const chip = label => `<span class="chip" style="background:${shade(label)};color:${light(shade(label)) ? '#0b0b0b' : '#fff'}">${name(label)}</span>`;
+  const layout = {paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: css('--ink2'), size: 11}, showlegend: false};
+  const strongest = C.reduce((a, c) => Math.abs(c.correlation) > Math.abs(a.correlation) ? c : a), clearest = C.reduce((a, c) => strength(c.auc) > strength(a.auc) ? c : a);
+  const decoded = key => D.decoding.find(row => row.features === key).auc, kept = C.filter(c => c.significant).length;
+  const weak = Math.abs(strongest.correlation) < 0.15, meanError = D.error_frames / D.wrong, long = meanError > 5 * D.median_interval;
+  const best = [...D.by_phrase].sort((a, b) => strength(b.auc) - strength(a.auc))[0], beyond = D.by_phrase.filter(row => strength(row.auc) > strength(row.margin)).length;
+
+  document.getElementById('conclusions').innerHTML =
+    `<li><b>${weak ? `Aucune composante seule ne suit l'erreur sur l'ensemble des phrases.` : `La composante ${strongest.signal.replace('all', '')} est corrélée au vecteur d'erreur.`}</b> La plus forte corrélation vaut ${fr(strongest.correlation, 3)}, pour ${fr(strongest.expected, 3)} attendus d'un vecteur placé au hasard aux fins de phrase.` +
+    (long ? ` Chez ce canari, de longs silences séparent certaines phrases : un intervalle d'erreur dure ${fr(meanError, 0)} trames en moyenne, pour ${fr(D.median_interval, 0)} en médiane. La corrélation tient alors au silence autant qu'à l'erreur.` : '') + `</li>` +
+    `<li><b>${decoded('margin') > decoded(`${C.length} components`) + 0.02 ? `La marge du readout annonce mieux l'erreur que les ${C.length} composantes réunies.` : `La marge du readout et les ${C.length} composantes réunies annoncent l'erreur aussi bien.`}</b> L'erreur se décode avec une AUC de ${fr(decoded('margin'), 2)} depuis la marge, contre ${fr(decoded(`${C.length} components`), 2)} depuis les composantes.</li>` +
+    `<li><b>Phrase par phrase, une composante suit l'erreur, mais pas la même.</b> Pour ${name(best.phrase)}, la ${short(best.signal)} atteint une AUC de ${fr(strength(best.auc), 2)}. Elle dépasse la marge pour ${beyond} phrases sur ${D.by_phrase.length}.</li>`;
+  document.getElementById('tiles').innerHTML = [[count(D.predictions), 'prédictions sur les chants de test'], [`${count(D.wrong)} (${fr(100 * D.wrong / D.predictions)} %)`, 'prédictions fausses'],
+    [`${count(D.error_frames)} sur ${count(D.frames)}`, "trames où l'erreur vaut 1"], [fr(D.median_interval, 0), "trames dans l'intervalle médian d'une prédiction"]].map(([value, label]) => `<div class="tile"><b>${value}</b><span>${label}</span></div>`).join('');
+
+  // ---- one test song: a signal against time, the intervals where the error is 1, and the predictions
+  const X = D.example, signals = Object.keys(X.signals);
+  if (!exampleSignal) exampleSignal = clearest.signal;
+  const select = document.getElementById('example-signal');
+  select.innerHTML = signals.map(s => `<option value="${s}"${s === exampleSignal ? ' selected' : ''}>${short(s)}</option>`).join('');
+  select.onchange = event => { exampleSignal = event.target.value; render(); };
+  const y = X.signals[exampleSignal], intervals = [];
+  X.error.forEach((e, t) => { if (e && !(t && X.error[t - 1])) intervals.push([t, t]); if (e) intervals.at(-1)[1] = t; });
+  const step = X.time[1] - X.time[0], at = flag => X.prediction.map((p, t) => p === flag ? t : -1).filter(t => t >= 0);
+  const marks = (flag, colour, label) => ({type: 'scatter', mode: 'markers', x: at(flag).map(t => X.time[t]), y: at(flag).map(t => y[t]), marker: {color: colour, size: 7, line: {color: css('--bg'), width: 1}}, hovertemplate: `${label}<br>%{x:.2f} s<extra></extra>`});
+  Plotly.react('example', [{type: 'scatter', mode: 'lines', x: X.time, y, line: {color: css('--signal'), width: 1.5}, hovertemplate: '%{x:.2f} s<br>%{y:.3f}<extra></extra>'}, marks(1, css('--good'), 'prédiction juste'), marks(2, css('--bad'), 'prédiction fausse')],
+    {...layout, margin: {l: 55, r: 10, t: 10, b: 45}, xaxis: {title: {text: 'temps dans le chant (s)'}, gridcolor: 'rgba(0,0,0,0)', zeroline: false}, yaxis: {title: {text: short(exampleSignal)}, gridcolor: css('--grid'), zerolinecolor: css('--grid')},
+     shapes: intervals.map(([a, b]) => ({type: 'rect', xref: 'x', yref: 'paper', x0: X.time[a] - step / 2, x1: X.time[b] + step / 2, y0: 0, y1: 1, fillcolor: css('--bad'), opacity: 0.25, line: {width: 0}}))},
+    {displaylogo: false, responsive: true});
+  document.getElementById('example-note').textContent = `Le chant de test qui compte le plus d'erreurs, ${X.wave} : ${at(1).length + at(2).length} prédictions, dont ${at(2).length} fausses, et ${X.error.reduce((a, b) => a + b, 0)} trames où l'erreur vaut 1. La courbe est le signal choisi. Les bandes rouges couvrent les trames où le vecteur d'erreur vaut 1, et les points marquent les prédictions.`;
+  document.getElementById('example-key').innerHTML = `<span><i style="background:${css('--signal')}"></i>${short(exampleSignal)}</span><span><i style="background:${css('--bad')};opacity:.35"></i>vecteur d'erreur à 1</span><span><i style="background:${css('--good')};border-radius:50%"></i>prédiction juste</span><span><i style="background:${css('--bad')};border-radius:50%"></i>prédiction fausse</span>`;
+
+  // ---- the correlation of each component with the error vector, against the one expected from the place of the predictions
+  const labels = C.map(c => c.signal.replace('all', '')), faded = 'rgba(210,85,42,0.35)';
+  Plotly.react('bars', [
+    {type: 'bar', x: labels, y: C.map(c => c.correlation), marker: {color: C.map(c => c.significant ? css('--observed') : faded)}, customdata: C.map(c => [c.p, c.p_within_phrase]),
+     hovertemplate: 'composante %{x}<br>corrélation %{y:.3f}<br>p, permutation entre toutes les prédictions %{customdata[0]:.3f}<br>p, dans un même type de phrase %{customdata[1]:.3f}<extra></extra>'},
+    {type: 'bar', x: labels, y: C.map(c => c.expected), marker: {color: css('--muted')}, hovertemplate: 'composante %{x}<br>attendue %{y:.3f}<extra></extra>'}],
+    {...layout, margin: {l: 55, r: 10, t: 10, b: 45}, barmode: 'group', bargap: 0.25, xaxis: {title: {text: "composante de l'ACP de tous les états"}, type: 'category', gridcolor: 'rgba(0,0,0,0)'},
+     yaxis: {title: {text: "corrélation avec le vecteur d'erreur"}, gridcolor: css('--grid'), zerolinecolor: css('--ink2')}}, {displaylogo: false, responsive: true});
+  document.getElementById('bars-key').innerHTML = `<span><i style="background:${css('--observed')}"></i>corrélation observée</span><span><i style="background:${faded}"></i>non significative dans un même type de phrase</span><span><i style="background:${css('--muted')}"></i>attendue d'un vecteur placé au hasard aux fins de phrase</span>`;
+  document.getElementById('bars-text').innerHTML = `La plus forte corrélation est celle de la composante ${strongest.signal.replace('all', '')} : ${fr(strongest.correlation, 3)}, pour ${fr(strongest.expected, 3)} attendus. Le vecteur d'erreur ne vaut 1 que sur ${fr(100 * D.error_frames / D.frames, 1)} % des trames, ce qui borne les corrélations. ` +
+    `${kept} composantes sur ${C.length} gardent un écart significatif quand les erreurs ne sont permutées qu'entre les fins d'un même type de phrase.` +
+    `<b>${weak ? `Les corrélations restent faibles, et proches de celles d'un vecteur placé au hasard aux fins de phrase.` : `La composante ${strongest.signal.replace('all', '')} est nettement corrélée au vecteur d'erreur${long ? `, qui couvre ici de longs silences` : ''}.`}</b>`;
+
+  // ---- wrong against right predictions: the AUC of each signal averaged over the interval of each prediction
+  Plotly.react('auc', [{type: 'bar', x: labels, y: C.map(c => strength(c.auc) - 0.5), base: 0.5, marker: {color: C.map(c => c.significant ? css('--observed') : faded)}, customdata: C.map(c => [strength(c.auc), c.d]),
+    hovertemplate: 'composante %{x}<br>AUC %{customdata[0]:.2f}<br>écart des moyennes %{customdata[1]:.2f} écart-type<extra></extra>'}],
+    {...layout, margin: {l: 55, r: 10, t: 10, b: 45}, bargap: 0.3, xaxis: {title: {text: "composante de l'ACP de tous les états"}, type: 'category', gridcolor: 'rgba(0,0,0,0)'},
+     yaxis: {title: {text: 'AUC, fausses contre justes'}, range: [0.5, Math.max(0.85, strength(margin.auc) + 0.05)], gridcolor: css('--grid'), zeroline: false},
+     shapes: [[strength(margin.auc), css('--ink')], [decoded(`${C.length} components`), css('--muted')]].map(([value, colour]) => ({type: 'line', xref: 'paper', x0: 0, x1: 1, y0: value, y1: value, line: {color: colour, width: 1.5, dash: 'dash'}}))},
+    {displaylogo: false, responsive: true});
+  document.getElementById('auc-key').innerHTML = `<span><i style="background:${css('--observed')}"></i>composante</span><span><i style="background:${faded}"></i>non significative dans un même type de phrase</span><span><i style="background:${css('--ink')};height:2px;vertical-align:3px"></i>marge du readout</span><span><i style="background:${css('--muted')};height:2px;vertical-align:3px"></i>les ${C.length} composantes ensemble, décodées</span>`;
+  document.getElementById('auc-text').innerHTML = `La composante ${clearest.signal.replace('all', '')} sépare le mieux les prédictions fausses des justes, avec une AUC de ${fr(strength(clearest.auc), 2)}${clearest.significant ? '' : `. Cet écart ne résiste pas à la permutation dans un même type de phrase : la composante indique surtout quelle phrase finit`}. La marge du readout atteint ${fr(strength(margin.auc), 2)}. ` +
+    `Décodée par validation croisée, l'erreur se lit à ${fr(decoded('margin'), 2)} depuis la marge, ${fr(decoded(`${C.length} components`), 2)} depuis les ${C.length} composantes, ${fr(decoded(`${C.length} components + margin`), 2)} depuis les deux, et ${fr(decoded('whole state at the prediction'), 2)} depuis l'état complet.` +
+    `<b>${strength(clearest.auc) < 0.7 ? `Les composantes ajoutent peu à la marge : l'erreur tient à une décision serrée plus qu'à une direction des états.` : `La composante ${clearest.signal.replace('all', '')} sépare nettement les prédictions fausses des justes.`}</b>`;
+
+  // ---- by phrase type ending at the prediction: the component the furthest from 0.5, against the margin
+  document.getElementById('phrases-note').textContent = `Pour chaque phrase qui finit à la prédiction, la composante dont l'AUC s'écarte le plus de 0,5 parmi les ${C.length}, à côté de la marge du readout. ${beyond} phrases sur ${D.by_phrase.length} ont une composante qui sépare mieux que la marge. Choisir la meilleure composante parmi ${C.length} gonfle cette AUC : la colonne « significative » donne le test corrigé.`;
+  document.getElementById('phrases').innerHTML = `<thead><tr><th>phrase qui finit</th><th>prédictions</th><th>erreurs</th><th>composante la plus liée à l'erreur</th><th>son AUC</th><th>significative</th><th>AUC de la marge</th></tr></thead><tbody>` +
+    [...D.by_phrase].sort((a, b) => byName(a.phrase, b.phrase)).map(row => `<tr><td>${chip(row.phrase)}</td><td>${row.predictions}</td><td>${row.errors}</td><td>${row.signal.replace('all', '')}</td><td>${fr(strength(row.auc), 2)}</td><td>${row.significant ? 'oui' : 'non'}</td><td>${fr(strength(row.margin), 2)}</td></tr>`).join('') + '</tbody>';
+};
+
+// ---- light or dark mode: the system's by default, the button's choice kept for the next visits
+const themeButton = document.getElementById('theme');
+const darkMode = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+const themeLabel = () => { themeButton.textContent = darkMode() ? 'Mode clair' : 'Mode sombre'; themeButton.setAttribute('aria-pressed', darkMode()); };
+themeButton.onclick = () => {
+  const theme = darkMode() ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem('canopy-theme', theme); } catch (e) {}
+  themeLabel();
+  render();  // (the Plotly figures read their colours when drawn)
+};
+themeLabel();
+render();
+</script>
+</body>
+</html>

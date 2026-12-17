@@ -42,15 +42,17 @@ the errors repeated, propagated or other, and the rank of each error among the r
 same two phrases. The transplants
 run the reservoir again on whole songs, several minutes. And, for each phrase heard, the duration of this phrase before
 the errors, divided by its median for the same phrase, against before the right predictions (Mann-Whitney tests,
-adjusted over the phrases by Benjamini-Hochberg). And the principal components of the reservoir states at the
-prediction points of the test songs, against the position of the point in the song (or the time since the start of the
-song) and the phrase heard last or next.
+adjusted over the phrases by Benjamini-Hochberg).
 
 Written in visualisations/résultats/readout_le_long_du_chant/: <k>.js (the outputs of the song k, read by the page
 with a script tag: the page works opened as a file), with its spectrogram (0 to MAX_HZ Hz, dB relative to its maximum,
 DB_RANGE dB shown, a WebP image as a data URI: some browsers do not load the images of a page opened as a file), and
 <k>.ogg (its audio, RATE Hz). The studies (outputs/next_phrase/audio/hpo/marron1_db.sqlite3,
 not tracked) and the recordings of marron1 must be on this machine.
+
+The switch "Readout" of the page also shows, for the same songs, the readouts with ramp targets of
+canopy.studies.next_phrase.ramp, when their data are in visualisations/résultats/readout_rampe_le_long_du_chant/
+(visualisations/outils/make_readout_rampe_chant.py, to run again after this script when it has drawn other songs).
 
 Run from the root of canopy (about a minute, the reservoir and the readout are trained):
     PYTHONPATH=$PWD python visualisations/outils/make_readout_chant.py
@@ -90,7 +92,6 @@ from canopy.studies.next_phrase.audio.task import END, fit_readout, load_task_da
 DONORS = 3  # (train songs whose history replaces that of the test song, per prediction point: test 3)
 MIN_SAME = 3  # (right predictions after an error with the same phrases heard and expected, to rank an error among them: test 4)
 DENSITY_RANGE, DENSITY_POINTS = (0.04, 8.0), 120  # (durations (s) where the distribution of each class is drawn)
-PCA_COMPONENTS = 10  # (principal components of the states whose variance is explained by the position and the phrases)
 MODEL, SIZE, SEED, NB_SONGS = "random_ei", 500, 0, 12
 N_FFT, HOP, MAX_HZ, DB_RANGE, RATE = 1024, 256, 10000, 80, 22050
 ROOT = Path(__file__).resolve().parents[2]
@@ -305,31 +306,6 @@ statistics["durations"] = dict(
     right=dict(n=len(right), median=round(float(right.duration.median()), 3), shorter=int((right.relative_duration < 1).sum())),
     all=dict(n=len(frozen), median=round(float(frozen.duration.median()), 3), density=density(frozen.duration)),
     p=float(mannwhitneyu(wrong.relative_duration, right.relative_duration).pvalue))
-
-# ---- the principal components of the reservoir states at the prediction points of the test songs (the same rows as
-# points), the states centred, or centred and scaled to unit variance: their coordinates on the first three, their
-# position in the song (0 at the first point, 1 at the last), and, for each of the first PCA_COMPONENTS components, the
-# share of its variance explained by the position (squared correlation) and by the phrase heard last or the next phrase
-# (between-class variance over total variance, eta squared)
-kept_states = [test_states[wave][songs[wave]["points"] >= 0] for wave in test_songs]
-X = np.vstack(kept_states)
-position = np.concatenate([np.linspace(0, 1, len(x)) if len(x) > 1 else np.zeros(len(x)) for x in kept_states])
-# (s, the time since the start of the first phrase of the song)
-elapsed = np.concatenate([(songs[wave]["points"][songs[wave]["points"] >= 0] - songs[wave]["starts"][1]) * frame for wave in test_songs])
-eta2 = lambda values, labels: float(pd.Series(values).groupby(np.asarray(labels)).transform("mean").var() / np.var(values, ddof=1))
-statistics["pca"] = dict(position=[round(float(v), 3) for v in position], elapsed=[round(float(v), 2) for v in elapsed],
-                         current=points.current.tolist(), true=points.true.tolist(), correct=points.correct.tolist())
-# (the states centred, or centred and divided by the standard deviation of each unit over the points, a unit that never
-# varies left as it is)
-centred, deviation = X - X.mean(axis=0), X.std(axis=0)
-for scaling, Z in [("centred", centred), ("standardised", centred / np.where(deviation > 0, deviation, 1))]:
-    U, singular, _ = np.linalg.svd(Z, full_matrices=False)
-    components = U[:, :PCA_COMPONENTS] * singular[:PCA_COMPONENTS]
-    statistics["pca"][scaling] = dict(
-        explained=[round(float(v), 4) for v in (singular ** 2 / (singular ** 2).sum())[:PCA_COMPONENTS]],
-        coordinates=[[round(float(v), 4) for v in row] for row in components[:, :3]],  # (4 decimals: the states are small)
-        explained_by=[dict(position=round(float(np.corrcoef(c, position)[0, 1] ** 2), 3), current=round(eta2(c, points.current), 3),
-                           true=round(eta2(c, points.true), 3)) for c in components.T])
 
 # test 3: the history of the song replaced by that of a train song (transplant 1: the last phrase heard kept, 2: the last
 # two), or by a zero state (the same phrases heard from a zero state)

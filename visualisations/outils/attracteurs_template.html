@@ -16,6 +16,8 @@ main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
 h1{font-size:22px;font-weight:500;margin:0 0 4px}
 h2{font-size:17px;font-weight:500;margin:40px 0 4px}
 h3{font-size:15px;font-weight:500;margin:26px 0 2px}
+details.fold{max-width:980px;margin:6px 0}details.fold>summary{cursor:pointer;font-size:13px;color:var(--ink)}#planes-all .chip[data-phrase]{cursor:pointer}
+.derivation{font-size:13px;color:var(--ink2);max-width:980px;margin:8px 0 12px}.derivation p{margin:6px 0}.derivation ol{margin:4px 0;padding-left:22px}.derivation li{margin:5px 0}.derivation b{color:var(--ink);font-weight:500}.derivation .katex{color:var(--ink);font-size:1.05em}.derivation ul{margin:4px 0;padding-left:22px}.derivation summary{cursor:pointer;color:var(--ink);margin:6px 0}.derivation .katex-display{margin:4px 0;text-align:left}.derivation .katex-display>.katex{text-align:left}.derivation p.eq{margin:4px 0 4px 18px;overflow-x:auto;overflow-y:hidden;padding:2px 0}.derivation p.eq.boxed{border:1.5px solid var(--bad);border-radius:6px;padding:6px 14px 6px 12px;margin:8px 0 8px 18px;width:fit-content;max-width:calc(100% - 18px)}.derivation p.eq.boxed::before{content:attr(data-kind);display:block;font-size:11px;font-weight:500;color:var(--bad);margin-bottom:2px}
 p{margin:6px 0;color:var(--ink2);max-width:980px}
 .note{font-size:13px}
 code{font-size:13px}
@@ -115,7 +117,8 @@ table.t th{font-weight:500;color:var(--ink2)}
 
 <h2 id="focus-title"></h2>
 <p class="note" id="focus-note"></p>
-<div class="focus-controls"><span class="note">Phrase</span><div><select id="focus-phrase" style="font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:6px;padding:2px 6px"></select></div><span class="note">Données</span><div><span class="switch" id="focus-version"><button type="button" data-view="focus">chants enregistrés</button><button type="button" data-view="focus_denoised">chants débruités</button><button type="button" data-view="focus_day_gain">plancher + gain par bande</button></span></div><span class="note">ACP</span><div><span class="switch" id="focus-space"><button type="button" data-view="pc">ACP des états de la phrase</button><button type="button" data-view="all">ACP de tous les états des chants</button><button type="button" data-view="end">ACP des fins de la phrase</button><button type="button" data-view="wout">sous-espace du readout</button><button type="button" data-view="dpca">dPCA</button></span></div><span class="note">Couleur</span><div><span class="switch" id="focus-colour"><button type="button" data-view="next">phrase suivante</button><button type="button" data-view="day">jour d'enregistrement</button></span></div><span class="note">Trajets</span><div><span class="switch" id="focus-paths"><button type="button" data-view="all">tous les trajets tirés</button><button type="button" data-view="light">moyennes et 8 trajets par suite</button></span></div></div>
+<div class="focus-controls"><span class="note">Phrase</span><div><select id="focus-phrase" class="phrase-select" style="font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:6px;padding:2px 6px"></select></div><span class="note">Données</span><div><span class="switch" id="focus-version"><button type="button" data-view="focus">chants enregistrés</button><button type="button" data-view="focus_denoised">chants débruités</button><button type="button" data-view="focus_day_gain">plancher + gain par bande</button></span></div><span class="note">ACP</span><div><span class="switch" id="focus-space"><button type="button" data-view="pc">ACP des états de la phrase</button><button type="button" data-view="all">ACP de tous les états des chants</button><button type="button" data-view="end">ACP des fins de la phrase</button><button type="button" data-view="wout">sous-espace du readout</button><button type="button" data-view="dpca">dPCA</button></span></div><span class="note">Couleur</span><div><span class="switch" id="focus-colour"><button type="button" data-view="next">phrase suivante</button><button type="button" data-view="day">jour d'enregistrement</button></span></div><span class="note">Trajets</span><div><span class="switch" id="focus-paths"><button type="button" data-view="all">tous les trajets tirés</button><button type="button" data-view="light">moyennes et 8 trajets par suite</button></span></div></div>
+<p class="note" id="focus-space-note" style="margin:2px 0 8px"></p>
 <div class="withside"><div><div class="key" id="focus-key"></div><div id="focus-3d" style="height:600px"></div></div><p class="side" id="focus-3d-text"></p></div>
 <p class="note" id="focus-time-note"></p>
 <div class="withside"><div><div id="focus-time" style="height:320px"></div></div><p class="side" id="focus-time-text"></p></div>
@@ -125,21 +128,74 @@ table.t th{font-weight:500;color:var(--ink2)}
 <p class="side" id="focus-text" style="max-width:980px;margin-top:12px"></p>
 
 <h2>Ce que décide le readout dans le plan de la vue choisie</h2>
+<p class="note" style="margin:6px 0">Phrase <select class="phrase-select" aria-label="Phrase" style="font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:6px;padding:2px 6px"></select></p>
 <p class="note" id="decision-note"></p>
 <div class="withside"><div><span class="switch" id="decision-view"><button type="button" data-view="3d">en 3D</button><button type="button" data-view="2d">dans le plan</button></span> <label class="note"><span id="decision-pc3-name">PC3</span> = <b id="decision-pc3-value"></b> <input type="range" id="decision-pc3" style="vertical-align:middle;width:260px"></label><div class="key" id="decision-key"></div><div id="decision-map" style="height:600px"></div></div><p class="side" id="decision-text"></p></div>
 
-<h2>Le plan qui sépare les deux suites principales, et ce qui annonce une erreur</h2>
+<h2>Le plan qui sépare les deux suites principales, selon les données et selon le readout</h2>
 <h3 id="planes-title"></h3>
+<p class="note" style="margin:6px 0">Phrase <select class="phrase-select" aria-label="Phrase" style="font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:6px;padding:2px 6px"></select></p>
 <p class="note" id="planes-note"></p>
+<div class="derivation" id="planes-derivation">
+<p><b>D'où viennent les trois plans : le calcul pas à pas.</b></p>
+<p><b>Notations.</b> Chaque symbole n'a qu'un sens dans cette section.</p>
+<ul>
+<li><span data-tex="x \in \mathbb{R}^m"></span> est l'état du réservoir à la fin de la phrase, un vecteur colonne d'un nombre par neurone du réservoir. <span data-tex="c \in \mathbb{R}^m"></span> est la moyenne de ces états sur les occurrences de la phrase.</li>
+<li><span data-tex="v_1, v_2, v_3 \in \mathbb{R}^m"></span> sont les trois axes de la vue. Ils sont orthonormés : <span data-tex="v_j^\top v_j = 1"></span>, et <span data-tex="v_j^\top v_l = 0"></span> si <span data-tex="j \neq l"></span>. <span data-tex="V"></span> est la matrice de 3 lignes et <span data-tex="m"></span> colonnes dont chaque ligne est un axe : <span data-tex="V = \begin{bmatrix} v_1^\top \\ v_2^\top \\ v_3^\top \end{bmatrix} \in \mathbb{R}^{3 \times m}"></span>. Écrits côte à côte, une matrice et un vecteur, ou deux matrices, désignent leur produit matriciel.</li>
+<li><b>Rappel sur <span data-tex="V"></span>.</b> Chaque ligne de <span data-tex="V"></span> contient les coordonnées d'un axe de l'ACP dans la base d'origine, celle où chaque coordonnée est un neurone du réservoir. La matrice de tous les axes de l'ACP, <span data-tex="Q"></span>, de taille <span data-tex="m \times m"></span>, serait une rotation : <span data-tex="Q^\top Q = Q Q^\top = I_m"></span>, et <span data-tex="Q (x - c)"></span> changerait de base sans rien perdre. <span data-tex="V"></span> en garde les trois premières lignes : elle fait cette rotation, puis ne conserve que 3 coordonnées sur <span data-tex="m"></span>. Ses deux produits ne sont donc pas égaux :</li>
+</ul>
+<p class="eq boxed" data-kind="Rappel"><span data-tex="V V^\top = I_3 \quad \text{(les trois axes sont orthonormés)}, \qquad V^\top V \neq I_m \quad \text{(le projecteur sur la vue : } V^\top V (x - c) = V^\top z \text{)}." data-display="1"></span></p>
+<ul>
+<li><span data-tex="y_k = w_k^\top x + b^{\mathrm{out}}_k"></span> est la sortie du readout pour la classe <span data-tex="k"></span>, avec <span data-tex="w_k \in \mathbb{R}^m"></span>. A et B sont les deux suites comparées.</li>
+</ul>
+<p><b>Étape 1 : la décision du readout entre A et B est le signe d'un nombre.</b> Le readout préfère A à B quand <span data-tex="y_A > y_B"></span>. On note l'écart des deux sorties :</p>
+<p class="eq"><span data-tex="d(x) = y_A - y_B = w_{AB}^\top x + b_{AB}, \qquad w_{AB} = w_A - w_B \in \mathbb{R}^m, \quad b_{AB} = b^{\mathrm{out}}_A - b^{\mathrm{out}}_B." data-display="1"></span></p>
+<p>Le readout choisit A si <span data-tex="d(x) > 0"></span>, et B si <span data-tex="d(x) < 0"></span>.</p>
+<p><b>Étape 2 : l'état se sépare en ce que la vue montre et ce qu'elle ne montre pas.</b> Les coordonnées d'un état dans la vue sont ses trois produits scalaires avec les axes, comptés depuis <span data-tex="c"></span> :</p>
+<p class="eq"><span data-tex="z = V (x - c) = \begin{bmatrix} v_1^\top \\ v_2^\top \\ v_3^\top \end{bmatrix} (x - c) = \begin{bmatrix} v_1^\top (x - c) \\ v_2^\top (x - c) \\ v_3^\top (x - c) \end{bmatrix} = \begin{bmatrix} z_1 \\ z_2 \\ z_3 \end{bmatrix} \in \mathbb{R}^3." data-display="1"></span></p>
+<p>C'est le produit de la matrice <span data-tex="V"></span>, de taille <span data-tex="3 \times m"></span>, par le vecteur colonne <span data-tex="x - c"></span>, de taille <span data-tex="m"></span>. Chaque coordonnée <span data-tex="z_j = v_j^\top (x - c)"></span> mesure de combien l'état s'écarte de <span data-tex="c"></span> le long de l'axe <span data-tex="j"></span>.</p>
+<p>Dans l'autre sens, <span data-tex="V^\top"></span> a <span data-tex="m"></span> lignes et 3 colonnes, et le produit <span data-tex="V^\top z = z_1 v_1 + z_2 v_2 + z_3 v_3"></span> ramène le point de la vue dans l'espace des <span data-tex="m"></span> neurones. Le point de la vue correspond donc à l'état <span data-tex="c + V^\top z"></span>. Le vrai état en diffère par un reste <span data-tex="r \in \mathbb{R}^m"></span> :</p>
+<p class="eq boxed" data-kind="Résultat"><span data-tex="r = (x - c) - V^\top z, \qquad \text{donc} \qquad x = c + V^\top z + r." data-display="1"></span></p>
+<p>Ce reste est ce que <span data-tex="V"></span> laisse de côté, les <span data-tex="m - 3"></span> autres coordonnées de la rotation complète : <span data-tex="r = (I_m - V^\top V)(x - c)"></span>. Il est perpendiculaire aux trois axes : <span data-tex="V r = V(x - c) - V V^\top z = z - z = 0"></span>, puisque <span data-tex="V V^\top = I_3"></span>.</p>
+<p><b>Étape 3 : on remplace <span data-tex="x"></span> dans <span data-tex="d(x)"></span>.</b></p>
+<p class="eq boxed" data-kind="Résultat"><span data-tex="d(x) = w_{AB}^\top (c + V^\top z + r) + b_{AB} = \underbrace{w_{AB}^\top c + b_{AB}}_{d(c)} + \underbrace{(V w_{AB})^\top z}_{g^\top z} + \underbrace{w_{AB}^\top r}_{\rho}." data-display="1"></span></p>
+<p>Cette égalité est exacte pour tout état. Elle a trois termes :</p>
+<ul>
+<li><span data-tex="d(c)"></span> est un nombre fixe : l'écart des sorties pour l'état moyen.</li>
+<li><span data-tex="g^\top z"></span> est la part lue dans la vue. Le vecteur <span data-tex="g = V w_{AB} \in \mathbb{R}^3"></span> est le même produit matriciel, appliqué aux poids : ses composantes sont <span data-tex="g_j = v_j^\top w_{AB}"></span>, ce que pèsent les poids du readout le long de chaque axe. On a utilisé <span data-tex="w_{AB}^\top V^\top z = (V w_{AB})^\top z"></span>.</li>
+<li><span data-tex="\rho = w_{AB}^\top r"></span> est un nombre, différent pour chaque état : la part lue hors de la vue. La figure ne la montre pas.</li>
+</ul>
+<p>Avec la rotation complète <span data-tex="Q"></span>, il n'y aurait pas de reste. L'état aurait <span data-tex="m"></span> coordonnées, <span data-tex="z_j = v_j^\top (x - c)"></span> pour <span data-tex="j = 1, \dots, m"></span>, et l'écart des sorties s'écrirait exactement, avec <span data-tex="g_j = v_j^\top w_{AB}"></span> :</p>
+<p class="eq boxed" data-kind="Résultat"><span data-tex="d(x) = d(c) + \sum_{j=1}^{m} g_j z_j = d(c) + \underbrace{g_1 z_1 + g_2 z_2 + g_3 z_3}_{g^\top z,\ \text{dans la vue}} + \underbrace{\sum_{j=4}^{m} g_j z_j}_{\rho,\ \text{hors de la vue}}." data-display="1"></span></p>
+<p>Le reste n'est donc pas un défaut du calcul : <span data-tex="\rho"></span> est la somme des <span data-tex="m - 3"></span> termes que la figure ne peut pas montrer, puisqu'elle n'a que trois axes. La frontière exacte du readout, <span data-tex="d(x) = 0"></span>, est un hyperplan de l'espace des <span data-tex="m"></span> coordonnées. Les étapes 5 et 6 sont deux façons d'en tirer un plan à trois coordonnées.</p>
+<p><b>Étape 4 : un plan de la vue.</b> Un plan est l'ensemble des points <span data-tex="z"></span> qui vérifient <span data-tex="\ell_0 + \ell^\top z = 0"></span>, pour un nombre <span data-tex="\ell_0"></span> et un vecteur <span data-tex="\ell \in \mathbb{R}^3"></span>. Le vecteur <span data-tex="\ell"></span> est perpendiculaire au plan, et le côté de A est celui où <span data-tex="\ell_0 + \ell^\top z > 0"></span>. Pour tracer la décision du readout, il faudrait écrire <span data-tex="d(x)"></span> sous cette forme. Le terme <span data-tex="\rho"></span> l'empêche : il ne dépend pas seulement de <span data-tex="z"></span>. Les deux plans du readout sont deux façons de s'en passer.</p>
+<p><b>Étape 5, la coupe du readout : on efface <span data-tex="\rho"></span>.</b></p>
+<p class="eq boxed" data-kind="Résultat"><span data-tex="d_{\text{coupe}}(z) = d(c) + g^\top z, \qquad \text{plan : } d(c) + g^\top z = 0, \qquad \text{erreur sur un état : } d(x) - d_{\text{coupe}}(z) = \rho." data-display="1"></span></p>
+<p>Ce plan est exact pour un état sans reste, <span data-tex="r = 0"></span>. Pour un vrai état, il se trompe de côté dès que <span data-tex="\rho"></span> l'emporte sur <span data-tex="d(c) + g^\top z"></span> avec le signe contraire.</p>
+<p><b>Étape 6, le readout projeté : on remplace <span data-tex="\rho"></span> par ce que <span data-tex="z"></span> en prévoit.</b> Sur les <span data-tex="n"></span> occurrences des chants d'entraînement suivies de A ou de B, numérotées par <span data-tex="i"></span>, on cherche la fonction affine de <span data-tex="z"></span> la plus proche de <span data-tex="\rho"></span>, par moindres carrés :</p>
+<p class="eq"><span data-tex="(h_0, h) = \arg\min_{h_0,\, h} \sum_{i=1}^{n} \big(\rho_i - h_0 - h^\top z_i\big)^2, \qquad h = S_{zz}^{-1}\, s_{z\rho}, \qquad h_0 = \bar{\rho} - h^\top \bar{z}." data-display="1"></span></p>
+<p><span data-tex="S_{zz} = \tfrac{1}{n} \sum_i (z_i - \bar{z})(z_i - \bar{z})^\top"></span> est la matrice de covariance des coordonnées, de taille 3 × 3. <span data-tex="s_{z\rho} = \tfrac{1}{n} \sum_i (z_i - \bar{z})(\rho_i - \bar{\rho})"></span> est le vecteur des covariances entre chaque coordonnée et <span data-tex="\rho"></span>. Les barres désignent des moyennes sur les <span data-tex="n"></span> occurrences. On obtient :</p>
+<p class="eq boxed" data-kind="Résultat"><span data-tex="d_{\text{proj}}(z) = d(c) + g^\top z + h_0 + h^\top z = \gamma_0 + \gamma^\top z, \qquad \gamma = g + h, \quad \gamma_0 = d(c) + h_0, \qquad \text{plan : } \gamma_0 + \gamma^\top z = 0." data-display="1"></span></p>
+<p>L'erreur sur un état est le résidu <span data-tex="\rho - h_0 - h^\top z"></span>. Sur les occurrences d'entraînement, il est nul en moyenne et sans corrélation avec <span data-tex="z"></span>. Régresser directement <span data-tex="d(x_i)"></span> sur <span data-tex="z_i"></span> donne le même plan, puisque <span data-tex="d(c) + g^\top z"></span> est déjà affine en <span data-tex="z"></span> : c'est ainsi que le code le calcule.</p>
+<p><b>Étape 7 : quand les deux plans du readout coïncident.</b> Ils sont égaux quand la correction est nulle :</p>
+<p class="eq boxed" data-kind="Résultat"><span data-tex="\text{coupe} = \text{readout projeté} \iff h = 0 \text{ et } h_0 = 0 \iff s_{z\rho} = 0 \text{ et } \bar{\rho} = 0." data-display="1"></span></p>
+<p>La part lue hors de la vue ne varie alors pas avec la position dans la vue. C'est le cas si <span data-tex="\rho = 0"></span> pour tous les états. C'est aussi le cas dans l'ACP des fins de phrase : ses axes sont les directions propres de la covariance de ces états, donc chaque coordonnée <span data-tex="z_j"></span> y est sans corrélation avec le reste <span data-tex="r"></span>. Dans les deux autres ACP, <span data-tex="s_{z\rho} \neq 0"></span>, et les deux plans s'écartent de <span data-tex="h"></span>.</p>
+<p><b>Étape 8, le plan des données.</b> Il n'utilise pas le readout. Une régression logistique modélise la probabilité de la suite A sachant le point de la vue :</p>
+<p class="eq boxed" data-kind="Résultat"><span data-tex="P(A \mid z) = \sigma(\beta_0 + \beta^\top z), \qquad \sigma(t) = \frac{1}{1 + e^{-t}}, \qquad \text{plan : } \beta_0 + \beta^\top z = 0." data-display="1"></span></p>
+<p><span data-tex="\beta_0"></span> et <span data-tex="\beta \in \mathbb{R}^3"></span> maximisent la vraisemblance des suites observées sur les mêmes <span data-tex="n"></span> occurrences, avec des coordonnées standardisées, une pénalité L2 et des classes pondérées. Le plan est la frontière <span data-tex="P(A \mid z) = \tfrac{1}{2}"></span>, puisque <span data-tex="\sigma(t) > \tfrac{1}{2}"></span> quand <span data-tex="t > 0"></span>.</p>
+<p><b>Étape 9 : comparer deux plans.</b> L'angle entre les plans <span data-tex="\beta_0 + \beta^\top z = 0"></span> et <span data-tex="\gamma_0 + \gamma^\top z = 0"></span> est celui de leurs vecteurs perpendiculaires, <span data-tex="\arccos \dfrac{\beta^\top \gamma}{\lVert \beta \rVert \, \lVert \gamma \rVert}"></span>. Sur les occurrences des chants de test, « sépare les deux suites à » compte les occurrences du bon côté d'un plan, et « range comme » celles que deux plans mettent du même côté. La figure compte ses coordonnées depuis le centre de l'ACP et non depuis <span data-tex="c"></span> : ce décalage constant déplace les trois plans ensemble, sans changer leurs directions.</p>
+<p class="note" id="planes-vectors-note" style="margin-top:10px"></p>
+<div style="overflow-x:auto"><table class="t" id="planes-vectors"></table></div>
+</div>
 <div class="withside" id="planes-figure"><div><div class="key" id="planes-key"></div><div id="planes-3d" style="height:560px"></div></div><p class="side" id="planes-text"></p></div>
+<p class="note" id="planes-sizes-note" style="margin-top:14px"></p>
 <div style="overflow-x:auto;max-width:980px"><table class="t" id="planes-sizes"></table></div>
 <p class="note" id="planes-all-note" style="margin-top:18px"></p>
-<div style="overflow-x:auto;max-width:980px"><table class="t" id="planes-all"></table></div>
-<h3>Les composantes principales face aux erreurs du readout</h3>
-<p class="note" id="errors-note"></p>
-<div class="withside" id="errors-figure"><div><div class="key" id="errors-key"></div><div id="errors-bars" style="height:320px"></div></div><p class="side" id="errors-text"></p></div>
-<div style="overflow-x:auto;max-width:980px"><table class="t" id="errors-phrases"></table></div>
+<details id="planes-all-details" class="fold"><summary>Le détail phrase par phrase</summary><div style="overflow-x:auto;max-width:980px"><table class="t" id="planes-all"></table></div></details>
+<p class="note" style="margin-top:18px">Les erreurs du readout ont leur page : <a href="composantes_et_erreurs.html" style="color:inherit">les composantes des états face aux erreurs du readout</a>.</p>
 </main>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
 <script>
 const D = /*DATA*/;
@@ -241,6 +297,17 @@ const renderFocus = () => {
   // (the names of the axes: the principal components, those of the scores of the readout, or the demixed components)
   const axisName = k => ({wout: ['PC1 des scores', 'PC2 des scores', 'PC3 des scores'], dpca: ['dPC temps', 'dPC suite 1', 'dPC suite 2']}[space] ?? ['PC1', 'PC2', 'PC3'])[k];
   document.querySelectorAll('#focus-space button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.view === space); b.disabled = b.dataset.view !== 'pc' && !F['axes_' + b.dataset.view]; b.style.opacity = b.disabled ? 0.4 : 1; });
+  // (the names of the spaces with the phrase chosen, and on which states the one shown is fitted: the phrase is the one
+  // being sung, its next phrases are the classes that the readout predicts at its end)
+  const spaceLabel = {pc: `ACP des états pendant ${N}`, all: `ACP des états de tous les chants`, end: `ACP des états à la fin de ${N}`, wout: `sous-espace du readout à la fin de ${N}`, dpca: `dPCA des suites de ${N}`};
+  document.querySelectorAll('#focus-space button').forEach(b => { b.textContent = spaceLabel[b.dataset.view]; });
+  document.getElementById('focus-space-note').innerHTML = `<b style="color:var(--ink);font-weight:500">Les axes sont ajustés sur :</b> ` + {
+    pc: `toutes les trames de toutes les occurrences de la phrase ${N}, de son début à sa fin, quelle que soit la phrase qui la suit. Les autres phrases n'y entrent pas.`,
+    all: `toutes les trames de tous les chants, d'entraînement et de test : toutes les phrases, pas seulement ${N}. Les axes sont les mêmes quelle que soit la phrase choisie.`,
+    end: `un seul état par occurrence de la phrase ${N}, celui de sa dernière trame, où le readout prédit la suite. Toutes les occurrences comptent, quelle que soit la phrase qui les suit.`,
+    wout: `les sorties du readout, une par classe à prédire, calculées sur l'état de la dernière trame de chaque occurrence de ${N}. Les axes sont les directions des états qui font le plus varier ces sorties.`,
+    dpca: `les états moyens de chaque suite de ${N} entendue au moins 10 fois, sur les dernières trames de la phrase. Un axe suit le temps, les deux autres l'écart entre les suites.`}[space] +
+    ` La première seconde de chaque chant est écartée. « Phrase » désigne ici la phrase en train d'être chantée, et « suite » ou « classe » la phrase suivante, que le readout prédit.`;
   const occ = F.occurrences.filter(o => F.compared.includes(o.next)), count = g => occ.filter(o => o.next === g).length;
   const shown = F.compared.filter(g => count(g) >= 5), list = gs => gs.map(g => `${name(g)} (${count(g)})`).join(', ');
   document.getElementById('focus-title').textContent = `Les états pendant une phrase, selon la phrase qui la suit`;
@@ -396,16 +463,18 @@ const renderFocus = () => {
   // slice of the readout (the other components at their mean at the end of the phrase) and the readout projected (its
   // score on the whole state, regressed on the three components); each one [offset, n1, n2, n3]
   const PL = F.planes, planeKinds = [['data', 'plan des données', css('--ink')], ['readout', 'coupe du readout', '#d2552a'], ['projected', 'readout projeté', '#257de0']];
-  const spaceName = {pc: "l'ACP des états de la phrase", all: "l'ACP de tous les états des chants", end: "l'ACP des fins de la phrase"};
+  const spaceName = {pc: `l'ACP des états pendant ${N}`, all: "l'ACP des états de tous les chants", end: `l'ACP des états à la fin de ${N}`};
   const versionName = {focus: 'chants enregistrés', focus_denoised: 'chants débruités', focus_day_gain: 'plancher + gain par bande'}[version];
   const degrees = v => v == null ? '–' : fr(v, 0) + '°', shareOf = v => v == null ? '–' : pct(v, 0);
   document.getElementById('planes-title').textContent = PL ? `Les plans entre ${N} → ${name(PL.a)} et ${N} → ${name(PL.b)}` : `Les plans entre les deux suites principales de ${N}`;
   document.getElementById('planes-figure').style.display = PL && PL[space] ? '' : 'none';
   document.getElementById('planes-sizes').style.display = PL && PL[space] ? '' : 'none';
+  document.getElementById('planes-derivation').style.display = PL && PL[space] ? '' : 'none';
+  document.getElementById('planes-sizes-note').textContent = PL && PL[space] ? `Le même calcul avec plus de composantes de ${spaceName[space]}. Chaque ligne refait les trois plans sur les 2, 3, 5… premières composantes, puis sur l'état complet. La ligne 3 est celle de la figure ; au-delà, les plans ne se dessinent plus, mais ils se calculent de la même façon. « Sépare les deux suites à » est la part des occurrences de test que le plan met du bon côté, moyennée sur les deux suites. « Range comme le plan des données » est la part des occurrences que le plan du readout met du même côté que le plan des données. L'angle est celui des normales des deux plans. Il grandit avec le nombre de composantes même quand les deux plans rangent les occurrences de la même façon : les composantes ajoutées varient peu, et un plan peut y pencher sans faire changer de côté aucune occurrence. Sur l'état complet, « motifs » donne l'angle entre les directions des états que les deux plans lisent, qui ne dépend pas de ces composantes de faible variance.` : '';
   document.getElementById('planes-note').textContent = !PL
     ? `Les plans ne sont pas calculés pour ${N} dans cette version (${versionName}) : il faut deux suites entendues au moins 20 fois, dont 5 dans les chants de test, et les chants enregistrés ou le plancher + gain par bande.`
     : !PL[space] ? `Les plans sont calculés dans les trois ACP : choisir l'une d'elles plus haut.`
-    : `La phrase ${N}, la version (${versionName}) et les axes (${spaceName[space]}) choisis plus haut. Chaque point est l'état à la fin d'une occurrence tracée, là où le readout prédit. Trois plans séparent ses deux suites les plus fréquentes. Le plan des données est une régression logistique de la suite sur les trois composantes, ajustée sur les chants d'entraînement. La coupe du readout est la frontière entre les scores des deux classes, les autres composantes à leur moyenne à la fin de la phrase, comme dans la section précédente. Le readout projeté est ce même écart de scores calculé sur l'état complet, puis régressé sur les trois composantes : c'est la décision du readout telle que la vue la montre. Un clic sur un plan de la légende l'affiche ou le cache.`;
+    : `La version (${versionName}) et les axes (${spaceName[space]}) choisis plus haut. Chaque point est l'état à la fin d'une occurrence tracée de ${N}, là où le readout prédit. Trois plans séparent ses deux suites les plus fréquentes, ${name(PL.a)} et ${name(PL.b)}. Un clic sur un plan de la légende l'affiche ou le cache.`;
   const drawPlanes = () => {
     if (!PL || !PL[space]) return;
     const drawing = [focusVersion, focusPhrase, space].join('/');
@@ -427,70 +496,60 @@ const renderFocus = () => {
     const meshes = planeKinds.filter(([kind]) => polygons[kind] && !hiddenPlanes.has(kind)).map(([kind, label, colour]) => { const q = polygons[kind];
       return {type: 'mesh3d', x: q.map(c => c[0]), y: q.map(c => c[1]), z: q.map(c => c[2]), i: q.slice(2).map(() => 0), j: q.slice(2).map((_, k) => k + 1), k: q.slice(2).map((_, k) => k + 2),
               color: colour, opacity: 0.35, flatshading: true, hovertemplate: `${label}<extra></extra>`}; });
-    const endsOf = g => { const e = F.paths.filter(p => p.next === g);
-      return {type: 'scatter3d', mode: 'markers', x: e.map(p => p[K1].at(-1)), y: e.map(p => p[K2].at(-1)), z: e.map(p => p[K3].at(-1)), marker: {size: 3.5, color: shade(g)}, hovertemplate: `fin de ${N} → ${name(g)}<extra></extra>`}; };
+    // (the end of each occurrence drawn, by next phrase; a thin outline around those that the readout predicts wrong from
+    // their whole state: Plotly gives one outline width per trace, hence a trace for the right ones and one for the wrong ones)
+    const endsOf = (g, wrong) => { const e = F.paths.filter(p => p.next === g && (p.predicted !== p.next) === wrong);
+      return {type: 'scatter3d', mode: 'markers', x: e.map(p => p[K1].at(-1)), y: e.map(p => p[K2].at(-1)), z: e.map(p => p[K3].at(-1)), text: e.map(p => name(p.predicted)),
+              marker: {size: wrong ? 4.5 : 3.5, color: shade(g), line: {color: css('--ink'), width: wrong ? 2 : 0}},
+              hovertemplate: `fin de ${N} → ${name(g)}` + (wrong ? `<br>le readout prédit %{text}` : '') + `<extra></extra>`}; };
+    const misread = F.paths.filter(p => [PL.a, PL.b].includes(p.next) && p.predicted !== p.next).length, drawnEnds = F.paths.filter(p => [PL.a, PL.b].includes(p.next)).length;
     const axis = k => ({title: {text: `${axisName(k)} (${pct(AX[k], 0)})`}, range: r[k], gridcolor: css('--grid'), zerolinecolor: css('--grid'), showspikes: false});
     const shownCamera = document.getElementById('planes-3d')._fullLayout?.scene?.camera;
-    Plotly.react('planes-3d', [...meshes, endsOf(PL.a), endsOf(PL.b)], {margin: {l: 0, r: 0, t: 0, b: 0}, paper_bgcolor: 'rgba(0,0,0,0)', font: {color: css('--ink2'), size: 11}, showlegend: false,
+    Plotly.react('planes-3d', [...meshes, endsOf(PL.a, false), endsOf(PL.b, false), endsOf(PL.a, true), endsOf(PL.b, true)], {margin: {l: 0, r: 0, t: 0, b: 0}, paper_bgcolor: 'rgba(0,0,0,0)', font: {color: css('--ink2'), size: 11}, showlegend: false,
       scene: {xaxis: axis(0), yaxis: axis(1), zaxis: axis(2), aspectmode: 'cube', camera: shownCamera ? structuredClone(shownCamera) : {eye: {x: 1.5, y: 1.3, z: 0.9}}}}, {displaylogo: false, responsive: true});
     document.getElementById('planes-key').innerHTML = planeKinds.map(([kind, label, colour]) => `<button type="button" class="key-toggle" data-plane="${kind}" aria-pressed="${!hiddenPlanes.has(kind)}" title="Afficher ou masquer"><i style="background:${colour}"></i>${label}${polygons[kind] ? '' : ' (hors du cadre)'}</button>`).join('') +
-      [PL.a, PL.b].map(g => `<span><i style="background:${shade(g)};border-radius:50%"></i>fin de ${N} → ${name(g)}</span>`).join('');
+      [PL.a, PL.b].map(g => `<span><i style="background:${shade(g)};border-radius:50%"></i>fin de ${N} → ${name(g)}</span>`).join('') +
+      `<span><i style="background:none;border:2px solid ${css('--ink')};border-radius:50%"></i>liseré : mal prédite par le readout (${misread} sur ${drawnEnds} tracées)</span>`;
     document.querySelectorAll('#planes-key [data-plane]').forEach(b => { b.onclick = () => { const kind = b.dataset.plane; hiddenPlanes.has(kind) ? hiddenPlanes.delete(kind) : hiddenPlanes.add(kind); drawPlanes(); }; });
   };
   if (PL && PL[space]) {
+    // (the vectors of the derivation for this phrase and this view: g of the slice, gamma of the projected readout, their
+    // difference h, and beta of the data, brought to the length of gamma since only the direction of a normal counts)
+    const g = PL[space].readout.slice(1), gamma = PL[space].projected.slice(1), beta = PL[space].data.slice(1), norm = v => Math.hypot(...v), scale = norm(gamma) / norm(beta);
+    const vector = (label, v) => `<tr><td style="text-align:left">${label}</td>${v.map(c => `<td>${fr(c, 2)}</td>`).join('')}</tr>`;
+    document.getElementById('planes-vectors-note').textContent = `Les vecteurs de ce calcul pour ${N}, entre ${name(PL.a)} et ${name(PL.b)}, sur les trois axes de la figure. Le vecteur des données est ramené à la longueur de celui du readout projeté : seule la direction d'un vecteur perpendiculaire compte.`;
+    document.getElementById('planes-vectors').innerHTML = `<thead><tr><th style="text-align:left">vecteur perpendiculaire au plan</th><th>${axisName(0)}</th><th>${axisName(1)}</th><th>${axisName(2)}</th></tr></thead><tbody>` +
+      vector('g, la coupe du readout', g) + vector('h, la correction', gamma.map((c, k) => c - g[k])) + vector('γ = g + h, le readout projeté', gamma) + vector('β, le plan des données', beta.map(c => c * scale)) + '</tbody>';
     const of = (s, k) => PL.sizes.find(row => row.space === s && row.components === k), S3 = of(space, 3), whole = PL.sizes.find(row => row.space === 'states');
     const same = S3.angle <= 20 && S3.agreement >= 0.9, projected = S3.angle_projected <= 25 && S3.agreement_projected >= 0.85;
     document.getElementById('planes-text').innerHTML = `Sur les ${PL.test} occurrences de test de ${N} suivies de ${name(PL.a)} ou de ${name(PL.b)}, le plan des données sépare les deux suites à ${shareOf(S3.accuracy_data)}, la coupe du readout à ${shareOf(S3.accuracy_readout)} et le readout projeté à ${shareOf(S3.accuracy_projected)} (exactitude équilibrée). ` +
       `Le plan des données fait ${degrees(S3.angle)} avec la coupe du readout et ${degrees(S3.angle_projected)} avec le readout projeté. Il met ${shareOf(S3.agreement)} des occurrences du même côté que la coupe, et ${shareOf(S3.agreement_projected)} du même côté que la projection. ` +
       (whole ? `Sur l'état complet, les poids des deux plans font ${degrees(whole.angle)}, et les directions des états qu'ils lisent ${degrees(whole.angle_patterns)}.` : '') +
       `<b>${same ? `Dans cette vue, le readout coupe les états là où les données se séparent.` : projected ? `La coupe du readout s'écarte du plan des données, mais le readout projeté le retrouve : le readout lit aussi des composantes que la vue ne montre pas.` : `Dans cette vue, ni la coupe ni la projection du readout ne suivent le plan des données.`}</b>`;
-    document.getElementById('planes-sizes').innerHTML = `<thead><tr><th rowspan="2">composantes de ${spaceName[space].replace("l'ACP", 'l’ACP')}</th><th colspan="3">exactitude équilibrée</th><th colspan="2">même côté que les données</th><th colspan="2">angle avec le plan des données</th></tr>` +
+    document.getElementById('planes-sizes').innerHTML = `<thead><tr><th rowspan="2">composantes</th><th colspan="3">sépare les deux suites à</th><th colspan="2">range comme le plan des données</th><th colspan="2">angle avec le plan des données</th></tr>` +
       `<tr><th>données</th><th>coupe du readout</th><th>readout projeté</th><th>coupe</th><th>projeté</th><th>coupe</th><th>projeté</th></tr></thead><tbody>` +
       PL.sizes.filter(row => row.space === space).map(row => `<tr><td>${row.components}</td><td>${shareOf(row.accuracy_data)}</td><td>${shareOf(row.accuracy_readout)}</td><td>${shareOf(row.accuracy_projected)}</td><td>${shareOf(row.agreement)}</td><td>${shareOf(row.agreement_projected)}</td><td>${degrees(row.angle)}</td><td>${degrees(row.angle_projected)}</td></tr>`).join('') +
       (whole ? `<tr><td>état complet (${whole.components})</td><td>${shareOf(whole.accuracy_data)}</td><td>${shareOf(whole.accuracy_readout)}</td><td>–</td><td>${shareOf(whole.agreement)}</td><td>–</td><td>${degrees(whole.angle)} (motifs : ${degrees(whole.angle_patterns)})</td><td>–</td></tr>` : '') + '</tbody>';
   }
   // (every phrase with its planes, in the version and the space chosen, on three components; the last row their medians)
   const withPlanes = Object.keys(D[focusVersion]).sort(byName).map(q => D[focusVersion][q]).filter(f => f.planes && f.planes[space]);
-  document.getElementById('planes-all').style.display = withPlanes.length ? '' : 'none';
-  document.getElementById('planes-all-note').textContent = withPlanes.length ? `Toutes les phrases qui ont deux suites fréquentes, sur trois composantes de ${spaceName[space]} (${versionName}). La dernière ligne donne les médianes.` : '';
+  document.getElementById('planes-all-details').style.display = withPlanes.length ? '' : 'none';
+  document.getElementById('planes-all-note').textContent = '';
   if (withPlanes.length) {
     const columns = ['angle', 'angle_projected', 'agreement', 'agreement_projected', 'accuracy_data', 'accuracy_readout', 'accuracy_projected'], rows = withPlanes.map(f => f.planes.sizes.find(row => row.space === space && row.components === 3));
+    const middle = c => median(rows.map(row => row[c])), clear = withPlanes.filter((f, i) => rows[i].accuracy_data >= 0.8).map(f => f.phrase);
+    document.getElementById('planes-all-note').innerHTML = `<b style="color:var(--ink);font-weight:500">Ce que la figure montre pour ${N} vaut-il pour les autres phrases ?</b> Sur les ${withPlanes.length} phrases qui ont deux suites fréquentes, trois composantes de ${spaceName[space]} séparent les deux suites à ${shareOf(middle('accuracy_data'))} en médiane avec le plan des données, à ${shareOf(middle('accuracy_readout'))} avec la coupe du readout et à ${shareOf(middle('accuracy_projected'))} avec le readout projeté. ` +
+      (clear.length ? `Le plan des données dépasse 80 % pour ${clear.length} phrase${clear.length > 1 ? 's' : ''} : ${clear.map(name).join(', ')}. ` : `Aucune phrase ne dépasse 80 % avec le plan des données. `) + `Pour les autres, trois composantes ne suffisent pas à voir la décision : il faut lire le tableau des composantes plus haut. Un clic sur une phrase du détail la choisit.`;
     const cells = row => columns.map(c => `<td>${c.startsWith('angle') ? degrees(row[c]) : shareOf(row[c])}</td>`).join('');
-    document.getElementById('planes-all').innerHTML = `<thead><tr><th rowspan="2">phrase</th><th rowspan="2">suites</th><th rowspan="2">test</th><th colspan="2">angle avec les données</th><th colspan="2">même côté que les données</th><th colspan="3">exactitude équilibrée</th></tr>` +
+    document.getElementById('planes-all').innerHTML = `<thead><tr><th rowspan="2">phrase</th><th rowspan="2">suites</th><th rowspan="2">test</th><th colspan="2">angle avec le plan des données</th><th colspan="2">range comme le plan des données</th><th colspan="3">sépare les deux suites à</th></tr>` +
       `<tr><th>coupe</th><th>projeté</th><th>coupe</th><th>projeté</th><th>données</th><th>coupe</th><th>projeté</th></tr></thead><tbody>` +
-      withPlanes.map((f, i) => `<tr><td>${chip(f.phrase)}</td><td>${chip(f.planes.a)} ${chip(f.planes.b)}</td><td>${f.planes.test}</td>${cells(rows[i])}</tr>`).join('') +
+      withPlanes.map((f, i) => `<tr><td>${chip(f.phrase).replace('<span class="chip"', `<span class="chip" data-phrase="${f.phrase}" title="Choisir cette phrase"`)}</td><td>${chip(f.planes.a)} ${chip(f.planes.b)}</td><td>${f.planes.test}</td>${cells(rows[i])}</tr>`).join('') +
       `<tr><td><b>médiane</b></td><td></td><td></td>${cells(Object.fromEntries(columns.map(c => [c, median(rows.map(row => row[c]))])))}</tr></tbody>`;
+    document.querySelectorAll('#planes-all [data-phrase]').forEach(e => { e.onclick = () => { focusPhrase = e.dataset.phrase; document.querySelectorAll('.phrase-select').forEach(select => { select.value = focusPhrase; }); renderFocus(); }; });
   }
-  // ---- the principal components of all the states against the errors of the readout (D.errors, from error_components.py)
-  const E = D.errors[focusVersion], strength = auc => Math.max(auc, 1 - auc);
-  document.getElementById('errors-figure').style.display = E ? '' : 'none';
-  document.getElementById('errors-phrases').style.display = E ? '' : 'none';
-  document.getElementById('errors-note').textContent = !E ? `Cette analyse n'est pas calculée pour cette version (${versionName}).`
-    : `Le vecteur d'erreur vaut 1 de la trame d'une prédiction fausse jusqu'au début de la phrase suivante, et 0 partout ailleurs : quand la prédiction est juste, et quand il n'y en a pas. Sur les chants de test (${versionName}), il compte ${E.wrong} erreurs sur ${E.predictions} prédictions et ${E.frames} trames à 1 (intervalle médian d'une prédiction : ${fr(E.median_interval, 0)} trames). Chaque barre pleine est la corrélation entre ce vecteur et la trajectoire d'une des 20 premières composantes de l'ACP de tous les états des chants. La barre grise est la corrélation attendue d'un vecteur placé au hasard aux fins de phrase : les erreurs y sont permutées entre les prédictions. Les barres pâles ne passent pas le test où les erreurs sont permutées entre les fins d'un même type de phrase (Benjamini-Hochberg à 5 %).`;
-  const drawErrors = () => {
-    if (!E) return;
-    const C = E.components.filter(c => c.signal !== 'margin'), margin = E.components.find(c => c.signal === 'margin'), labels = C.map(c => c.signal.replace('all', ''));
-    Plotly.react('errors-bars', [
-      {type: 'bar', name: 'observée', x: labels, y: C.map(c => c.correlation), marker: {color: C.map(c => c.significant ? '#d2552a' : 'rgba(210,85,42,0.35)')}, customdata: C.map(c => [strength(c.auc), c.p_within_phrase]),
-       hovertemplate: 'composante %{x}<br>corrélation %{y:.3f}<br>AUC fausses contre justes %{customdata[0]:.2f}<br>p dans un même type de phrase %{customdata[1]:.3f}<extra></extra>'},
-      {type: 'bar', name: 'attendue', x: labels, y: C.map(c => c.expected), marker: {color: css('--muted')}, hovertemplate: 'composante %{x}<br>attendue %{y:.3f}<extra></extra>'}],
-      {margin: {l: 55, r: 10, t: 10, b: 45}, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: css('--ink2'), size: 11}, showlegend: false, barmode: 'group', bargap: 0.25,
-       xaxis: {title: {text: "composante de l'ACP de tous les états"}, type: 'category', gridcolor: 'rgba(0,0,0,0)'}, yaxis: {title: {text: "corrélation avec le vecteur d'erreur"}, gridcolor: css('--grid'), zerolinecolor: css('--ink2')}},
-      {displaylogo: false, responsive: true});
-    document.getElementById('errors-key').innerHTML = `<span><i style="background:#d2552a"></i>corrélation observée</span><span><i style="background:rgba(210,85,42,0.35)"></i>non significative dans un même type de phrase</span><span><i style="background:${css('--muted')}"></i>attendue d'un vecteur placé au hasard aux fins de phrase</span>`;
-    const strongest = C.reduce((a, c) => Math.abs(c.correlation) > Math.abs(a.correlation) ? c : a), clearest = C.reduce((a, c) => strength(c.auc) > strength(a.auc) ? c : a);
-    const decoded = key => E.decoding.find(row => row.features === key)?.auc, count = C.filter(c => c.significant).length;
-    document.getElementById('errors-text').innerHTML = `La plus forte corrélation est celle de la composante ${strongest.signal.replace('all', '')} : ${fr(strongest.correlation, 3)}, pour ${fr(strongest.expected, 3)} attendus d'un vecteur placé au hasard aux fins de phrase. ` +
-      `Entre prédictions fausses et justes, la composante ${clearest.signal.replace('all', '')} sépare le mieux, avec une AUC de ${fr(strength(clearest.auc), 2)}${clearest.significant ? '' : `, qui ne résiste pas à la permutation dans un même type de phrase`}. ${count} composantes sur ${C.length} gardent un effet significatif après ce contrôle. ` +
-      `La marge du readout atteint ${fr(strength(margin.auc), 2)}. Décodée par validation croisée, l'erreur se lit à ${fr(decoded('margin'), 2)} depuis la marge, ${fr(decoded(`${C.length} components`), 2)} depuis les ${C.length} composantes, ${fr(decoded(`${C.length} components + margin`), 2)} depuis les deux, et ${fr(decoded('whole state at the prediction'), 2)} depuis l'état complet.` +
-      `<b>${strength(clearest.auc) < 0.7 ? `Aucune composante seule ne suit l'erreur : la marge du readout l'annonce mieux que les ${C.length} composantes réunies.` : `La composante ${clearest.signal.replace('all', '')} suit l'erreur.`}</b>`;
-    document.getElementById('errors-phrases').innerHTML = `<thead><tr><th>phrase qui finit</th><th>prédictions</th><th>erreurs</th><th>composante la plus liée à l'erreur</th><th>son AUC</th><th>significative</th><th>AUC de la marge</th></tr></thead><tbody>` +
-      [...E.by_phrase].sort((a, b) => byName(a.phrase, b.phrase)).map(row => `<tr><td>${chip(row.phrase)}</td><td>${row.predictions}</td><td>${row.errors}</td><td>${row.signal.replace('all', '')}</td><td>${fr(strength(row.auc), 2)}</td><td>${row.significant ? 'oui' : 'non'}</td><td>${fr(strength(row.margin), 2)}</td></tr>`).join('') + '</tbody>';
-  };
   draw3d();
   drawTime();
   drawPlanes();
-  drawErrors();
   if (Rmap) {
     drawReadout();
     // (the ends of the occurrences: how often the readout predicts the true next phrase, and its most frequent error)
@@ -543,8 +602,12 @@ const renderFocus = () => {
     `<b>${soundAtEnd ? `La suite de ${N} s'entend dans le son de la fin de la phrase.` : memory ? `L'état sépare mieux les suites de ${N} que le son de la fin : le réservoir y apporte de la mémoire.` : `Ni le son de la fin ni l'état ne séparent nettement les suites de ${N}.`}</b>`;
 };
 const phrases = Object.keys(D.focus).sort(byName);
-document.getElementById('focus-phrase').innerHTML = phrases.map(p => `<option value="${p}"${p === focusPhrase ? ' selected' : ''}>${name(p)} → ${D.focus[p].compared.slice(0, 3).map(name).join(', ')}${D.focus[p].compared.length > 3 ? '…' : ''}</option>`).join('');
-document.getElementById('focus-phrase').onchange = event => { focusPhrase = event.target.value; renderFocus(); };
+// (the selectors of the phrase, one in each section that depends on it: the same options, and the same phrase in all)
+document.querySelectorAll('.phrase-select').forEach(select => {
+  select.innerHTML = phrases.map(p => `<option value="${p}"${p === focusPhrase ? ' selected' : ''}>${name(p)} → ${D.focus[p].compared.slice(0, 3).map(name).join(', ')}${D.focus[p].compared.length > 3 ? '…' : ''}</option>`).join('');
+  select.onchange = event => { focusPhrase = event.target.value; document.querySelectorAll('.phrase-select').forEach(other => { other.value = focusPhrase; }); renderFocus(); };
+});
+document.querySelectorAll('[data-tex]').forEach(element => { element.innerHTML = katex.renderToString(element.dataset.tex, {throwOnError: false, displayMode: !!element.dataset.display}); });
 document.querySelectorAll('#focus-space button').forEach(b => { b.onclick = () => { if (!b.disabled) { pcaSpace = b.dataset.view; Plotly.purge('focus-3d'); Plotly.purge('decision-map'); renderFocus(); } }; });
 document.querySelectorAll('#focus-paths button').forEach(b => { b.onclick = () => { pathsShown = b.dataset.view; renderFocus(); }; });
 document.querySelectorAll('#focus-version button').forEach(b => { b.onclick = () => { if (!b.disabled) { chosenVersion = b.dataset.view; renderFocus(); } }; });
