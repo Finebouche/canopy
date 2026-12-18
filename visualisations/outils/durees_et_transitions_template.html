@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La longueur d'une phrase et la phrase qui la suit</title>
+<script>try { const theme = localStorage.getItem('canopy-theme'); if (theme) document.documentElement.dataset.theme = theme; } catch (e) {}</script>
+<style>
+:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--card:#f4f3ef;--observed:#d2552a}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--card:#1f1f1e;--observed:#e8734a}}
+:root[data-theme=dark]{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--card:#1f1f1e;--observed:#e8734a}
+.theme-toggle{float:right;margin-top:4px;font:inherit;font-size:12px;color:var(--ink2);background:var(--bg);border:1px solid var(--grid);padding:3px 9px;cursor:pointer}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:17px;font-weight:500;margin:40px 0 4px}
+p{margin:6px 0;color:var(--ink2);max-width:980px}
+.note{font-size:13px}
+code{font-size:13px}
+.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}
+.chip{display:inline-block;min-width:30px;padding:0 6px;border-radius:4px;font-size:12px;text-align:center;line-height:20px}
+.conclusions{background:var(--card);border-radius:10px;padding:10px 16px;margin:10px 0;max-width:980px}
+.conclusions ul{margin:0;padding-left:20px;color:var(--ink2);font-size:14px}.conclusions li{margin:4px 0}.conclusions b{color:var(--ink);font-weight:500}
+.controls{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:10px 0 6px}
+.switch{display:inline-flex;flex-wrap:wrap}
+.switch button{font:inherit;font-size:12px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);padding:3px 9px;cursor:pointer;border-radius:0;margin:0 -1px -1px 0}
+.switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.overview{max-width:980px;margin:8px 0}
+.row{display:grid;grid-template-columns:56px minmax(0,1fr) 150px minmax(0,220px);gap:10px;align-items:center;font-size:13px;padding:3px 0;border-bottom:1px solid var(--grid);cursor:pointer}
+.row:hover{background:var(--card)}
+.row .track{height:12px;background:var(--card);border-radius:3px}
+.row .fill{display:block;height:100%;min-width:2px;border-radius:3px;background:var(--observed)}
+.row .value{font-variant-numeric:tabular-nums;color:var(--ink2)}
+.row .next{white-space:nowrap;overflow:hidden}
+.phrase{margin:22px 0 0;padding-top:10px;border-top:1px solid var(--grid);max-width:1200px}
+.phrase h3{font-size:15px;font-weight:500;margin:0}
+.phrase .stat{font-size:13px;color:var(--ink2);margin:2px 0 6px}
+.panels{display:flex;flex-wrap:wrap;gap:6px 14px}
+.panels figure{margin:0;width:220px}
+.panels figcaption{font-size:12px;color:var(--ink2);line-height:1.35}
+.panels figcaption b{color:var(--ink);font-weight:500}
+svg{display:block;width:100%;height:auto;font-size:10px}
+svg text{fill:var(--ink2)}
+svg .axis{stroke:var(--ink2);stroke-width:1}
+@media (max-width:800px){.row{grid-template-columns:50px minmax(0,1fr) 120px}.row .next{display:none}}
+@media print{.home-link,.theme-toggle{display:none}}
+</style>
+</head>
+<body>
+<main>
+<button type="button" id="theme" class="theme-toggle"></button>
+<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" style="display:inline;width:20px;height:20px" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>La longueur d'une phrase et la phrase qui la suit</h1>
+<p>Une phrase de canari répète une même syllabe. Sa longueur annonce-t-elle la phrase suivante ? Pour chaque type de phrase, cette page compare la distribution de sa longueur selon la phrase qui la suit, avec un histogramme par transition. Les transitions elles-mêmes sont sur la page des <a href="transitions_des_canaris.html">transitions des canaris</a>.</p>
+<div class="controls">
+<span class="note">Canari</span><div><span class="switch" id="canary"></span></div>
+<span class="note">Longueur</span><div><span class="switch" id="length"><button type="button" data-view="duration">durée de la phrase</button><button type="button" data-view="syllables">nombre de syllabes</button></span></div>
+</div>
+<div class="conclusions"><ul id="conclusions"></ul></div>
+
+<h2>1. Les phrases dont la longueur dépend le plus de la suite</h2>
+<p class="note" id="overview-note"></p>
+<div class="overview" id="overview"></div>
+
+<h2>2. La distribution de la longueur, transition par transition</h2>
+<p class="note" id="panels-note"></p>
+<div id="phrases"></div>
+
+<h2>Méthode et fichiers</h2>
+<ul class="note" style="color:var(--ink2);max-width:980px">
+<li>Une phrase est une suite de syllabes de même étiquette. Sa durée va du début de sa première syllabe à la fin de la dernière. La fin du chant compte comme une suite, notée « fin ».</li>
+<li>Une transition entre dans la comparaison quand elle est entendue au moins 20 fois. Un type de phrase est étudié quand il a au moins deux telles suites.</li>
+<li>Le test est celui de Kruskal-Wallis sur les rangs des longueurs, entre les suites. Ses valeurs <i>p</i> sont corrigées par Benjamini-Hochberg à 5 % sur les types de phrase du canari.</li>
+<li>ε² = (<i>H</i> − <i>k</i> + 1) / (<i>n</i> − <i>k</i>) est la part de la variance des rangs expliquée par la suite, pour <i>k</i> suites et <i>n</i> occurrences : 0 sans effet, 1 quand les suites ne se recouvrent pas.</li>
+<li>Pour marron1 et les canaris de Markowitz et al. (2013), les syllabes sont détectées dans l'audio par un seuil sur la puissance. Pour les autres, elles viennent des annotations.</li>
+<li>Cette page est écrite par <code>visualisations/outils/make_durees_et_transitions.py</code>, à partir des fichiers <code>syllable_counts.csv</code> de <code>outputs/next_phrase/syllable_labels/analysis/</code>.</li>
+</ul>
+</main>
+<script>
+const DATASETS = /*DATA*/;
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const fr = (v, d = 1) => v.toFixed(d).replace('.', ',');
+const count = v => v.toLocaleString('fr-FR');
+const name = label => label === 'END' ? 'fin' : label;
+const byName = (a, b) => a.localeCompare(b, 'fr', {sensitivity: 'base', numeric: true});
+const median = values => { const s = [...values].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+const quantile = (values, q) => { const s = [...values].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
+const pValue = p => p < 0.001 ? 'p < 0,001' : 'p = ' + fr(p, p < 0.01 ? 3 : 2);
+
+let chosen = 0, length = 'duration';
+document.getElementById('canary').innerHTML = DATASETS.map((d, i) => `<button type="button" data-index="${i}">${d.canary}</button>`).join('');
+document.querySelectorAll('#canary button').forEach(b => { b.onclick = () => { chosen = +b.dataset.index; render(); }; });
+document.querySelectorAll('#length button').forEach(b => { b.onclick = () => { length = b.dataset.view; render(); }; });
+
+const render = () => {
+  const D = DATASETS[chosen], syllables = length === 'syllables', unit = syllables ? 'syllabes' : 's';
+  document.querySelectorAll('#canary button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.index === chosen));
+  document.querySelectorAll('#length button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === length));
+  const shade = label => label === 'END' ? css('--muted') : (D.colors[label] || '#888888');
+  const light = colour => { const [r, g, b] = [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16)); return 0.299 * r + 0.587 * g + 0.114 * b > 150; };
+  const chip = label => `<span class="chip" style="background:${shade(label)};color:${light(shade(label)) ? '#0b0b0b' : '#fff'}">${name(label)}</span>`;
+  const value = v => syllables ? fr(v, v % 1 ? 1 : 0) : fr(v, 2);
+  // (the phrase types, the one whose length depends the most on its next phrase first)
+  const rows = [...D.rows].sort((a, b) => b.statistics[length].epsilon2 - a.statistics[length].epsilon2 || byName(a.phrase, b.phrase));
+  const significant = rows.filter(row => row.statistics[length].significant), strongest = rows[0];
+  const what = syllables ? 'le nombre de syllabes' : 'la durée';
+  const longer = row => { const auc = row.statistics[length].auc, [a, b] = auc >= 0.5 ? [0, 1] : [1, 0];
+    return `une occurrence suivie de ${name(row.following[a].next)} est plus longue qu'une occurrence suivie de ${name(row.following[b].next)} dans ${fr(100 * Math.max(auc, 1 - auc), 0)} % des paires`; };
+  const strong = rows.filter(row => row.statistics[length].epsilon2 >= 0.14).length;
+
+  document.getElementById('conclusions').innerHTML = !rows.length ? `<li>Aucun type de phrase de ${D.canary} n'a deux suites entendues au moins 20 fois.</li>` :
+    `<li><b>Chez ${D.canary}, ${what} dépend de la suite pour ${significant.length} types de phrase sur ${rows.length}.</b> Ce sont les types qui passent le test de Kruskal-Wallis après correction, parmi ceux qui ont au moins deux suites fréquentes.</li>` +
+    `<li><b>L'effet le plus fort est celui de ${name(strongest.phrase)}</b> : la suite explique ${fr(100 * strongest.statistics[length].epsilon2, 0)} % de la variance des rangs (ε² = ${fr(strongest.statistics[length].epsilon2, 2)}). Entre ses deux suites les plus fréquentes, ${longer(strongest)}.</li>` +
+    `<li><b>L'effet est fort pour ${strong} type${strong > 1 ? 's' : ''} sur ${rows.length}, et faible pour la moitié d'entre eux.</b> Le seuil d'un effet fort est ε² ≥ 0,14, et la médiane vaut ε² = ${fr(median(rows.map(row => row.statistics[length].epsilon2)), 3)}. La longueur dépend donc souvent de la suite, mais elle ne la sépare nettement que pour quelques types.</li>`;
+
+  // ---- the overview: one bar per phrase type, the share of the variance of the ranks explained by the next phrase
+  const top = Math.max(0.1, ...rows.map(row => row.statistics[length].epsilon2));
+  document.getElementById('overview-note').textContent = `Chaque barre donne ε², la part de la variance des rangs de ${what} qu'explique la phrase suivante, pour un type de phrase de ${D.canary} (${count(D.songs)} chants, ${count(D.phrases)} phrases, ${D.types} types). Les barres pâles ne passent pas le test corrigé. À droite, les suites comparées, la plus fréquente d'abord. Un clic sur une ligne mène à ses histogrammes.`;
+  document.getElementById('overview').innerHTML = rows.map(row => { const s = row.statistics[length];
+    return `<div class="row" data-phrase="${row.phrase}"><span>${chip(row.phrase)}</span><span class="track"><span class="fill" style="width:${100 * s.epsilon2 / top}%;opacity:${s.significant ? 1 : 0.35}"></span></span>` +
+      `<span class="value">ε² = ${fr(s.epsilon2, 2)}, ${pValue(s.p)}</span><span class="next">${row.following.map(f => chip(f.next)).join(' ')}</span></div>`; }).join('');
+  document.querySelectorAll('#overview .row').forEach(e => { e.onclick = () => document.getElementById('phrase-' + e.dataset.phrase).scrollIntoView({behavior: 'smooth', block: 'start'}); });
+
+  // ---- one histogram per transition: the relative frequency of each length, the same bins and the same scale for all
+  // the next phrases of a phrase type
+  document.getElementById('panels-note').textContent = `Un panneau par transition, pour ${what}. Les panneaux d'un même type de phrase partagent leurs classes et leur échelle. La hauteur d'une barre est la fréquence relative parmi les occurrences de cette transition, et le trait vertical marque la médiane. Les longueurs au-delà du 99ᵉ centile du type sont rangées dans la dernière classe.`;
+  const W = 220, H = 132, L = 30, R = 6, T = 8, B = 22;
+  const histogram = (row, following) => {
+    const every = row.following.flatMap(f => f[length]), high = quantile(every, 0.99);
+    // (the bins: whole numbers of syllables, grouped when there are too many; sixteen bins from 0 for the durations)
+    const low = syllables ? Math.min(...every) : 0, width = syllables ? Math.max(1, Math.ceil((high - low + 1) / 20)) : (high - low) / 16 || 1;
+    const bins = syllables ? Math.ceil((high - low + 1) / width) : 16, index = v => Math.max(0, Math.min(bins - 1, Math.floor((v - low) / width)));
+    const frequencies = f => { const c = new Array(bins).fill(0); f[length].forEach(v => { c[index(v)] += 1; }); return c.map(n => n / f[length].length); };
+    const ceiling = Math.ceil(10 * Math.max(...row.following.flatMap(frequencies))) / 10;
+    const x = v => L + (W - L - R) * (v - low) / (bins * width), y = p => T + (H - T - B) * (1 - p / ceiling);
+    const f = frequencies(following), middle = median(following[length]), colour = shade(following.next);
+    const ticks = syllables ? [low, low + Math.round(bins * width / 2), low + bins * width] : [0, bins * width / 2, bins * width];
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Distribution de ${what} de ${name(row.phrase)} suivie de ${name(following.next)}">` +
+      f.map((p, k) => p ? `<rect x="${x(low + k * width) + 0.5}" y="${y(p)}" width="${Math.max(1, x(low + (k + 1) * width) - x(low + k * width) - 1)}" height="${y(0) - y(p)}" fill="${colour}" stroke="${css('--ink2')}" stroke-width="0.5"/>` : '').join('') +
+      `<line class="axis" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/><line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${y(0)}"/>` +
+      `<line x1="${x(Math.min(middle + (syllables ? 0.5 : 0), low + bins * width))}" x2="${x(Math.min(middle + (syllables ? 0.5 : 0), low + bins * width))}" y1="${T}" y2="${y(0)}" stroke="${css('--ink')}" stroke-width="1" stroke-dasharray="3 2"/>` +
+      ticks.map(t => `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${syllables ? t : fr(t, 1)}</text>`).join('') +
+      `<text x="${L - 4}" y="${y(0) + 3}" text-anchor="end">0</text><text x="${L - 4}" y="${T + 7}" text-anchor="end">${fr(ceiling, 1)}</text></svg>`;
+  };
+  document.getElementById('phrases').innerHTML = rows.map(row => { const s = row.statistics[length];
+    return `<section class="phrase" id="phrase-${row.phrase}"><h3>${chip(row.phrase)} ${count(row.occurrences)} occurrences, ${row.following.length} suites</h3>` +
+      `<p class="stat">Kruskal-Wallis : H = ${fr(s.h, 1)}, ${pValue(s.p)}${s.significant ? '' : ', non significatif après correction'} ; ε² = ${fr(s.epsilon2, 2)}. ` +
+      `Entre les deux suites les plus fréquentes, ${longer(row)}.</p>` +
+      `<div class="panels">` + row.following.map(f => `<figure><figcaption><b>${name(row.phrase)} → ${name(f.next)}</b> ${chip(f.next)}<br>n = ${count(f[length].length)}, médiane ${value(median(f[length]))} ${syllables && median(f[length]) < 2 ? 'syllabe' : unit}</figcaption>${histogram(row, f)}</figure>`).join('') + `</div></section>`; }).join('');
+};
+
+// ---- light or dark mode: the system's by default, the button's choice kept for the next visits
+const themeButton = document.getElementById('theme');
+const darkMode = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+const themeLabel = () => { themeButton.textContent = darkMode() ? 'Mode clair' : 'Mode sombre'; themeButton.setAttribute('aria-pressed', darkMode()); };
+themeButton.onclick = () => {
+  const theme = darkMode() ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem('canopy-theme', theme); } catch (e) {}
+  themeLabel();
+  render();
+};
+themeLabel();
+render();
+</script>
+</body>
+</html>
