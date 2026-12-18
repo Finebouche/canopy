@@ -6,8 +6,7 @@ articles/article2_groove/figures/:
     (visualisations/résultats/readout_le_long_du_chant/<SONG>.js, written by visualisations/outils/make_readout_chant.py);
   - canaries.pdf: the test accuracy of each model on the ten canaries (data/canaries.dat) and the error by rank of the
     target phrase in the song on marron1 (arrays rankReservoir, rankNgram and testSongs of comparaison_models.html);
-  - errors.pdf: the kinds of errors of the audio network on marron1 and the variance of its states explained by the
-    current phrase, the next phrase and the position (values of readout_le_long_du_chant.html and attracteurs.html);
+  - errors.pdf: the kinds of errors of the audio network on marron1 (values of readout_le_long_du_chant.html);
   - states.pdf: the states during the phrase PHRASE of marron1 by next phrase, on the principal components of the phrase
     and in the subspace of the readout, and the first component of the readout scores against the time before the end
     (outputs/next_phrase/audio/analysis/<STATES>_phrase_<PHRASE>_day_gain_band_floor_pca_paths.csv, written by
@@ -159,10 +158,10 @@ letter(right, "B", "marron1", y=1.01)
 fig.savefig(FIGURES / "canaries.pdf")
 plt.close(fig)
 
-# ---- errors.pdf: the kinds of errors of the audio network on marron1, and what its states encode
-# (readout_le_long_du_chant.html: isolated errors, then errors after an error; attracteurs.html: variance of the states)
+# ---- errors.pdf: the kinds of errors of the audio network on marron1
+# (readout_le_long_du_chant.html: isolated errors, then errors after an error)
 fig = plt.figure(figsize=(WIDTH, 2.3))
-grid = fig.add_gridspec(2, 2, width_ratios=[2.5, 1], hspace=0.25, wspace=0.1)
+grid = fig.add_gridspec(2, 1, hspace=0.25)
 kinds = [("A", "286 isolated errors predict", [(72.7, "the most frequent successor of the last phrase", NGRAM, 0.85), (22.7, "another successor", NGRAM, 0.45), (4.5, "never seen", SYLLABLES, 0.8)]),
          ("B", "58 errors after an error", [(24.1, "repeat the error", SYLLABLES, 0.85), (12.1, "follow it", SYLLABLES, 0.45), (53.4, "follow only the phrase heard", NGRAM, 0.45), (10.3, "neither", MUTED, 0.5)])]
 for k, (name, title, parts) in enumerate(kinds):
@@ -179,15 +178,6 @@ for k, (name, title, parts) in enumerate(kinds):
     ax.set_ylim(-1.15, 1.05)
     ax.axis("off")
     letter(ax, name, title, y=0.98)
-ax = fig.add_subplot(grid[:, 1])
-for y, (name, value) in enumerate([("current phrase", 83.7), ("next phrase", 64.9), ("position in the song", 3.8)]):
-    ax.barh(y, value, height=0.42, color=WHOLE, alpha=0.9)
-    ax.text(value + 2.5, y, f"{value:.0f} %", size=7, va="center", color=INK, weight="bold")
-    ax.text(0, y - 0.3, name, size=6.5, va="bottom", color=INK2)
-ax.set_xlim(0, 112)
-ax.set_ylim(2.6, -0.75)
-ax.axis("off")
-letter(ax, "C", "variance of the states", y=0.99)
 fig.savefig(FIGURES / "errors.pdf")
 plt.close(fig)
 

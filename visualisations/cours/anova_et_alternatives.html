@@ -39,6 +39,20 @@ a{color:inherit}
 .nota .eq{flex:none;overflow:visible;white-space:nowrap;padding:0}
 .key{background:var(--bg-neutral);border-radius:10px;padding:12px 16px;margin:10px 0}
 .key p:last-child{margin-bottom:0}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:16px;margin:12px 0}
+.sheet{border:1px solid var(--border-strong);border-radius:12px;padding:14px 16px;background:var(--bg)}
+.sheet header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:8px}
+.sheet h3{margin:0;font-size:16px}
+.sheet h4{font-size:13px;font-weight:600;margin:8px 0 2px;color:var(--text-primary)}
+.sheet .cols{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+.sheet p,.sheet li{font-size:13px;line-height:1.45;margin:0 0 4px}
+.sheet ul,.sheet ol{margin:0 0 4px;padding-left:18px}
+.sheet .formula{background:color-mix(in srgb,var(--series-1) 10%,transparent);border-radius:8px;padding:4px 8px;margin:6px 0;overflow-x:auto}
+.sheet .example{background:var(--bg-neutral);border-radius:8px;padding:6px 10px;margin-top:8px}
+.sheet .ours{margin-top:8px;color:var(--text-secondary)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:0 8px;border-radius:9px;white-space:nowrap}
+.tag.ok{background:#d7efdf;color:#14603a}.tag.no{background:#f6dbd4;color:#8a2c17}.tag.mid{background:var(--bg-neutral);color:var(--text-secondary)}
+@media (max-width:820px){.sheets{grid-template-columns:1fr}.sheet .cols{grid-template-columns:1fr}}
 table{border-collapse:collapse;font-size:14px;margin:8px 0 10px;max-width:100%}
 th,td{text-align:left;padding:7px 14px 7px 0;border-bottom:1px solid var(--border);vertical-align:top}
 th{font-weight:600;color:var(--text-secondary);font-size:13px}
@@ -312,6 +326,108 @@ ul,ol{margin:0 0 10px;padding-left:22px;max-width:860px}li{margin-bottom:5px}
 <li><b>Les faux positifs de chaque test sont mesurés</b> avec les contextes permutés entre les chants, où aucun effet ne reste.</li>
 </ul>
 <p>Une limite demeure : le contrôle des durées se fait encore en deux étapes, et la permutation par chant porte sur le <span data-tex="F"></span> brut. Les covariables gagneraient à être ajustées avec le contexte, et les permutations à porter sur le modèle complet.</p>
+
+<h2>11. Fiches de révision : un test par carte</h2>
+<p>Chaque fiche résume un test : ce qu'il compare, ses hypothèses, ses étapes, sa formule clé, et ce qu'il donne ici. Les exemples portent tous sur les mêmes 12 occurrences d'une phrase cible, dans 3 contextes et 6 chants de 2 occurrences chacun. Les faux positifs sont ceux mesurés sur les neurones de Cohen et al. (2020), les contextes permutés entre les chants (<a href="../résultats/tests_statistiques.html">page des tests du contexte</a>).</p>
+<table>
+<tr><th>Contexte</th><th>Chants</th><th class="n">Signal</th><th class="n">Durée de la phrase (s)</th><th class="n">Moyenne</th></tr>
+<tr><td>A</td><td>c1, c1, c2, c2</td><td class="n">5,1 · 6,0 · 7,2 · 6,4</td><td class="n">1,1 · 1,3 · 1,6 · 1,4</td><td class="n">6,18</td></tr>
+<tr><td>B</td><td>c3, c3, c4, c4</td><td class="n">8,3 · 9,1 · 7,6 · 8,8</td><td class="n">1,8 · 2,0 · 1,5 · 1,9</td><td class="n">8,45</td></tr>
+<tr><td>C</td><td>c5, c5, c6, c6</td><td class="n">6,2 · 5,4 · 7,0 · 6,9</td><td class="n">1,2 · 1,1 · 1,5 · 1,6</td><td class="n">6,38</td></tr>
+</table>
+<p class="note">La position dans le chant vaut 0 pour la première occurrence d'un chant et 1 pour la seconde. Les valeurs des exemples sont calculées par les fonctions de <code>context_tests.py</code>.</p>
+<div class="sheets">
+<article class="sheet">
+<header><h3>ANOVA à un facteur</h3><span class="tag no">Jamais seule</span></header>
+<div class="cols">
+<div><h4>L'essentiel</h4><p>Elle compare la variance entre les moyennes des contextes à la variance dans les contextes. Un grand <span data-tex="F"></span> signale que le contexte change le signal.</p><h4>Hypothèses</h4><ul><li>Occurrences indépendantes.</li><li>Bruit normal.</li><li>Même variance dans chaque contexte.</li></ul></div>
+<div><h4>Étapes</h4><ol><li>Calculer la moyenne de chaque contexte et la moyenne générale.</li><li>Séparer <span data-tex="\mathrm{SS}_{\text{total}}"></span> en <span data-tex="\mathrm{SS}_{\text{inter}}"></span> et <span data-tex="\mathrm{SS}_{\text{intra}}"></span>.</li><li>Diviser chaque part par ses degrés de liberté, puis former <span data-tex="F"></span>.</li><li>Lire <span data-tex="p"></span> dans la loi <span data-tex="F(k-1,\,N-k)"></span>.</li></ol></div>
+</div>
+<div class="formula" data-d="1" data-tex="\boxed{F=\frac{\mathrm{SS}_{\text{inter}}/(k-1)}{\mathrm{SS}_{\text{intra}}/(N-k)}}\qquad p=\mathbb P\big(F(k-1,N-k)\ge F_{\text{obs}}\big)"></div>
+<div class="example"><h4>Exemple</h4><p>Les moyennes valent 6,18, 8,45 et 6,38. <span data-tex="F = 10{,}93"></span> pour (2, 9) degrés de liberté, donc <span data-tex="p = 0{,}004"></span>. Le test traite les 12 occurrences comme indépendantes, alors qu'elles viennent de 6 chants.</p></div>
+<p class="ours"><b>Dans nos données :</b> 7,9 % de faux positifs quand aucun effet ne reste, pour 5 % attendus.</p>
+</article>
+<article class="sheet">
+<header><h3>ANOVA contrôlée pour les durées</h3><span class="tag ok">Retenue</span></header>
+<div class="cols">
+<div><h4>L'essentiel</h4><p>Elle retire d'abord ce que la durée de la phrase et sa place dans le chant expliquent, puis refait l'ANOVA sur ce qui reste.</p><h4>Hypothèses</h4><ul><li>Celles de l'ANOVA.</li><li>Effet linéaire des covariables, le même dans chaque contexte.</li></ul></div>
+<div><h4>Étapes</h4><ol><li>Régresser le signal sur une constante, la durée et la position.</li><li>Garder les résidus.</li><li>Faire l'ANOVA des résidus entre les contextes.</li></ol></div>
+</div>
+<div class="formula" data-d="1" data-tex="r_{ij}=y_{ij}-\hat\beta^{\top}x_{ij},\qquad \boxed{F=\frac{\mathrm{SS}_{\text{inter}}(r)/(k-1)}{\mathrm{SS}_{\text{intra}}(r)/(N-k)}}"></div>
+<div class="example"><h4>Exemple</h4><p>Les phrases du contexte B sont aussi les plus longues. Une fois la durée retirée, <span data-tex="F = 2{,}15"></span> et <span data-tex="p = 0{,}17"></span> : la durée explique une bonne part de l'écart.</p></div>
+<p class="ours"><b>Dans nos données :</b> 5,4 % de faux positifs. C'est le test retenu pour compter des neurones, suivi de Benjamini-Hochberg.</p>
+</article>
+<article class="sheet">
+<header><h3>ANOVA de Welch</h3><span class="tag mid">Inutile ici</span></header>
+<div class="cols">
+<div><h4>L'essentiel</h4><p>Elle compare les mêmes moyennes, mais pondère chaque contexte par l'inverse de la variance de sa moyenne.</p><h4>Hypothèses</h4><ul><li>Occurrences indépendantes.</li><li>Bruit normal.</li><li>Les variances peuvent différer.</li></ul></div>
+<div><h4>Étapes</h4><ol><li>Calculer la moyenne <span data-tex="\bar y_{i\cdot}"></span> et la variance <span data-tex="v_i"></span> de chaque contexte.</li><li>Poser les poids <span data-tex="w_i = n_i/v_i"></span>.</li><li>Former <span data-tex="F_W"></span> et ses degrés de liberté corrigés.</li></ol></div>
+</div>
+<div class="formula" data-d="1" data-tex="\boxed{F_W=\frac{\frac{1}{k-1}\sum_i w_i(\bar y_{i\cdot}-\bar y_w)^2}{1+\frac{2(k-2)}{k^2-1}\kappa}}\ \sim\ F\Big(k-1,\ \frac{k^2-1}{3\kappa}\Big)"></div>
+<div class="example"><h4>Exemple</h4><p>Les variances valent 0,76, 0,43 et 0,55. <span data-tex="F_W = 11{,}24"></span> pour (2 ; 5,9) degrés de liberté, donc <span data-tex="p = 0{,}010"></span>.</p></div>
+<p class="ours"><b>Dans nos données :</b> 8,8 % de faux positifs : corriger les variances ne règle pas la dépendance dans un chant.</p>
+</article>
+<article class="sheet">
+<header><h3>Kruskal-Wallis</h3><span class="tag mid">Contrôle</span></header>
+<div class="cols">
+<div><h4>L'essentiel</h4><p>C'est l'ANOVA des rangs. Elle ne dépend ni de l'asymétrie du signal ni de ses valeurs extrêmes.</p><h4>Hypothèses</h4><ul><li>Occurrences indépendantes.</li><li>Même forme de loi dans chaque contexte.</li></ul></div>
+<div><h4>Étapes</h4><ol><li>Classer les <span data-tex="N"></span> occurrences de 1 à <span data-tex="N"></span>.</li><li>Calculer le rang moyen de chaque contexte.</li><li>Comparer ces rangs moyens à <span data-tex="(N+1)/2"></span>.</li><li>Lire <span data-tex="p"></span> dans la loi <span data-tex="\chi^2_{k-1}"></span>.</li></ol></div>
+</div>
+<div class="formula" data-d="1" data-tex="\boxed{\mathrm{KW}=\frac{12}{N(N+1)}\sum_i n_i\Big(\bar r_{i\cdot}-\frac{N+1}{2}\Big)^2}\ \sim\ \chi^2_{k-1}"></div>
+<div class="example"><h4>Exemple</h4><p>Les rangs moyens valent 4,25, 10,5 et 4,75, pour 6,5 attendu. <span data-tex="\mathrm{KW} = 7{,}42"></span>, donc <span data-tex="p = 0{,}024"></span>.</p></div>
+<p class="ours"><b>Dans nos données :</b> 6,0 % de faux positifs. Il confirme que l'asymétrie du signal ne change pas les conclusions.</p>
+</article>
+<article class="sheet">
+<header><h3>Permutation par chant</h3><span class="tag mid">Contrôle</span></header>
+<div class="cols">
+<div><h4>L'essentiel</h4><p>Elle construit la loi de <span data-tex="F"></span> sans effet en échangeant les contextes entre les chants. Les occurrences d'un chant restent ensemble.</p><h4>Hypothèses</h4><ul><li>Chants échangeables entre eux.</li><li>Aucune loi du bruit à supposer.</li></ul></div>
+<div><h4>Étapes</h4><ol><li>Calculer <span data-tex="F_{\text{obs}}"></span> sur les vrais contextes.</li><li>Échanger les contextes entre chants de même taille, <span data-tex="B"></span> fois.</li><li>Recalculer <span data-tex="F_b"></span> à chaque fois.</li><li>Compter les <span data-tex="F_b \ge F_{\text{obs}}"></span>.</li></ol></div>
+</div>
+<div class="formula" data-d="1" data-tex="\boxed{p=\frac{1+\#\{b:\ F_b\ge F_{\text{obs}}\}}{B+1}}"></div>
+<div class="example"><h4>Exemple</h4><p>Les 6 chants n'admettent que 90 attributions distinctes des contextes. Avec <span data-tex="B = 999"></span>, <span data-tex="p = 0{,}13"></span> : l'effet repose sur 6 chants, pas sur 12 occurrences.</p></div>
+<p class="ours"><b>Dans nos données :</b> 4,4 % de faux positifs. Ce test sert d'étalon pour mesurer ceux des autres.</p>
+</article>
+<article class="sheet">
+<header><h3>Modèle mixte</h3><span class="tag no">Écarté</span></header>
+<div class="cols">
+<div><h4>L'essentiel</h4><p>Il ajoute un décalage aléatoire par chant, estime les covariables et teste le contexte en une seule fois.</p><h4>Hypothèses</h4><ul><li>Bruit et décalages des chants normaux.</li><li>Beaucoup d'occurrences par paramètre estimé.</li></ul></div>
+<div><h4>Étapes</h4><ol><li>Ajuster le modèle avec les contextes.</li><li>Ajuster le modèle sans les contextes.</li><li>Comparer les deux log-vraisemblances.</li></ol></div>
+</div>
+<div class="formula" data-d="1" data-tex="y_{ij}=\mu+\alpha_i+g_{c(i,j)}+\varepsilon_{ij},\qquad \boxed{\Lambda=2\big[\ell_1-\ell_0\big]}\ \overset{\text{approx.}}{\sim}\ \chi^2_{k-1}"></div>
+<div class="example"><h4>Exemple</h4><p>Avec les covariables, <span data-tex="p = 0{,}010"></span>, alors que la permutation par chant donne 0,13 sur les mêmes données. Avec 12 occurrences, la loi <span data-tex="\chi^2"></span> ne tient pas.</p></div>
+<p class="ours"><b>Dans nos données :</b> 35 % de faux positifs avec une vingtaine d'occurrences par test.</p>
+</article>
+<article class="sheet">
+<header><h3>Benjamini-Hochberg</h3><span class="tag ok">Toujours</span></header>
+<div class="cols">
+<div><h4>L'essentiel</h4><p>Elle choisit les relations à garder parmi beaucoup de tests, pour que 5 % au plus d'entre elles soient fausses en moyenne.</p><h4>Hypothèses</h4><ul><li>Tests indépendants, ou corrélés positivement.</li></ul></div>
+<div><h4>Étapes</h4><ol><li>Trier les <span data-tex="M"></span> valeurs <span data-tex="p"></span>.</li><li>Comparer la <span data-tex="h"></span>-ième à <span data-tex="h\,q/M"></span>.</li><li>Garder les <span data-tex="R"></span> plus petites, jusqu'au dernier rang qui passe.</li></ol></div>
+</div>
+<div class="formula" data-d="1" data-tex="\boxed{R=\max\Big\{h:\ p_{(h)}\le\frac{h}{M}\,q\Big\}}\qquad \mathrm{FDR}\le q"></div>
+<div class="example"><h4>Exemple</h4><p>Six tests donnent 0,001, 0,008, 0,039, 0,041, 0,27 et 0,60. Les seuils valent 0,008, 0,017, 0,025, 0,033, 0,042 et 0,05, donc <span data-tex="R = 2"></span>. 0,039 et 0,041 passent sous 0,05, mais ne sont pas gardés.</p></div>
+<p class="ours"><b>Dans nos données :</b> elle suit chaque test par unité, sur tous les couples d'un même signal.</p>
+</article>
+<article class="sheet">
+<header><h3>ω² avec son intervalle</h3><span class="tag ok">Retenu</span></header>
+<div class="cols">
+<div><h4>L'essentiel</h4><p>Il mesure la part de la variance que le contexte explique, sans dépendre du nombre d'occurrences. L'intervalle se tire par chant.</p><h4>Hypothèses</h4><ul><li>Chants tirés indépendamment.</li></ul></div>
+<div><h4>Étapes</h4><ol><li>Calculer <span data-tex="\omega^2"></span> sur les données.</li><li>Tirer <span data-tex="C"></span> chants avec remise, <span data-tex="B"></span> fois.</li><li>Recalculer <span data-tex="\omega^2_b"></span> à chaque tirage.</li><li>Prendre les quantiles 2,5 % et 97,5 %.</li></ol></div>
+</div>
+<div class="formula" data-d="1" data-tex="\boxed{\omega^2=\frac{\mathrm{SS}_{\text{inter}}-(k-1)\,\mathrm{MS}_{\text{intra}}}{\mathrm{SS}_{\text{total}}+\mathrm{MS}_{\text{intra}}}}"></div>
+<div class="example"><h4>Exemple</h4><p><span data-tex="\omega^2 = 0{,}62"></span>, mais son intervalle à 95 % tiré par chant va de −0,07 à 0,89. Avec 6 chants, il contient 0.</p></div>
+<p class="ours"><b>Dans nos données :</b> il compare les neurones et les réservoirs, testés sur des nombres d'occurrences différents.</p>
+</article>
+<article class="sheet">
+<header><h3>Décodage par la population</h3><span class="tag ok">Retenu</span></header>
+<div class="cols">
+<div><h4>L'essentiel</h4><p>Il prédit le contexte à partir de toutes les unités à la fois. Il remplace un test par unité par un seul test par phrase cible.</p><h4>Hypothèses</h4><ul><li>Plis faits de chants entiers.</li><li>Hasard mesuré par permutation des contextes entre chants.</li></ul></div>
+<div><h4>Étapes</h4><ol><li>Entraîner un classifieur ridge sur les chants de quatre plis.</li><li>Prédire le contexte des chants du cinquième pli.</li><li>Calculer l'exactitude équilibrée <span data-tex="A"></span>.</li><li>Refaire le tout avec les contextes permutés.</li></ol></div>
+</div>
+<div class="formula" data-d="1" data-tex="\boxed{A=\frac{1}{k}\sum_i\frac{\#\{\text{occurrences de } i \text{ bien classées}\}}{n_i}}\qquad p=\frac{1+\#\{b:\ A_b\ge A\}}{B+1}"></div>
+<div class="example"><h4>Exemple</h4><p>Il demande plusieurs unités et plusieurs chants par pli. L'exemple, avec un seul signal et 6 chants, est trop petit pour lui.</p></div>
+<p class="ours"><b>Dans nos données :</b> il dit si la population porte l'information du contexte, sans désigner les unités qui la portent.</p>
+</article>
+</div>
 
 <h2>Sources</h2>
 <ul class="note">
