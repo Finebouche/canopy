@@ -17,8 +17,13 @@ The coordinates of a state x are z = (x - centre) V_k', centre the mean state at
     where the plane "readout" ignores what the other components add to the score.
 The three are oriented towards A. They are compared on the occurrences of the test songs followed by A or B: the balanced
 accuracy of each one, the share of the occurrences that the data and the readout put on the same side (agreement;
-agreement_projected for the data and the projected readout) and the angle between their normals (angle,
-angle_projected), in the coordinates of the components (the angle seen in the page) and with each component divided by its
+agreement_projected for the data and the projected readout), the share that each plane of the readout puts on the
+side that the readout chooses from the whole state (fidelity_readout, fidelity_projected: how faithful each plane is to
+the decisions of the readout), the share of the variance of the score d(x) = x (w_A - w_B) + b_A - b_B of the readout
+that the score of each plane reproduces (score_r2_readout, score_r2_projected: 1 - sum (d - plane)^2 / sum (d - mean)^2,
+negative when the plane does worse than a constant), the standard deviation of the part of the score that comes from
+outside the k components, (x - centre - z V_k) (w_A - w_B), over that of the part inside, z V_k (w_A - w_B)
+(outside_ratio), and the angle between their normals (angle, angle_projected), in the coordinates of the components (the angle seen in the page) and with each component divided by its
 standard deviation at the end of the phrase (angle_standardized: a component of small variance counts as much as the
 first one). In the space of the units, angle_patterns is the angle between the patterns C n of the two normals (Haufe
 et al. 2014, C the covariance of the states at the end of the phrase): the directions of the states that each
@@ -29,7 +34,8 @@ the first WARM_UP s of each song are left out of the principal components.
 
 Result: outputs/next_phrase/audio/analysis/<prefix of the study><model>_<size>[_day_gain][_band_floor]_separating_planes.csv,
 one row per phrase, space and number of components: next_a, next_b, train and test (occurrences followed by A or B),
-accuracy_data, accuracy_readout, accuracy_projected, agreement, agreement_projected, angle, angle_standardized,
+accuracy_data, accuracy_readout, accuracy_projected, agreement, agreement_projected, fidelity_readout,
+fidelity_projected, score_r2_readout, score_r2_projected, outside_ratio, angle, angle_standardized,
 angle_projected, angle_patterns (degrees) and, with three components, the three planes in the coordinates of the page
 (data_offset + data1 z1 + data2 z2 + data3 z3 = 0, the same with readout_ and projected_, z the columns pc1..3, all1..3 or end1..3 of <...>_phrase_<phrase>_pca_paths.csv: when
 this file of phrase_states exists, each axis takes its sign there, and path_correlation is the smallest correlation
@@ -174,12 +180,19 @@ if __name__ == "__main__":
                 solution = np.linalg.lstsq(np.column_stack([Z[fit], np.ones(fit.sum())]), (ends[fit] - center_end) @ difference + readout_offset, rcond=None)[0]
                 projected_normal, projected_offset = solution[:-1], solution[-1]
                 deviation = Z[settled].std(axis=0) + 1e-12
+                score = (ends[held] - center_end) @ difference + readout_offset  # (the score of the readout on the whole state)
+                decided, inside = score > 0, Z[held] @ readout_normal
+                r2 = lambda plane: float(1 - ((score - plane) ** 2).sum() / ((score - score.mean()) ** 2).sum())
                 row = dict(phrase=phrase, next_a=a, next_b=b, space=space, components=k, train=int(fit.sum()), test=int(held.sum()),
                            accuracy_data=balanced(is_a[held], Z[held] @ data_normal + data_offset > 0),
                            accuracy_readout=balanced(is_a[held], Z[held] @ readout_normal + readout_offset > 0),
                            accuracy_projected=balanced(is_a[held], Z[held] @ projected_normal + projected_offset > 0),
                            agreement=float(np.mean((Z[held] @ data_normal + data_offset > 0) == (Z[held] @ readout_normal + readout_offset > 0))),
                            agreement_projected=float(np.mean((Z[held] @ data_normal + data_offset > 0) == (Z[held] @ projected_normal + projected_offset > 0))),
+                           fidelity_readout=float(np.mean((Z[held] @ readout_normal + readout_offset > 0) == decided)),
+                           fidelity_projected=float(np.mean((Z[held] @ projected_normal + projected_offset > 0) == decided)),
+                           score_r2_readout=r2(inside + readout_offset), score_r2_projected=r2(Z[held] @ projected_normal + projected_offset),
+                           outside_ratio=float((score - readout_offset - inside).std() / (inside.std() + 1e-12)),
                            angle=angle(data_normal, readout_normal), angle_standardized=angle(data_normal * deviation, readout_normal * deviation),
                            angle_projected=angle(data_normal, projected_normal))
                 if space == "states":

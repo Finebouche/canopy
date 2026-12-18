@@ -32,9 +32,12 @@ The reservoir is that of the best trial of the study of MODEL and SIZE, drawn wi
 
 Results, in outputs/next_phrase/audio/analysis/, <prefix of the study><model>_<size>[_day_gain][_band_floor]_:
 error_components.csv (one row per signal: signal, explained (share of the variance of all the states), correlation,
-expected, p, p_within_phrase, significant, d, auc), error_components_by_phrase.csv (phrase, predictions, errors, signal, auc, p,
-significant), error_decoding.csv (features, auc) and error_events.csv (one row per prediction of the test songs: wave,
-phrase that ends, next phrase, phrase predicted, length of its interval in frames, wrong).
+expected, p, p_within_phrase, significant, d, auc, and frames, the frames of the test songs of the correlations, the
+same for every signal), error_components_by_phrase.csv (phrase, predictions, errors, signal, auc, p,
+significant), error_decoding.csv (features, auc), error_events.csv (one row per prediction of the test songs: wave,
+phrase that ends, next phrase, phrase predicted, length of its interval in frames, wrong) and error_example.csv (the
+test song with the most wrong predictions, one row per frame: wave, time (s), error (the error vector), prediction (0:
+none at this frame, 1: a right one, 2: a wrong one) and the signals all1 to all<COMPONENTS> and margin).
 With --band-floor and --day-gain: the MFCC corrected as in phrase_states (the same reservoir, its readout trained on
 these MFCC).
 Usage: CANOPY_WITH_CALLS=1 CANOPY_LEAKY_RESERVOIRS=1 python -m canopy.studies.next_phrase.analysis.error_components [model] [size] [--band-floor] [--day-gain]
@@ -100,13 +103,14 @@ if __name__ == "__main__":
     # the signals of each test song (frames, COMPONENTS + 1) and its predictions (point k: the phrase k - 1 ends at the
     # frame points[k], the next one starts at starts[k + 1]): the interval of each one, whether it is wrong, the sum of
     # each signal over the interval and the state at the prediction; and the moments of the signals over all the frames
-    frames, sums, squares, events, sums_of, states_at = 0, 0.0, 0.0, [], [], []
+    frames, sums, squares, events, sums_of, states_at, example = 0, 0.0, 0.0, [], [], [], None
     for w in test_songs:
         s, x = songs[w], states_of[w].astype(np.float64)
         scores = x @ Wout + bout
         ordered = np.sort(scores, axis=1)
         signals = np.column_stack([(x - center) @ V.T, ordered[:, -1] - ordered[:, -2]])
         frames, sums, squares = frames + len(signals[warm:]), sums + signals[warm:].sum(axis=0), squares + (signals[warm:] ** 2).sum(axis=0)
+        error, prediction = np.zeros(len(x), dtype=int), np.zeros(len(x), dtype=int)  # (the error vector of the song, and its predictions)
         for k in range(1, len(s["points"])):
             point = int(s["points"][k])
             if point < warm:
@@ -115,6 +119,10 @@ if __name__ == "__main__":
             events.append(dict(wave=w, phrase=str(s["next"][k - 1]), next=str(s["next"][k]), predicted=str(classes[scores[point].argmax()]), length=stop - point))
             sums_of.append(signals[point:stop].sum(axis=0))
             states_at.append(x[point])
+            error[point:stop] = events[-1]["predicted"] != events[-1]["next"]
+            prediction[point] = 1 + (events[-1]["predicted"] != events[-1]["next"])
+        if example is None or (prediction == 2).sum() > (example[3] == 2).sum():  # (the song with the most wrong predictions)
+            example = (w, signals, error, prediction)
     events = pd.DataFrame(events)
     sums_of, states_at = np.array(sums_of), np.array(states_at)
     wrong, lengths = (events.predicted != events.next).to_numpy(), events.length.to_numpy()
@@ -150,7 +158,7 @@ if __name__ == "__main__":
     components = pd.DataFrame(dict(signal=names, explained=list(explained) + [np.nan], correlation=observed, expected=null_everywhere.mean(axis=0), p=p, p_within_phrase=p_within,
                                    significant=list(discoveries(p_within[:COMPONENTS])) + [p_within[-1] <= ALPHA],
                                    d=(averages[wrong].mean(axis=0) - averages[~wrong].mean(axis=0)) / pooled,
-                                   auc=[roc_auc_score(wrong, averages[:, j]) for j in range(len(names))]))
+                                   auc=[roc_auc_score(wrong, averages[:, j]) for j in range(len(names))], frames=frames))
 
     # by phrase type ending at the prediction
     rows = []
@@ -177,7 +185,9 @@ if __name__ == "__main__":
     folder = outputs_dir("next_phrase", "analysis")
     folder.mkdir(parents=True, exist_ok=True)
     name = f"{prefix}{model}_{size}{'_day_gain' if day_gain else ''}{'_band_floor' if band_floor else ''}_"
-    for table, suffix in [(components, "error_components"), (by_phrase, "error_components_by_phrase"), (decoding, "error_decoding"), (events.assign(wrong=wrong), "error_events")]:
+    example = pd.DataFrame(dict(wave=example[0], time=np.arange(len(example[2])) * frame, error=example[2], prediction=example[3],
+                                **{signal: example[1][:, j] for j, signal in enumerate(names)})).round(4)
+    for table, suffix in [(components, "error_components"), (by_phrase, "error_components_by_phrase"), (decoding, "error_decoding"), (events.assign(wrong=wrong), "error_events"), (example, "error_example")]:
         table.to_csv(folder / f"{name}{suffix}.csv", index=False)
     print(components.round(4).to_string(index=False))
     print(decoding.round(3).to_string(index=False))
