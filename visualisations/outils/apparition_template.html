@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quand et comment le son annonce la phrase suivante</title>
+<script>try { const theme = localStorage.getItem('canopy-theme'); if (theme) document.documentElement.dataset.theme = theme; } catch (e) {}</script>
+<style>
+:root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--card:#f4f3ef;--audio:#2E9E5B;--phrase:#6BAED6;--annot:#E0B21B;--both:#2F5D8A;--gain:#008300;--bad:#d03b3b}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--card:#1f1f1e}}
+:root[data-theme=dark]{--bg:#151515;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--card:#1f1f1e}
+.theme-toggle{float:right;margin-top:4px;font:inherit;font-size:12px;color:var(--ink2);background:var(--bg);border:1px solid var(--grid);padding:3px 9px;cursor:pointer}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:17px;font-weight:500;margin:40px 0 4px}
+p{margin:6px 0;color:var(--ink2);max-width:980px}
+.note{font-size:13px}
+code{font-size:13px}
+.home-link{display:inline-flex;vertical-align:-0.08em;margin-right:.4em;color:inherit;text-decoration:none}
+.conclusions{background:var(--card);border-radius:10px;padding:10px 16px;margin:10px 0;max-width:980px}
+.conclusions ul{margin:0;padding-left:20px;color:var(--ink2);font-size:14px}.conclusions li{margin:4px 0}.conclusions b{color:var(--ink);font-weight:500}
+.controls{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:10px 0 6px}
+.switch{display:inline-flex;flex-wrap:wrap}
+.switch button{font:inherit;font-size:12px;color:var(--ink);background:var(--bg);border:1px solid var(--grid);padding:3px 9px;cursor:pointer;border-radius:0;margin:0 -1px -1px 0}
+.switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.charts{display:flex;flex-wrap:wrap;gap:12px 28px}
+.charts figure{margin:0;width:440px;max-width:100%}
+figcaption{font-size:12px;color:var(--ink2);line-height:1.35}
+svg{display:block;width:100%;height:auto;font-size:10px}
+svg text{fill:var(--ink2)}
+svg .grid{stroke:var(--grid);stroke-width:1}
+table{border-collapse:collapse;font-size:13px;margin:6px 0;font-variant-numeric:tabular-nums}
+th,td{padding:3px 10px;border-bottom:1px solid var(--grid);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--ink2)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--ink2);margin:4px 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:3px;margin-right:5px;vertical-align:middle;background:var(--c)}
+@media print{.home-link,.theme-toggle{display:none}}
+</style>
+</head>
+<body>
+<main>
+<button type="button" id="theme" class="theme-toggle"></button>
+<h1><a class="home-link" href="../index.html" title="Index des visualisations" aria-label="Index des visualisations"><svg viewBox="0 0 24 24" style="display:inline;width:20px;height:20px" aria-hidden="true"><path d="M12 2.8 2 11.4h2.8V21h5.4v-6.2h3.6V21h5.4v-9.6H22z" fill="currentColor"/></svg></a>Quand et comment le son annonce la phrase suivante</h1>
+<p>Le réseau qui écoute le chant prédit la phrase suivante mieux que les modèles des annotations (<a href="comparaison_canaris.html">comparaison des canaris</a>). Cette page cherche à quel moment de la phrase cette information apparaît, ce qu'elle ajoute à ce que disent les annotations au même moment, et quelles caractéristiques du son la portent. Toutes les analyses utilisent les points de prédiction corrigés : aucun son de la phrase suivante n'entre dans le modèle.</p>
+<div class="controls">
+<span class="note">Canari</span><div><span class="switch" id="canary"></span></div>
+</div>
+<div class="conclusions"><ul id="conclusions"></ul></div>
+
+<h2>1. L'exactitude selon le temps avant la fin de la phrase</h2>
+<p class="note">Transitions dont la phrase dure plus de 550 ms, les mêmes à chaque horizon ; un readout entraîné à chaque horizon (3 graines pour les réseaux). En pointillés, le readout entraîné à la fin de la phrase, lu plus tôt.</p>
+<div class="legend" id="legend-horizon"></div>
+<div class="charts"><figure><svg id="horizon" viewBox="0 0 440 260"></svg><figcaption>Exactitude (%) selon le temps avant la fin de la phrase (ms).</figcaption></figure>
+<figure><svg id="gain" viewBox="0 0 440 260"></svg><figcaption>Gain du réseau sur tout le chant sur les annotations au même moment (points), chaque canari ; le canari choisi en gras.</figcaption></figure></div>
+
+<h2>2. Les entrées comparées à la fin de la phrase</h2>
+<p class="note">Mêmes transitions. Le réseau lancé sur une partie de la phrase seule part d'un état nul : il ne sait rien des phrases précédentes.</p>
+<table id="inputs"></table>
+
+<h2>3. Ce que chaque famille acoustique ajoute aux annotations, aux points de bifurcation</h2>
+<p class="note">Régression logistique équilibrée, 100 ms avant la fin corrigée de la phrase ; gain d'exactitude équilibrée (points) moyenné sur les points de bifurcation du canari, avec l'intervalle à 95 % d'un bootstrap apparié des chants de test, sans et avec le jour d'enregistrement dans les annotations.</p>
+<table id="branch"></table>
+
+<h2>4. Le spectre moyen d'une phrase selon les phrases voisines</h2>
+<p class="note">13 MFCC moyens de chaque phrase, tous les chants ; part des tests (MFCC, contexte) avec <i>p</i> &lt; 0,05 contre des permutations des contextes entre chants, et entre chants d'un même jour (5 % attendus par hasard) ; ω² médian ; décodage du contexte sur des chants tenus à l'écart (points au-dessus du hasard).</p>
+<table id="context"></table>
+
+<h2>Méthode et fichiers</h2>
+<ul class="note" style="color:var(--ink2);max-width:980px">
+<li>Horizons : <code>canopy.studies.next_phrase.analysis.anticipation</code> ; points de bifurcation : <code>branch_points</code> ; tests du son : <code>context_tests sound</code> ; dans <code>outputs/next_phrase/audio/analysis/</code>.</li>
+<li>Annotations au moment de la prédiction : les trois dernières étiquettes (et leurs paires et triplets fréquents), le temps écoulé dans la phrase, la durée de la phrase précédente, le silence qui précède, la position dans le chant.</li>
+<li>Cette page est écrite par <code>visualisations/outils/make_apparition.py</code> à partir des tableaux de l'article (<code>articles/article2_groove/data/</code>, écrits par <code>article_data.py</code>).</li>
+</ul>
+</main>
+<script>
+const DATA = /*DATA*/;
+const button = document.getElementById("theme");
+const setTheme = t => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; button.textContent = (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark" ? "Thème clair" : "Thème sombre"; };
+button.onclick = () => { const dark = (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark"; const t = dark ? "light" : "dark"; try { localStorage.setItem("canopy-theme", t); } catch (e) {} setTheme(t); };
+setTheme(document.documentElement.dataset.theme);
+const HORIZONS = [0.5, 0.2, 0.1, 0.05, 0.025, 0];
+const CURVES = [["whole song", "réseau, tout le chant", "--audio", ""], ["phrase only", "réseau, phrase seule", "--phrase", ""],
+                ["annotations + whole song", "annotations + réseau", "--both", "4 3"], ["annotations", "annotations", "--annot", ""]];
+const fmt = (v, d = 1) => v === null || v === undefined || Number.isNaN(v) ? "–" : v.toFixed(d).replace(".", ",");
+const canaries = Object.keys(DATA.anticipation);
+let current = canaries[0];
+const sw = document.getElementById("canary");
+canaries.forEach(c => { const b = document.createElement("button"); b.textContent = c; b.onclick = () => { current = c; draw(); }; sw.appendChild(b); });
+document.getElementById("legend-horizon").innerHTML = CURVES.map(([, name, colour]) => `<span style="--c:var(${colour})">${name}</span>`).join("");
+function chart(svg, series, yMin, yMax, yLabel) {
+  const W = 440, H = 260, L = 44, R = 12, T = 10, B = 30;
+  const x = i => L + i * (W - L - R) / (HORIZONS.length - 1), y = v => T + (yMax - v) / (yMax - yMin) * (H - T - B);
+  let out = "";
+  for (let k = 0; k <= 4; k++) { const v = yMin + k * (yMax - yMin) / 4; out += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${fmt(v, 0)}</text>`; }
+  HORIZONS.forEach((h, i) => out += `<text x="${x(i)}" y="${H - 12}" text-anchor="middle">${h * 1000}</text>`);
+  out += `<text x="12" y="${T + 6}" transform="rotate(-90 12 ${T + 6})" text-anchor="end">${yLabel}</text>`;
+  series.forEach(s => {
+    const pts = HORIZONS.map((h, i) => s.values[h] === undefined ? null : [x(i), y(s.values[h])]).filter(Boolean);
+    out += `<polyline fill="none" stroke="${s.colour}" stroke-width="${s.width || 1.8}" stroke-dasharray="${s.dash || ""}" opacity="${s.opacity || 1}" points="${pts.map(p => p.join(",")).join(" ")}"/>`;
+    pts.forEach(p => out += `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="${s.colour}" opacity="${s.opacity || 1}"/>`);
+    if (s.label && pts.length) out += `<text x="${pts[pts.length - 1][0] - 4}" y="${pts[pts.length - 1][1] - 6}" text-anchor="end" style="fill:${s.colour}">${s.label}</text>`;
+  });
+  svg.innerHTML = out;
+}
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function draw() {
+  [...sw.children].forEach(b => b.setAttribute("aria-pressed", b.textContent === current));
+  const a = DATA.anticipation[current];
+  const series = CURVES.filter(([key]) => a.per[key]).map(([key, , colour, dash]) => ({values: a.per[key], colour: css(colour), dash}));
+  if (a.final) series.push({values: a.final, colour: css("--audio"), dash: "2 3", width: 1});
+  const all = series.flatMap(s => Object.values(s.values));
+  chart(document.getElementById("horizon"), series, Math.floor(Math.min(...all) / 5) * 5, Math.ceil(Math.max(...all) / 5) * 5, "exactitude (%)");
+  const gains = canaries.map(c => { const p = DATA.anticipation[c].per; const v = {}; HORIZONS.forEach(h => { if (p["whole song"] && p["whole song"][h] !== undefined) v[h] = p["whole song"][h] - p.annotations[h]; }); return {values: v, colour: c === current ? css("--gain") : css("--muted"), width: c === current ? 2.4 : 1.2, opacity: c === current ? 1 : 0.6, label: c}; });
+  const gv = gains.flatMap(s => Object.values(s.values));
+  chart(document.getElementById("gain"), gains, Math.min(0, Math.floor(Math.min(...gv))), Math.ceil(Math.max(...gv)), "gain (points)");
+  const order = [["annotations", "annotations au même moment"], ["annotations + mean mfcc", "annotations + MFCC moyens"], ["mean mfcc", "MFCC moyens seuls"],
+                 ["first 0.15 s", "150 premières ms seules"], ["last 0.15 s", "150 dernières ms seules"], ["phrase only", "phrase entière seule"], ["whole song", "tout le chant"], ["annotations + whole song", "annotations + tout le chant"]];
+  document.getElementById("inputs").innerHTML = "<tr><th>entrée</th><th>exactitude à la fin (%)</th><th>100 ms avant (%)</th></tr>" +
+    order.filter(([k]) => a.per[k]).map(([k, name]) => `<tr><td>${name}</td><td>${fmt(a.per[k][0])}</td><td>${fmt(a.per[k][0.1])}</td></tr>`).join("");
+  const b = DATA.branch[current] || [];
+  document.getElementById("branch").innerHTML = b.length ? "<tr><th>famille</th><th>caractéristiques</th><th>points de bifurcation</th><th>gain sur les annotations</th><th>gain, jour inclus</th></tr>" +
+    b.map(r => `<tr><td>${r.family}</td><td>${r.features}</td><td>${r.branch_points}</td><td>${fmt(r.gain)} [${fmt(r.low)} ; ${fmt(r.high)}]</td><td>${r.gain_day === null ? "–" : `${fmt(r.gain_day)} [${fmt(r.low_day)} ; ${fmt(r.high_day)}]`}</td></tr>`).join("") : "<tr><td>pas encore calculé pour ce canari</td></tr>";
+  const c = DATA.context[current] || [];
+  document.getElementById("context").innerHTML = c.length ? "<tr><th>contexte</th><th>tests</th><th>entre chants (%)</th><th>dans le jour (%)</th><th>ω² médian</th><th>décodage (points)</th></tr>" +
+    c.map(r => `<tr><td>${r.direction === "past" ? "phrase précédente" : r.direction === "future" ? "phrase suivante" : "phrase suivante, précédente fixée"}</td><td>${r.tests}</td><td>${fmt(r.permutation, 0)}</td><td>${fmt(r.permutation_day, 0)}</td><td>${fmt(r.omega2, 3)}</td><td>${fmt(r.decoding)}</td></tr>`).join("") : "<tr><td>pas encore calculé pour ce canari</td></tr>";
+  const g0 = a.per["whole song"][0] - a.per.annotations[0], g5 = a.per["whole song"][0.5] - a.per.annotations[0.5], g1 = a.per["whole song"][0.1] - a.per.annotations[0.1];
+  document.getElementById("conclusions").innerHTML = [
+    `<li><b>${current}</b> : le son ajoute <b>${fmt(g0)} points</b> aux annotations à la fin de la phrase, <b>${fmt(g1)}</b> 100 ms avant et <b>${fmt(g5)}</b> 500 ms avant (${fmt(100 * g5 / g0, 0)} % du gain final).</li>`,
+    a.per["phrase only"] ? `<li>La phrase seule, sans l'historique, donne ${fmt(a.per["phrase only"][0])} % contre ${fmt(a.per["whole song"][0])} % pour tout le chant : l'information est surtout dans la phrase en cours.</li>` : "",
+    a.per["mean mfcc"] ? `<li>Les MFCC moyens ajoutent ${fmt(a.per["annotations + mean mfcc"][0] - a.per.annotations[0])} points aux annotations : le spectre moyen porte peu de l'information, le déroulement de la phrase en porte l'essentiel.</li>` : ""].join("");
+}
+draw();
+</script>
+</body>
+</html>
