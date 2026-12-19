@@ -1,0 +1,337 @@
+canary,phrase,continuations,features,train,test,balanced_accuracy,chance,C
+marron1,A,O X,annotations,509,122,0.9007936507936507,0.5,0.01
+marron1,A,O X,"annotations, whole phrase",509,122,0.8822751322751323,0.5,0.01
+marron1,A,O X,last frames,509,122,0.8591269841269842,0.5,0.01
+marron1,A,O X,first frames,509,122,0.6779100529100529,0.5,0.001
+marron1,A,O X,mean spectrum,509,122,0.8624338624338624,0.5,10.0
+marron1,A,O X,intensity,509,122,0.7876984126984128,0.5,0.01
+marron1,A,O X,spectral change,509,122,0.7876984126984128,0.5,0.001
+marron1,A,O X,rhythm,509,122,0.8082010582010581,0.5,1.0
+marron1,A,O X,all acoustics,509,122,0.8498677248677249,0.5,0.001
+marron1,A,O X,annotations + last frames,509,122,0.8869047619047619,0.5,0.01
+marron1,A,O X,annotations + first frames,509,122,0.7658730158730158,0.5,0.001
+marron1,A,O X,annotations + mean spectrum,509,122,0.931878306878307,0.5,0.01
+marron1,A,O X,annotations + intensity,509,122,0.9411375661375662,0.5,100.0
+marron1,A,O X,annotations + spectral change,509,122,0.8915343915343915,0.5,0.01
+marron1,A,O X,annotations + rhythm,509,122,0.9365079365079365,0.5,100.0
+marron1,A,O X,annotations + all acoustics,509,122,0.8604497354497355,0.5,0.01
+marron1,A,O X,annotations + day,509,122,0.9953703703703703,0.5,0.1
+marron1,A,O X,annotations + day + last frames,509,122,0.9193121693121693,0.5,100.0
+marron1,A,O X,annotations + day + first frames,509,122,0.9411375661375662,0.5,0.01
+marron1,A,O X,annotations + day + mean spectrum,509,122,0.9411375661375662,0.5,0.01
+marron1,A,O X,annotations + day + intensity,509,122,0.9953703703703703,0.5,0.1
+marron1,A,O X,annotations + day + spectral change,509,122,0.9814814814814814,0.5,0.1
+marron1,A,O X,annotations + day + rhythm,509,122,0.9953703703703703,0.5,0.1
+marron1,A,O X,annotations + day + all acoustics,509,122,0.9457671957671958,0.5,100.0
+marron1,B2,Q N R,annotations,611,164,0.44880384586266936,0.3333333333333333,0.001
+marron1,B2,Q N R,"annotations, whole phrase",611,164,0.4273979862215156,0.3333333333333333,0.001
+marron1,B2,Q N R,last frames,611,164,0.5192577030812325,0.3333333333333333,0.01
+marron1,B2,Q N R,first frames,611,164,0.49530623060034823,0.3333333333333333,0.001
+marron1,B2,Q N R,mean spectrum,611,164,0.5361306684836097,0.3333333333333333,0.01
+marron1,B2,Q N R,intensity,611,164,0.5342380195321371,0.3333333333333333,0.1
+marron1,B2,Q N R,spectral change,611,164,0.3903399197516844,0.3333333333333333,0.001
+marron1,B2,Q N R,rhythm,611,164,0.4095881595881596,0.3333333333333333,0.01
+marron1,B2,Q N R,all acoustics,611,164,0.49834393216746165,0.3333333333333333,0.001
+marron1,B2,Q N R,annotations + last frames,611,164,0.5347111817700053,0.3333333333333333,0.01
+marron1,B2,Q N R,annotations + first frames,611,164,0.5228064198652435,0.3333333333333333,0.001
+marron1,B2,Q N R,annotations + mean spectrum,611,164,0.5483666439548792,0.3333333333333333,0.01
+marron1,B2,Q N R,annotations + intensity,611,164,0.5667348020289197,0.3333333333333333,10.0
+marron1,B2,Q N R,annotations + spectral change,611,164,0.4508384434855024,0.3333333333333333,0.001
+marron1,B2,Q N R,annotations + rhythm,611,164,0.4775153304565069,0.3333333333333333,0.01
+marron1,B2,Q N R,annotations + all acoustics,611,164,0.49383942766295713,0.3333333333333333,0.001
+marron1,B2,Q N R,annotations + day,611,164,0.5395185101067453,0.3333333333333333,0.01
+marron1,B2,Q N R,annotations + day + last frames,611,164,0.5538269361798774,0.3333333333333333,0.01
+marron1,B2,Q N R,annotations + day + first frames,611,164,0.5073529411764706,0.3333333333333333,0.001
+marron1,B2,Q N R,annotations + day + mean spectrum,611,164,0.52906162464986,0.3333333333333333,0.01
+marron1,B2,Q N R,annotations + day + intensity,611,164,0.5427170868347339,0.3333333333333333,0.01
+marron1,B2,Q N R,annotations + day + spectral change,611,164,0.5359697933227344,0.3333333333333333,0.01
+marron1,B2,Q N R,annotations + day + rhythm,611,164,0.5877432053902641,0.3333333333333333,1.0
+marron1,B2,Q N R,annotations + day + all acoustics,611,164,0.4976909682792036,0.3333333333333333,0.001
+marron1,E,R N,annotations,475,116,0.8397435897435898,0.5,10.0
+marron1,E,R N,"annotations, whole phrase",475,116,0.8397435897435898,0.5,1.0
+marron1,E,R N,last frames,475,116,0.7051282051282051,0.5,0.1
+marron1,E,R N,first frames,475,116,0.726923076923077,0.5,0.1
+marron1,E,R N,mean spectrum,475,116,0.8064102564102564,0.5,1.0
+marron1,E,R N,intensity,475,116,0.7867521367521367,0.5,0.01
+marron1,E,R N,spectral change,475,116,0.638034188034188,0.5,0.001
+marron1,E,R N,rhythm,474,116,0.5641025641025641,0.5,0.1
+marron1,E,R N,all acoustics,474,116,0.8068376068376069,0.5,0.01
+marron1,E,R N,annotations + last frames,475,116,0.7824786324786325,0.5,0.1
+marron1,E,R N,annotations + first frames,475,116,0.829059829059829,0.5,0.1
+marron1,E,R N,annotations + mean spectrum,475,116,0.9004273504273504,0.5,1.0
+marron1,E,R N,annotations + intensity,475,116,0.9170940170940172,0.5,1.0
+marron1,E,R N,annotations + spectral change,475,116,0.8508547008547008,0.5,0.001
+marron1,E,R N,annotations + rhythm,474,116,0.8700854700854701,0.5,1.0
+marron1,E,R N,annotations + all acoustics,474,116,0.8235042735042735,0.5,0.01
+marron1,E,R N,annotations + day,475,116,0.8730769230769231,0.5,0.1
+marron1,E,R N,annotations + day + last frames,475,116,0.7935897435897437,0.5,0.1
+marron1,E,R N,annotations + day + first frames,475,116,0.8401709401709402,0.5,0.1
+marron1,E,R N,annotations + day + mean spectrum,475,116,0.8675213675213675,0.5,1.0
+marron1,E,R N,annotations + day + intensity,475,116,0.8923076923076922,0.5,10.0
+marron1,E,R N,annotations + day + spectral change,475,116,0.8482905982905983,0.5,0.1
+marron1,E,R N,annotations + day + rhythm,474,116,0.8346153846153846,0.5,0.1
+marron1,E,R N,annotations + day + all acoustics,474,116,0.7905982905982906,0.5,0.1
+marron1,J1,J2 L L2,annotations,761,196,0.3149206349206349,0.3333333333333333,0.001
+marron1,J1,J2 L L2,"annotations, whole phrase",761,196,0.3149206349206349,0.3333333333333333,0.001
+marron1,J1,J2 L L2,last frames,761,196,0.4903174603174603,0.3333333333333333,0.001
+marron1,J1,J2 L L2,first frames,761,196,0.4173015873015873,0.3333333333333333,0.01
+marron1,J1,J2 L L2,mean spectrum,761,196,0.5273544973544974,0.3333333333333333,0.01
+marron1,J1,J2 L L2,intensity,761,196,0.4075661375661375,0.3333333333333333,0.01
+marron1,J1,J2 L L2,spectral change,761,196,0.5521164021164021,0.3333333333333333,0.1
+marron1,J1,J2 L L2,rhythm,761,196,0.46878306878306875,0.3333333333333333,0.1
+marron1,J1,J2 L L2,all acoustics,761,196,0.5338624338624338,0.3333333333333333,0.001
+marron1,J1,J2 L L2,annotations + last frames,761,196,0.42740740740740746,0.3333333333333333,0.001
+marron1,J1,J2 L L2,annotations + first frames,761,196,0.3897883597883598,0.3333333333333333,0.01
+marron1,J1,J2 L L2,annotations + mean spectrum,761,196,0.5616402116402116,0.3333333333333333,0.01
+marron1,J1,J2 L L2,annotations + intensity,761,196,0.5812698412698413,0.3333333333333333,1.0
+marron1,J1,J2 L L2,annotations + spectral change,761,196,0.41703703703703704,0.3333333333333333,0.001
+marron1,J1,J2 L L2,annotations + rhythm,761,196,0.507989417989418,0.3333333333333333,0.001
+marron1,J1,J2 L L2,annotations + all acoustics,761,196,0.531957671957672,0.3333333333333333,0.001
+marron1,J1,J2 L L2,annotations + day,761,196,0.5338624338624338,0.3333333333333333,0.001
+marron1,J1,J2 L L2,annotations + day + last frames,761,196,0.49412698412698414,0.3333333333333333,0.001
+marron1,J1,J2 L L2,annotations + day + first frames,761,196,0.466031746031746,0.3333333333333333,0.01
+marron1,J1,J2 L L2,annotations + day + mean spectrum,761,196,0.6074074074074074,0.3333333333333333,0.001
+marron1,J1,J2 L L2,annotations + day + intensity,761,196,0.5148148148148148,0.3333333333333333,0.001
+marron1,J1,J2 L L2,annotations + day + spectral change,761,196,0.5436507936507936,0.3333333333333333,0.01
+marron1,J1,J2 L L2,annotations + day + rhythm,761,196,0.5597354497354498,0.3333333333333333,0.001
+marron1,J1,J2 L L2,annotations + day + all acoustics,761,196,0.5357671957671958,0.3333333333333333,0.001
+marron1,J2,B1 L N,annotations,716,179,0.5146478043029767,0.3333333333333333,0.1
+marron1,J2,B1 L N,"annotations, whole phrase",716,179,0.7132499684223822,0.3333333333333333,100.0
+marron1,J2,B1 L N,last frames,716,179,0.7515388825733654,0.3333333333333333,0.01
+marron1,J2,B1 L N,first frames,716,179,0.4548861100585239,0.3333333333333333,0.01
+marron1,J2,B1 L N,mean spectrum,716,179,0.5671424361079533,0.3333333333333333,0.01
+marron1,J2,B1 L N,intensity,716,179,0.4892004547176961,0.3333333333333333,0.001
+marron1,J2,B1 L N,spectral change,716,179,0.41919919161298475,0.3333333333333333,0.01
+marron1,J2,B1 L N,rhythm,716,179,0.7203654582964928,0.3333333333333333,100.0
+marron1,J2,B1 L N,all acoustics,716,179,0.7446423308492274,0.3333333333333333,0.001
+marron1,J2,B1 L N,annotations + last frames,716,179,0.7745273883204917,0.3333333333333333,0.01
+marron1,J2,B1 L N,annotations + first frames,716,179,0.6696560144836007,0.3333333333333333,0.01
+marron1,J2,B1 L N,annotations + mean spectrum,716,179,0.7021935918487642,0.3333333333333333,0.1
+marron1,J2,B1 L N,annotations + intensity,716,179,0.6328744052881984,0.3333333333333333,0.01
+marron1,J2,B1 L N,annotations + spectral change,716,179,0.6130605027156751,0.3333333333333333,0.01
+marron1,J2,B1 L N,annotations + rhythm,716,179,0.6926445202307271,0.3333333333333333,1.0
+marron1,J2,B1 L N,annotations + all acoustics,716,179,0.7515388825733654,0.3333333333333333,0.001
+marron1,J2,B1 L N,annotations + day,716,179,0.631013431013431,0.3333333333333333,0.1
+marron1,J2,B1 L N,annotations + day + last frames,716,179,0.7701486253210391,0.3333333333333333,0.01
+marron1,J2,B1 L N,annotations + day + first frames,716,179,0.6319481284998526,0.3333333333333333,0.01
+marron1,J2,B1 L N,annotations + day + mean spectrum,716,179,0.631013431013431,0.3333333333333333,0.01
+marron1,J2,B1 L N,annotations + day + intensity,716,179,0.6473243231863921,0.3333333333333333,1.0
+marron1,J2,B1 L N,annotations + day + spectral change,716,179,0.6078901940970906,0.3333333333333333,0.01
+marron1,J2,B1 L N,annotations + day + rhythm,716,179,0.7407014441497201,0.3333333333333333,0.1
+marron1,J2,B1 L N,annotations + day + all acoustics,716,179,0.7515388825733654,0.3333333333333333,0.001
+marron1,K,V K2,annotations,323,73,0.7125,0.5,0.001
+marron1,K,V K2,"annotations, whole phrase",323,73,0.7125,0.5,10.0
+marron1,K,V K2,last frames,323,73,0.90875,0.5,0.01
+marron1,K,V K2,mean spectrum,323,73,0.42041666666666666,0.5,0.001
+marron1,K,V K2,intensity,323,73,0.5387500000000001,0.5,0.001
+marron1,K,V K2,spectral change,323,73,0.56125,0.5,0.001
+marron1,K,V K2,annotations + last frames,323,73,0.8574999999999999,0.5,0.1
+marron1,K,V K2,annotations + mean spectrum,323,73,0.7125,0.5,0.01
+marron1,K,V K2,annotations + intensity,323,73,0.7324999999999999,0.5,1.0
+marron1,K,V K2,annotations + spectral change,323,73,0.6420833333333333,0.5,0.01
+marron1,K,V K2,annotations + day,323,73,0.7029166666666666,0.5,0.001
+marron1,K,V K2,annotations + day + last frames,323,73,0.92875,0.5,0.01
+marron1,K,V K2,annotations + day + mean spectrum,323,73,0.72375,0.5,0.01
+marron1,K,V K2,annotations + day + intensity,323,73,0.7133333333333334,0.5,0.001
+marron1,K,V K2,annotations + day + spectral change,323,73,0.6941666666666667,0.5,0.01
+marron1,K2,L Ci,annotations,113,21,0.5555555555555556,0.5,1.0
+marron1,K2,L Ci,"annotations, whole phrase",113,21,0.5,0.5,10.0
+marron1,K2,L Ci,last frames,113,21,0.5277777777777778,0.5,0.01
+marron1,K2,L Ci,first frames,110,21,0.5694444444444444,0.5,0.01
+marron1,K2,L Ci,mean spectrum,113,21,0.5833333333333333,0.5,0.001
+marron1,K2,L Ci,intensity,113,21,0.6666666666666666,0.5,1.0
+marron1,K2,L Ci,spectral change,113,21,0.5833333333333334,0.5,10.0
+marron1,K2,L Ci,rhythm,113,21,0.5,0.5,1.0
+marron1,K2,L Ci,all acoustics,110,21,0.6111111111111112,0.5,0.001
+marron1,K2,L Ci,annotations + last frames,113,21,0.4305555555555556,0.5,0.01
+marron1,K2,L Ci,annotations + first frames,110,21,0.5138888888888888,0.5,0.01
+marron1,K2,L Ci,annotations + mean spectrum,113,21,0.6527777777777778,0.5,10.0
+marron1,K2,L Ci,annotations + intensity,113,21,0.611111111111111,0.5,0.01
+marron1,K2,L Ci,annotations + spectral change,113,21,0.5555555555555556,0.5,0.1
+marron1,K2,L Ci,annotations + rhythm,113,21,0.5,0.5,1.0
+marron1,K2,L Ci,annotations + all acoustics,110,21,0.6111111111111112,0.5,10.0
+marron1,K2,L Ci,annotations + day,113,21,0.8611111111111112,0.5,0.01
+marron1,K2,L Ci,annotations + day + last frames,113,21,0.7222222222222222,0.5,0.1
+marron1,K2,L Ci,annotations + day + first frames,110,21,0.7083333333333333,0.5,1.0
+marron1,K2,L Ci,annotations + day + mean spectrum,113,21,0.7361111111111112,0.5,1.0
+marron1,K2,L Ci,annotations + day + intensity,113,21,0.8611111111111112,0.5,0.001
+marron1,K2,L Ci,annotations + day + spectral change,113,21,0.7916666666666666,0.5,0.01
+marron1,K2,L Ci,annotations + day + rhythm,113,21,0.8055555555555556,0.5,0.01
+marron1,K2,L Ci,annotations + day + all acoustics,110,21,0.6944444444444444,0.5,1.0
+marron1,L,N J2,annotations,248,55,0.8128654970760234,0.5,10.0
+marron1,L,N J2,"annotations, whole phrase",248,55,0.7880116959064327,0.5,0.001
+marron1,L,N J2,last frames,248,55,0.8918128654970761,0.5,0.01
+marron1,L,N J2,first frames,248,55,0.638157894736842,0.5,0.001
+marron1,L,N J2,mean spectrum,248,55,0.7419590643274854,0.5,10.0
+marron1,L,N J2,intensity,248,55,0.5701754385964912,0.5,0.1
+marron1,L,N J2,spectral change,248,55,0.7989766081871346,0.5,0.001
+marron1,L,N J2,rhythm,248,55,0.8099415204678362,0.5,100.0
+marron1,L,N J2,all acoustics,248,55,0.8918128654970761,0.5,0.1
+marron1,L,N J2,annotations + last frames,248,55,0.9320175438596491,0.5,0.1
+marron1,L,N J2,annotations + first frames,248,55,0.7463450292397661,0.5,0.01
+marron1,L,N J2,annotations + mean spectrum,248,55,0.7602339181286549,0.5,0.001
+marron1,L,N J2,annotations + intensity,248,55,0.7880116959064327,0.5,0.01
+marron1,L,N J2,annotations + spectral change,248,55,0.8377192982456141,0.5,10.0
+marron1,L,N J2,annotations + rhythm,248,55,0.8932748538011696,0.5,1.0
+marron1,L,N J2,annotations + all acoustics,248,55,0.9057017543859649,0.5,1.0
+marron1,L,N J2,annotations + day,248,55,0.797514619883041,0.5,1.0
+marron1,L,N J2,annotations + day + last frames,248,55,0.945906432748538,0.5,0.1
+marron1,L,N J2,annotations + day + first frames,248,55,0.7463450292397661,0.5,0.01
+marron1,L,N J2,annotations + day + mean spectrum,248,55,0.7989766081871346,0.5,10.0
+marron1,L,N J2,annotations + day + intensity,248,55,0.8238304093567251,0.5,1.0
+marron1,L,N J2,annotations + day + spectral change,248,55,0.8099415204678362,0.5,10.0
+marron1,L,N J2,annotations + day + rhythm,248,55,0.8918128654970761,0.5,10.0
+marron1,L,N J2,annotations + day + all acoustics,248,55,0.9195906432748537,0.5,0.1
+marron1,N,A S,annotations,591,149,0.5901624215577704,0.5,0.1
+marron1,N,A S,"annotations, whole phrase",591,149,0.6943521594684385,0.5,100.0
+marron1,N,A S,last frames,591,149,0.8328719084533038,0.5,0.1
+marron1,N,A S,first frames,591,149,0.6858619416758951,0.5,0.01
+marron1,N,A S,mean spectrum,591,149,0.7069952011812477,0.5,100.0
+marron1,N,A S,intensity,591,149,0.7344961240310077,0.5,0.001
+marron1,N,A S,spectral change,591,149,0.6255998523440384,0.5,1.0
+marron1,N,A S,rhythm,591,149,0.6155407899593945,0.5,100.0
+marron1,N,A S,all acoustics,591,149,0.8429309708379475,0.5,0.01
+marron1,N,A S,annotations + last frames,591,149,0.8291805094130675,0.5,0.1
+marron1,N,A S,annotations + first frames,591,149,0.6678663713547435,0.5,0.1
+marron1,N,A S,annotations + mean spectrum,591,149,0.7133628645256552,0.5,10.0
+marron1,N,A S,annotations + intensity,591,149,0.7212993724621631,0.5,1.0
+marron1,N,A S,annotations + spectral change,591,149,0.6292912513842747,0.5,1.0
+marron1,N,A S,annotations + rhythm,591,149,0.6271686969361387,0.5,0.1
+marron1,N,A S,annotations + all acoustics,591,149,0.8450535252860834,0.5,0.01
+marron1,N,A S,annotations + day,591,149,0.7329272794389073,0.5,0.01
+marron1,N,A S,annotations + day + last frames,591,149,0.8450535252860834,0.5,0.01
+marron1,N,A S,annotations + day + first frames,591,149,0.7329272794389073,0.5,0.01
+marron1,N,A S,annotations + day + mean spectrum,591,149,0.7170542635658914,0.5,0.1
+marron1,N,A S,annotations + day + intensity,591,149,0.7424326319675156,0.5,1.0
+marron1,N,A S,annotations + day + spectral change,591,149,0.7308047249907715,0.5,0.01
+marron1,N,A S,annotations + day + rhythm,591,149,0.7561830933923956,0.5,10.0
+marron1,N,A S,annotations + day + all acoustics,591,149,0.8508674787744555,0.5,0.01
+marron1,O,J1 P,annotations,376,99,0.8537532355478861,0.5,10.0
+marron1,O,J1 P,"annotations, whole phrase",376,99,0.8373597929249352,0.5,1.0
+marron1,O,J1 P,last frames,376,99,0.7978861087144089,0.5,0.01
+marron1,O,J1 P,mean spectrum,376,99,0.8242018981880932,0.5,0.1
+marron1,O,J1 P,intensity,376,99,0.755176876617774,0.5,0.01
+marron1,O,J1 P,spectral change,376,99,0.753451251078516,0.5,1.0
+marron1,O,J1 P,annotations + last frames,376,99,0.8142795513373597,0.5,0.1
+marron1,O,J1 P,annotations + mean spectrum,376,99,0.8274374460742019,0.5,1.0
+marron1,O,J1 P,annotations + intensity,376,99,0.8356341673856773,0.5,0.1
+marron1,O,J1 P,annotations + spectral change,376,99,0.8093183779119931,0.5,1.0
+marron1,O,J1 P,annotations + day,376,99,0.811044003451251,0.5,0.1
+marron1,O,J1 P,annotations + day + last frames,376,99,0.8060828300258844,0.5,0.01
+marron1,O,J1 P,annotations + day + mean spectrum,376,99,0.8274374460742019,0.5,0.1
+marron1,O,J1 P,annotations + day + intensity,376,99,0.8274374460742019,0.5,0.01
+marron1,O,J1 P,annotations + day + spectral change,376,99,0.8356341673856773,0.5,0.1
+marron1,Q,H O,annotations,271,61,0.5692307692307692,0.5,1.0
+marron1,Q,H O,"annotations, whole phrase",271,61,0.554945054945055,0.5,0.1
+marron1,Q,H O,last frames,271,61,0.8186813186813187,0.5,0.01
+marron1,Q,H O,first frames,271,61,0.7076923076923077,0.5,0.001
+marron1,Q,H O,mean spectrum,271,61,0.7703296703296704,0.5,0.1
+marron1,Q,H O,intensity,271,61,0.6450549450549451,0.5,0.001
+marron1,Q,H O,spectral change,271,61,0.7324175824175825,0.5,0.01
+marron1,Q,H O,rhythm,271,61,0.6461538461538461,0.5,10.0
+marron1,Q,H O,all acoustics,271,61,0.8087912087912088,0.5,0.001
+marron1,Q,H O,annotations + last frames,271,61,0.7851648351648352,0.5,0.01
+marron1,Q,H O,annotations + first frames,271,61,0.6406593406593406,0.5,0.01
+marron1,Q,H O,annotations + mean spectrum,271,61,0.7175824175824176,0.5,0.01
+marron1,Q,H O,annotations + intensity,271,61,0.5164835164835164,0.5,0.1
+marron1,Q,H O,annotations + spectral change,271,61,0.6604395604395604,0.5,0.01
+marron1,Q,H O,annotations + rhythm,271,61,0.6175824175824176,0.5,1.0
+marron1,Q,H O,annotations + all acoustics,271,61,0.823076923076923,0.5,0.001
+marron1,Q,H O,annotations + day,271,61,0.7318681318681319,0.5,1.0
+marron1,Q,H O,annotations + day + last frames,271,61,0.8472527472527474,0.5,0.01
+marron1,Q,H O,annotations + day + first frames,271,61,0.6791208791208792,0.5,0.01
+marron1,Q,H O,annotations + day + mean spectrum,271,61,0.7846153846153847,0.5,0.001
+marron1,Q,H O,annotations + day + intensity,271,61,0.7604395604395604,0.5,0.001
+marron1,Q,H O,annotations + day + spectral change,271,61,0.7703296703296704,0.5,0.01
+marron1,Q,H O,annotations + day + rhythm,271,61,0.8038461538461539,0.5,1.0
+marron1,Q,H O,annotations + day + all acoustics,271,61,0.823076923076923,0.5,0.001
+marron1,R,J1 O,annotations,444,120,0.6178947368421053,0.5,10.0
+marron1,R,J1 O,"annotations, whole phrase",444,120,0.6168421052631579,0.5,0.01
+marron1,R,J1 O,last frames,444,120,0.5568421052631579,0.5,0.001
+marron1,R,J1 O,first frames,444,120,0.6789473684210526,0.5,0.01
+marron1,R,J1 O,mean spectrum,444,120,0.6747368421052632,0.5,100.0
+marron1,R,J1 O,intensity,444,120,0.5221052631578947,0.5,0.1
+marron1,R,J1 O,spectral change,444,120,0.5705263157894738,0.5,0.1
+marron1,R,J1 O,rhythm,442,120,0.6147368421052631,0.5,0.001
+marron1,R,J1 O,all acoustics,442,120,0.5831578947368421,0.5,0.001
+marron1,R,J1 O,annotations + last frames,444,120,0.5778947368421052,0.5,0.01
+marron1,R,J1 O,annotations + first frames,444,120,0.6989473684210527,0.5,0.01
+marron1,R,J1 O,annotations + mean spectrum,444,120,0.7484210526315789,0.5,0.1
+marron1,R,J1 O,annotations + intensity,444,120,0.6178947368421053,0.5,0.1
+marron1,R,J1 O,annotations + spectral change,444,120,0.6884210526315789,0.5,0.1
+marron1,R,J1 O,annotations + rhythm,442,120,0.6357894736842105,0.5,0.1
+marron1,R,J1 O,annotations + all acoustics,442,120,0.6442105263157895,0.5,0.01
+marron1,R,J1 O,annotations + day,444,120,0.6789473684210526,0.5,0.1
+marron1,R,J1 O,annotations + day + last frames,444,120,0.6642105263157895,0.5,0.01
+marron1,R,J1 O,annotations + day + first frames,444,120,0.68,0.5,0.01
+marron1,R,J1 O,annotations + day + mean spectrum,444,120,0.7410526315789474,0.5,0.1
+marron1,R,J1 O,annotations + day + intensity,444,120,0.6326315789473684,0.5,0.01
+marron1,R,J1 O,annotations + day + spectral change,444,120,0.7263157894736842,0.5,10.0
+marron1,R,J1 O,annotations + day + rhythm,442,120,0.7242105263157894,0.5,0.1
+marron1,R,J1 O,annotations + day + all acoustics,442,120,0.7052631578947368,0.5,0.01
+marron1,V,J1 O,annotations,166,46,0.8075396825396826,0.5,0.1
+marron1,V,J1 O,"annotations, whole phrase",166,46,0.8253968253968254,0.5,10.0
+marron1,V,J1 O,last frames,166,46,0.8809523809523809,0.5,0.1
+marron1,V,J1 O,first frames,166,46,0.8551587301587301,0.5,0.01
+marron1,V,J1 O,mean spectrum,166,46,0.9087301587301587,0.5,1.0
+marron1,V,J1 O,intensity,166,46,0.7916666666666667,0.5,0.01
+marron1,V,J1 O,spectral change,166,46,0.6488095238095238,0.5,0.01
+marron1,V,J1 O,rhythm,166,46,0.8253968253968254,0.5,10.0
+marron1,V,J1 O,all acoustics,166,46,0.9265873015873016,0.5,0.001
+marron1,V,J1 O,annotations + last frames,166,46,0.873015873015873,0.5,0.01
+marron1,V,J1 O,annotations + first frames,166,46,0.9007936507936507,0.5,0.01
+marron1,V,J1 O,annotations + mean spectrum,166,46,0.9365079365079365,0.5,0.1
+marron1,V,J1 O,annotations + intensity,166,46,0.8908730158730158,0.5,10.0
+marron1,V,J1 O,annotations + spectral change,166,46,0.7996031746031746,0.5,0.1
+marron1,V,J1 O,annotations + rhythm,166,46,0.8432539682539683,0.5,0.1
+marron1,V,J1 O,annotations + all acoustics,166,46,0.9265873015873016,0.5,0.001
+marron1,V,J1 O,annotations + day,166,46,0.9365079365079365,0.5,0.1
+marron1,V,J1 O,annotations + day + last frames,166,46,0.9265873015873016,0.5,0.01
+marron1,V,J1 O,annotations + day + first frames,166,46,0.9186507936507937,0.5,0.01
+marron1,V,J1 O,annotations + day + mean spectrum,166,46,0.9365079365079365,0.5,0.01
+marron1,V,J1 O,annotations + day + intensity,166,46,0.9365079365079365,0.5,0.001
+marron1,V,J1 O,annotations + day + spectral change,166,46,0.9365079365079365,0.5,0.001
+marron1,V,J1 O,annotations + day + rhythm,166,46,0.9543650793650793,0.5,0.01
+marron1,V,J1 O,annotations + day + all acoustics,166,46,0.9444444444444444,0.5,0.001
+marron1,Z,Ci T,annotations,321,78,0.8055555555555556,0.5,100.0
+marron1,Z,Ci T,"annotations, whole phrase",321,78,0.8138888888888889,0.5,10.0
+marron1,Z,Ci T,last frames,321,78,0.7555555555555555,0.5,0.1
+marron1,Z,Ci T,first frames,321,78,0.49444444444444446,0.5,0.01
+marron1,Z,Ci T,mean spectrum,321,78,0.85,0.5,0.1
+marron1,Z,Ci T,intensity,321,78,0.7333333333333334,0.5,0.001
+marron1,Z,Ci T,spectral change,321,78,0.7166666666666667,0.5,0.001
+marron1,Z,Ci T,rhythm,321,78,0.6055555555555556,0.5,10.0
+marron1,Z,Ci T,all acoustics,321,78,0.7944444444444444,0.5,0.01
+marron1,Z,Ci T,annotations + last frames,321,78,0.85,0.5,0.01
+marron1,Z,Ci T,annotations + first frames,321,78,0.7666666666666666,0.5,0.1
+marron1,Z,Ci T,annotations + mean spectrum,321,78,0.8055555555555556,0.5,0.1
+marron1,Z,Ci T,annotations + intensity,321,78,0.8472222222222222,0.5,100.0
+marron1,Z,Ci T,annotations + spectral change,321,78,0.7861111111111111,0.5,1.0
+marron1,Z,Ci T,annotations + rhythm,321,78,0.7666666666666666,0.5,1.0
+marron1,Z,Ci T,annotations + all acoustics,321,78,0.7805555555555556,0.5,0.1
+marron1,Z,Ci T,annotations + day,321,78,0.825,0.5,10.0
+marron1,Z,Ci T,annotations + day + last frames,321,78,0.8416666666666667,0.5,0.01
+marron1,Z,Ci T,annotations + day + first frames,321,78,0.75,0.5,0.01
+marron1,Z,Ci T,annotations + day + mean spectrum,321,78,0.8055555555555556,0.5,0.01
+marron1,Z,Ci T,annotations + day + intensity,321,78,0.8416666666666667,0.5,0.1
+marron1,Z,Ci T,annotations + day + spectral change,321,78,0.8416666666666667,0.5,0.1
+marron1,Z,Ci T,annotations + day + rhythm,321,78,0.85,0.5,0.1
+marron1,Z,Ci T,annotations + day + all acoustics,321,78,0.7527777777777778,0.5,0.1
+marron1,call,Z Ci,annotations,241,56,0.40404040404040403,0.5,1.0
+marron1,call,Z Ci,"annotations, whole phrase",241,56,0.4606060606060606,0.5,0.001
+marron1,call,Z Ci,last frames,241,56,0.8535353535353536,0.5,0.1
+marron1,call,Z Ci,first frames,241,56,0.7636363636363637,0.5,0.01
+marron1,call,Z Ci,mean spectrum,241,56,0.796969696969697,0.5,100.0
+marron1,call,Z Ci,intensity,241,56,0.5626262626262626,0.5,0.01
+marron1,call,Z Ci,spectral change,241,56,0.7757575757575758,0.5,1.0
+marron1,call,Z Ci,annotations + last frames,241,56,0.7505050505050506,0.5,100.0
+marron1,call,Z Ci,annotations + first frames,241,56,0.7868686868686869,0.5,0.001
+marron1,call,Z Ci,annotations + mean spectrum,241,56,0.8646464646464647,0.5,10.0
+marron1,call,Z Ci,annotations + intensity,241,56,0.4707070707070707,0.5,10.0
+marron1,call,Z Ci,annotations + spectral change,241,56,0.7303030303030302,0.5,0.1
+marron1,call,Z Ci,annotations + day,241,56,0.7848484848484849,0.5,100.0
+marron1,call,Z Ci,annotations + day + last frames,241,56,0.8757575757575757,0.5,0.1
+marron1,call,Z Ci,annotations + day + first frames,241,56,0.9101010101010101,0.5,0.01
+marron1,call,Z Ci,annotations + day + mean spectrum,241,56,0.8878787878787879,0.5,0.001
+marron1,call,Z Ci,annotations + day + intensity,241,56,0.7737373737373737,0.5,1.0
+marron1,call,Z Ci,annotations + day + spectral change,241,56,0.8303030303030303,0.5,10.0
