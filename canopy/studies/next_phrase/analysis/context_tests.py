@@ -4,6 +4,7 @@ Does a signal measured during a phrase depend on the phrases sung before or afte
 (visualisations/cours/anova_et_alternatives.html), on two kinds of signals:
   - "neurons": the HVC neurons of Cohen et al. 2020 themselves (canopy.datasets.download_cohen2020: the df/f of the ROIs
     annotated each day in three canaries, and the syllables of their songs);
+  - "sound": the mean MFCC of the phrases of all the songs of CANOPY_DATASET, train and test (sound_signals);
   - "reservoir": the units of the reservoir of the next phrase of the canary CANOPY_DATASET (the best trial of MODEL and
     SIZE, as canopy.studies.next_phrase.analysis.hidden_states), run on the whole test songs ("whole song") or on the
     target phrase alone from a zero state ("current phrase only"), and the mean MFCC of the target phrase ("mfcc").
@@ -25,6 +26,8 @@ Each (unit, test) pair is tested in several ways (battery):
   - "welch": the ANOVA of Welch (unequal variances); "kruskal": the test of Kruskal-Wallis (ranks);
   - "permutation": the F of the ANOVA against PERMUTATIONS permutations of the contexts between the songs (the songs
     with the same number of occurrences exchange their contexts as blocks: the occurrences of a song stay together);
+  - "permutation_day" (reservoir only): the same with the contexts permuted between the songs of the same day of
+    recording only (canopy.preprocessing.preprocessing.recording_day): the drift of the recordings from day to day controlled;
   - "mixed" (neurons only): a mixed model, the song as a random effect and the controls as covariates, the contexts
     tested by a likelihood ratio. This P value is not calibrated with about 20 occurrences per test: with the contexts
     permuted between the songs, it is under 0.05 in about a third of the pairs, against 5 to 8 % for the ANOVA (the
@@ -56,6 +59,9 @@ Results, in outputs/next_phrase/audio/analysis/, <name> being cohen2020_hvc (neu
 Usage: python -m canopy.studies.next_phrase.analysis.context_tests neurons
        python -m canopy.studies.next_phrase.analysis.context_tests calibration
        CANOPY_DATASET=llb16 CANOPY_LEAKY_RESERVOIRS=1 python -m canopy.studies.next_phrase.analysis.context_tests reservoir
+       CANOPY_DATASET=llb16 python -m canopy.studies.next_phrase.analysis.context_tests sound   (the mean MFCC of all the songs)
+       (with CANOPY_CLEAN_BOUNDARIES=1: the frames of each phrase without any of the previous or the next phrase,
+       canopy.preprocessing.preprocessing.prediction_times; the results of 2026-12-19 on)
 """
 import pickle
 import re
@@ -67,6 +73,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import chi2, f as f_distribution, rankdata
 
+from canopy.preprocessing.preprocessing import recording_day
 from canopy.settings import outputs_dir
 
 MODEL, SIZE, SEED = "random_ei", 1000, 0
@@ -76,7 +83,7 @@ ALPHA = 0.05
 MIN_OCCURRENCES = 10  # (of the target, in a test)
 MIN_SONGS = 2  # (songs of a context, the other contexts left out)
 MIN_INTERMEDIATE = 0.1  # (share of the occurrences of the target with a sequence of intermediate phrases, to test it)
-PERMUTATIONS = {"neurons": 999, "reservoir": 199}
+PERMUTATIONS = {"neurons": 999, "reservoir": 199, "sound": 499}
 BOOTSTRAPS = 200  # (resamplings of the songs for the interval of omega2, neurons)
 CALIBRATION_TESTS = 250  # (tests of the neurons run with permuted contexts, for the false positives of each test)
 FOLDS, RIDGE = 5, 1.0  # (decoding: folds of whole songs, ridge as a share of the mean diagonal of the kernel)
@@ -139,15 +146,16 @@ def anova(values, codes):
         return statistic, f_distribution.sf(statistic, k - 1, n - k), (between - (k - 1) * within) / (total + within)
 
 
-def permuted_codes(codes, songs, rng, permutations):
+def permuted_codes(codes, songs, rng, permutations, strata=None):
     """(permutations, occurrences) contexts permuted between the songs: the songs with the same number of occurrences
-    exchange their contexts as blocks, so that the occurrences of a song stay together."""
+    exchange their contexts as blocks, so that the occurrences of a song stay together; with strata (one value per
+    occurrence, the same for the occurrences of a song: the day of recording), only between the songs of a stratum."""
     rows_of = {}
     for row, song in enumerate(songs):
         rows_of.setdefault(song, []).append(row)
     blocks_of = {}
     for rows in rows_of.values():
-        blocks_of.setdefault(len(rows), []).append(rows)
+        blocks_of.setdefault((len(rows), None if strata is None else strata[rows[0]]), []).append(rows)
     permuted = np.tile(codes, (permutations, 1))
     for blocks in map(np.array, blocks_of.values()):
         if len(blocks) > 1:
@@ -156,9 +164,11 @@ def permuted_codes(codes, songs, rng, permutations):
     return permuted
 
 
-def battery(values, contexts, songs, confounds, rng, permutations, mixed=False, bootstraps=0):
+def battery(values, contexts, songs, confounds, rng, permutations, mixed=False, bootstraps=0, days=None):
     """The tests of the columns of values (occurrences, units) between the contexts: dict of (units,) arrays, the P values
-    "anova", "controlled", "welch", "kruskal", "permutation" (and "mixed"), "omega2" (and "omega2_low", "omega2_high")."""
+    "anova", "controlled", "welch", "kruskal", "permutation" (and "mixed", and with days "permutation_day": the contexts
+    permuted between the songs of the same day only, so that a signal that only follows the day of recording, with
+    contexts of unequal frequencies from day to day, is not significant), "omega2" (and "omega2_low", "omega2_high")."""
     labels, codes = np.unique(contexts.astype(str), return_inverse=True)
     n, k = len(codes), len(labels)
     statistic, p_anova, omega2 = anova(values, codes)
@@ -185,6 +195,11 @@ def battery(values, contexts, songs, confounds, rng, permutations, mixed=False, 
     for permuted in permuted_codes(codes, songs, rng, permutations):
         above += anova(values, permuted)[0] >= statistic
     result["permutation"] = np.where(np.isfinite(statistic), above / (permutations + 1), np.nan)
+    if days is not None:
+        above = np.ones(values.shape[1])
+        for permuted in permuted_codes(codes, songs, rng, permutations, strata=days):
+            above += anova(values, permuted)[0] >= statistic
+        result["permutation_day"] = np.where(np.isfinite(statistic), above / (permutations + 1), np.nan)
     if mixed:
         # mixed model of each unit: the song as a random effect, the confounds as covariates, with and without the contexts
         import statsmodels.api as sm
@@ -375,10 +390,23 @@ def reservoir_signals(model, size):
     return phrases, signals
 
 
+def sound_signals():
+    """(phrases of all the songs, {"mfcc": (phrases, 13) mean MFCC over the frames of each phrase}) of the canary of the
+    settings: the same signal as the "mfcc" of reservoir_signals, on the train and test songs (four to five times more
+    occurrences: no reservoir is trained, so that no song needs to be held out)."""
+    from canopy.studies.next_phrase.audio.task import load_task_dataset
+    songs, train_songs, test_songs, _, _ = load_task_dataset()
+    phrases = pd.DataFrame([dict(song=w, index=k, label=str(label), start=start, end=end, first=songs[w]["starts"][k + 1],
+                                 last=max(songs[w]["points"][k + 1], songs[w]["starts"][k + 1]))
+                            for w in train_songs + test_songs for k, (start, end, label) in enumerate(songs[w]["next_phrases"])])
+    mfcc = np.array([songs[w]["mfcc"][first:last + 1].mean(axis=0) for w, first, last in zip(phrases.song, phrases["first"], phrases["last"])])
+    return phrases, {"mfcc": mfcc}
+
+
 if __name__ == "__main__":
     source = sys.argv[1]
     rng = np.random.default_rng(SEED)
-    families = ("anova", "controlled", "welch", "kruskal", "permutation") + ("mixed",) * (source != "reservoir")
+    families = ("anova", "controlled", "welch", "kruskal", "permutation") + (("permutation_day",) if source in ("reservoir", "sound") else ("mixed",))
     tests, pairs = [], []  # (one row per test and signal; one row per unit and test, with its P values)
     if source == "calibration":
         # the tests of order 1 of the neurons where a song has several occurrences (those the mixed model is fitted on),
@@ -420,8 +448,12 @@ if __name__ == "__main__":
     else:
         from canopy.settings import PREFIXES
         model, size = (sys.argv[2], int(sys.argv[3])) if len(sys.argv) > 3 else (MODEL, SIZE)
-        name = f"{PREFIXES['next_phrase']}{model}_{size}"
-        phrases, signals = reservoir_signals(model, size)
+        if source == "sound":  # (the mean MFCC of the phrases of all the songs, train and test: no model to train)
+            name = f"{PREFIXES['next_phrase']}sound"
+            phrases, signals = sound_signals()
+        else:
+            name = f"{PREFIXES['next_phrase']}{model}_{size}"
+            phrases, signals = reservoir_signals(model, size)
         print(f"{phrases.song.nunique()} test songs, {len(phrases)} phrases, {phrases.label.nunique()} phrase types", flush=True)
         for test in sequence_tests(phrases):
             kept = kept_occurrences(test["contexts"], test["songs"], np.ones(len(test["rows"]), bool))
@@ -433,7 +465,9 @@ if __name__ == "__main__":
                            occurrences=len(rows), contexts=len(set(contexts)), songs=len(set(songs)), units=values.shape[1], test=len(tests))
                 row["decoding"], row["decoding_chance"], row["decoding_p"] = decoding(values[rows], contexts, songs, rng, PERMUTATIONS[source])
                 tests.append(row)
-                pairs.append(pd.DataFrame(dict(test=row["test"], signal=signal, roi=np.arange(values.shape[1]), **battery(values[rows], contexts, songs, confounds, rng, PERMUTATIONS[source]))))
+                days = np.array([recording_day(song) for song in songs])
+                pairs.append(pd.DataFrame(dict(test=row["test"], signal=signal, roi=np.arange(values.shape[1]),
+                                               **battery(values[rows], contexts, songs, confounds, rng, PERMUTATIONS[source], days=days))))
     tests, pairs = pd.DataFrame(tests), pd.concat(pairs, ignore_index=True)
 
     # each family of P values corrected over all the pairs of a signal (Benjamini-Hochberg: the largest rank whose P value

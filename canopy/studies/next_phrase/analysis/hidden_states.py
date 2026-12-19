@@ -18,7 +18,11 @@ duration of the target, its time in the song and the durations of the intermedia
 A unit of a reservoir is not a sparse HVC neuron: each one is tested in every phrase type, so the fraction of the units
 with one significant test at least says nothing (5 % of the tests are significant by chance). The result is the
 fraction of the (unit, test) pairs with P < ALPHA, for each order and direction, against three references:
-  - "shuffled": the same tests with the contexts permuted between the occurrences (the chance level, ALPHA);
+  - "shuffled <signal>": for each signal, the same tests with the contexts permuted between the songs (the songs with
+    the same number of occurrences exchange their contexts, canopy.studies.next_phrase.analysis.context_tests.permuted_codes:
+    the chance level of this signal, ALPHA if its occurrences were independent). Until 2026-12-19 a single "shuffled"
+    control, the states of the reservoir on the whole song with the contexts permuted between the occurrences, was
+    the reference of every signal, the mean MFCC included;
   - "current phrase only": the same reservoir run on the frames of the target phrase alone, from a zero state. What
     remains there comes from the sound of the phrase itself (the canary sings it differently after different phrases),
     not from a memory of the reservoir;
@@ -44,6 +48,7 @@ from canopy.models.reservoirs import build, state_chunks, states
 from canopy.settings import PREFIXES, outputs_dir, study_name
 from canopy.studies.common import best_trial
 from canopy.studies.next_phrase.syllable_labels.task import COUNTS
+from canopy.studies.next_phrase.analysis.context_tests import permuted_codes
 from canopy.studies.next_phrase.audio.task import END, START, load_task_dataset
 
 MODEL, SIZE = "random_ei", 1000
@@ -103,7 +108,11 @@ if __name__ == "__main__":
         runs = states(reservoirs, [songs[phrases.at[r, "wave"]]["mfcc"][phrases.at[r, "first"]:phrases.at[r, "last"] + 1] for r in rows])
         for r, x in zip(rows, runs):
             signals["current phrase only"][r] = np.asarray(x, dtype=np.float64).mean(axis=0)
-    signals["shuffled"] = signals["whole song"]  # (the same signals, the contexts permuted in each test)
+    # (each signal has its own control, "shuffled <signal>": the same values, the contexts permuted between the songs in
+    # each test, canopy.studies.next_phrase.analysis.context_tests.permuted_codes; before 2026-12-19, a single "shuffled"
+    # control, the whole-song states with the contexts permuted between the occurrences, was compared to every signal)
+    for name in list(signals):
+        signals[f"shuffled {name}"] = signals[name]
 
     # the tests: for each direction, order and target phrase type, the occurrences of the target grouped by their
     # intermediate phrases, and the context of each occurrence (the k-th phrase before or after it)
@@ -140,8 +149,13 @@ if __name__ == "__main__":
                     confounds = [np.ones(len(rows)), (phrases.loc[rows, "end"] - phrases.loc[rows, "start"]).to_numpy(), phrases.loc[rows, "start"].to_numpy()]
                     confounds += [(phrases.loc[rows + step * j, "end"].to_numpy() - phrases.loc[rows + step * j, "start"].to_numpy()) for j in range(1, order)]
                     confounds = np.column_stack(confounds)
+                    songs_of_rows = phrases.loc[rows, "wave"].to_numpy()
                     for name, values in signals.items():
-                        tested = contexts if name != "shuffled" else rng.permutation(contexts)
+                        if name.startswith("shuffled"):
+                            codes = np.unique(contexts, return_inverse=True)[1]
+                            tested = permuted_codes(codes, songs_of_rows, rng, 1)[0]
+                        else:
+                            tested = contexts
                         p_raw, eta_raw = anova(values[rows], tested)
                         residuals = values[rows] - confounds @ np.linalg.lstsq(confounds, values[rows], rcond=None)[0]
                         p_controlled, eta_controlled = anova(residuals, tested)
