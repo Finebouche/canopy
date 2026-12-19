@@ -53,6 +53,10 @@ details{margin-top:18px;font-size:13px;color:var(--ink2)}details ul{columns:2;ma
 <div class="card"><div class="box" style="height:730px"><canvas id="dots" role="img" aria-label="Exactitude en test de chaque modèle pour chacun des treize canaris, avec le gain de l'audio sur le meilleur autre modèle"></canvas></div></div>
 <p class="note"><span class="bar"></span>Ce que l'audio ajoute : la barre verte va du meilleur des autres modèles affichés (étiquettes, syllabes, n-grammes) au réservoir sur les MFCC bruts, et son chiffre donne l'écart en points d'exactitude. Pour marron1 avec fuite, elle va jusqu'au réservoir sur les MFCC corrigés, cherché avec le nouveau TPE alors que les autres modèles l'ont été avec l'ancien. Les trois canaris de Cohen et al. 2020 n'ont pas d'audio, donc pas de barre.</p>
 
+<h2>L'avantage de l'audio, contrôlé</h2>
+<p>Gain du réservoir sur l'audio (1 000 neurones, fuite, MFCC bruts) sur le meilleur modèle des annotations du même canari (étiquettes, étiquettes et durées, syllabes, n-gramme, PST ; choisi sur les chants de test, au bénéfice des annotations). « Points corrigés » : aucun son de la phrase suivante n'entre dans le modèle (les phrases annotées de marron1 chevauchent parfois la suivante, 344 transitions sur 12 450 ; les autres canaris, presque jamais), 3 graines, avec l'intervalle à 95 % d'un bootstrap apparié des chants de test ; « transitions » : sans la première phrase ni la fin du chant. Les trois dernières colonnes donnent le gain sur la suite la plus fréquente des deux dernières étiquettes, avec des chants de test tirés au hasard, des journées entières tirées au hasard (moyenne de cinq tirages), ou les dernières journées : la syntaxe change d'un jour à l'autre, mais l'avantage ne vient pas de la reconnaissance du jour. Les canaris de Markowitz n'ont que les 10 graines : leur audio n'est pas analysé ici.</p>
+<div class="card" style="padding:6px 8px"><table class="t" id="controls"></table></div>
+
 <h2>Les données de chaque canari</h2>
 <p>Chants, phrases et syllabes annotés, et nombre de classes à prédire (les types de phrase, les calls de marron1 et la fin du chant). 20 % des chants servent au test. Les syllabes viennent des annotations pour llb3, llb11, llb16 et les trois canaris de Cohen et al. 2020, et de l'audio pour marron1 et les waterslagers (seuil sur la puissance du chant).</p>
 <div class="card" style="padding:6px 8px"><table class="t" id="info"></table></div>
@@ -142,6 +146,10 @@ document.querySelectorAll('.pick.size').forEach(e => e.onclick = () => { size = 
 document.querySelectorAll('.pick.leak').forEach(e => e.onclick = () => { leak = e.dataset.leak; draw(); });
 document.querySelectorAll('.pick.serie').forEach(e => e.onclick = () => { shown.has(e.dataset.id) ? shown.delete(e.dataset.id) : shown.add(e.dataset.id); draw(); });
 
+const CONTROLS = /*CONTROLS*/;
+const f1 = v => v === null || v === undefined ? '–' : v.toFixed(1).replace('.', ',').replace('-', '−');
+document.getElementById('controls').innerHTML = '<thead><tr><th>canari</th><th>meilleur modèle des annotations</th><th>gain, 10 graines</th><th>gain, points corrigés</th><th>transitions seules</th><th>chants au hasard</th><th>jours au hasard</th><th>derniers jours</th></tr></thead><tbody>' +
+  CONTROLS.map(r => `<tr><td>${r.canary}</td><td>${r.best}</td><td>${f1(r.gain)}</td><td>${r.corrected === null ? '–' : `${f1(r.corrected)} [${f1(r.low)} ; ${f1(r.high)}]`}</td><td>${r.internal === null ? '–' : `${f1(r.internal)} [${f1(r.internal_low)} ; ${f1(r.internal_high)}]`}</td><td>${f1(r.songs)}</td><td>${f1(r.days)}</td><td>${f1(r.last)}</td></tr>`).join('') + '</tbody>';
 const info = document.getElementById('info');
 const n = v => v.toLocaleString('fr-FR');
 info.innerHTML = '<thead><tr><th>canari</th><th>chants</th><th>phrases</th><th>syllabes</th><th>classes</th><th>PST choisi</th></tr></thead><tbody>' +

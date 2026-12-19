@@ -14,6 +14,7 @@ missing: about five minutes) for the numbers of ROIs; and next_phrase_calls_leak
 (canopy.studies.next_phrase.calcium), <canary>_next_phrase_calcium_[labels_][leak_]hpo.csv (the reservoirs driven by the
 calcium signals, one row per condition, size, seed and day), <canary>_calcium_prediction.csv and ..._days.csv (the readouts
 without reservoir on every modelled day), for the section on the prediction of the next phrase from the ROIs. The details of each result are folded under its section. The values reported by the article are those of its text and Methods.
+With the section of the tests with the corrected boundaries (tests_statistiques_frontieres.py), before the reservations.
 Usage: python visualisations/outils/make_tests_statistiques.py
 """
 from pathlib import Path
@@ -23,6 +24,7 @@ import pandas as pd
 from scipy.stats import wilcoxon
 
 from canopy.studies.next_phrase.analysis.context_tests import neuron_days
+from tests_statistiques_frontieres import section as boundaries_section
 
 ROOT = Path(__file__).resolve().parents[2]
 ANALYSIS = ROOT / "outputs" / "next_phrase" / "audio" / "analysis"
@@ -569,6 +571,8 @@ svg.panel{{display:block;width:100%;height:auto}}svg.panel text{{font-size:10px;
 </details>
 
 {calcium_section}
+{boundaries_section()}
+
 <h2>7. Quatre réserves limitent ces conclusions</h2>
 <ul>
 <li><b>Les oiseaux ne sont pas les mêmes</b> : les trois canaris de l'imagerie d'un côté, llb3, llb11 et llb16 de l'autre. Le dépôt des neurones ne contient pas l'audio.</li>

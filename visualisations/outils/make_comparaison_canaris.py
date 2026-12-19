@@ -17,6 +17,7 @@ outputs/next_phrase/syllable_labels/performances/<prefix>next_syllable_[calls_][
 <prefix>next_syllable_[calls_]ngrams.csv (n-grams), outputs/next_phrase/phrase_labels/performances/<prefix>next_phrase_[calls_]pst.csv
 (PST), outputs/next_phrase/syllable_labels/analysis/<prefix>syllable_counts.csv
 (songs, phrases, syllables and classes of each canary); <prefix>: "" for marron1, "<canary>_" for the others.
+And the controls of the advantage of the audio: outputs/next_phrase/audio/analysis/comparisons.csv and <prefix>next_phrase_[calls_]leak_splits.csv.
 Usage: python visualisations/outils/make_comparaison_canaris.py
 """
 import json
@@ -90,7 +91,32 @@ for canary in CANARIES:
 series = [dict(key=key, label=label, kind="reservoir") for key, label, *_ in RESERVOIRS] + \
          [dict(key=key, label=label, kind="ngram") for key, label in NGRAMS] + \
          [dict(key="pst", label="arbre de suffixes (PST) des étiquettes", short="étiquettes, PST", kind="ngram")]
+# the controls of the advantage of the audio (canopy.studies.next_phrase.analysis.comparisons and splits): the gain over the
+# best model of the annotations with the corrected points and the interval of the test songs, and the gain over the order 2
+# with the songs, whole days or the last days in test
+ANALYSIS = PERFORMANCES / "audio" / "analysis"
+controls = []
+if (ANALYSIS / "comparisons.csv").exists():
+    comparisons = pd.read_csv(ANALYSIS / "comparisons.csv")
+    for canary in CANARIES:
+        rows = comparisons[(comparisons.canary == canary) & (comparisons.model == "best")]
+        if rows.empty:
+            continue
+        get = lambda audio, subset, column: (lambda r: None if r.empty or pd.isna(r[column].iloc[0]) else round(float(r[column].iloc[0]), 2))(rows[(rows.audio == audio) & (rows.subset == subset)])
+        names = {"labels": "étiquettes", "labels and durations": "étiquettes et durées", "syllables": "syllabes", "n-gram": "n-gramme", "pst": "PST"}
+        row = dict(canary=canary, best=names.get(rows.chosen.iloc[0], rows.chosen.iloc[0]), gain=get("evaluation", "all", "gain"), corrected=get("corrected end", "all", "gain"),
+                   low=get("corrected end", "all", "low"), high=get("corrected end", "all", "high"), internal=get("corrected end", "internal", "gain"),
+                   internal_low=get("corrected end", "internal", "low"), internal_high=get("corrected end", "internal", "high"), songs=None, days=None, last=None)
+        prefix, calls = ("", "calls_") if canary == "marron1" else (f"{canary}_", "")
+        path = ANALYSIS / f"{prefix}next_phrase_{calls}leak_splits.csv"
+        if path.exists():
+            splits = pd.read_csv(path).pivot_table(index=["split", "seed"], columns="predictor", values="accuracy") * 100
+            gains = (splits["random_ei 1000"] - splits["order 2"]).groupby(level=0).mean()
+            row.update(songs=round(gains.get("songs at random", float("nan")), 2), days=round(gains.get("days at random", float("nan")), 2),
+                       last=round(gains.get("last days", float("nan")), 2))
+        controls.append(row)
 page = (Path(__file__).with_name("comparaison_canaris_template.html").read_text()
-        .replace("/*DATA*/", json.dumps(data, ensure_ascii=False)).replace("/*SERIES*/", json.dumps(series, ensure_ascii=False)))
+        .replace("/*DATA*/", json.dumps(data, ensure_ascii=False)).replace("/*SERIES*/", json.dumps(series, ensure_ascii=False))
+        .replace("/*CONTROLS*/", json.dumps(controls, ensure_ascii=False)))
 OUT.write_text(page)
 print(f"{OUT}: {len(missing)} results missing", *missing, sep="\n  ")

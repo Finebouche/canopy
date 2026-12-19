@@ -2,7 +2,7 @@
 missing pieces, references, venues). Run: python make_papiers.py"""
 from html import escape
 
-OUT = "/Users/tanguy/Code/Finebouche/canopy/visualisations/papiers.html"
+OUT = str(__import__("pathlib").Path(__file__).resolve().parents[1] / "papiers.html")  # (visualisations/papiers.html, wherever the checkout is)
 
 
 def dots(rows, lo, hi, unit="%"):
@@ -196,11 +196,11 @@ PAPERS = [
                ("Cohen et al.", 2022, "eLife", "TweetyNet, annotation automatique des chants", False)],
          venues=["PLoS Comput. Biol.", "eLife", "Neural Networks", "ICASSP", "Bioacoustics"]),
     dict(n=2, hue=2, family="canari", title="Le canari « groove » : l'audio en dit plus que les étiquettes", status="Pari : Science ou Nature", maturity=2,
-         key=("+7,2 pts", "de l'audio sur les étiquettes, en test"),
-         fig=dots([("audio", 86.1, True, ""), ("syllabes", 81.0, False, ""), ("étiq. + durées", 80.6, False, ""), ("étiquettes", 79.0, False, ""), ("n-gramme", 78.0, False, "adaptatif")], 76, 88),
-         idea="L'audio prédit la phrase suivante mieux que toute la suite des étiquettes : le chant porte une information syntaxique hors des étiquettes, peut-être dans son rythme. L'écart tient sur les dix canaris (6 à 13 points), et les durées des phrases n'en comblent que 1 à 4.",
-         angle="Une affirmation générale sur la syntaxe chantée : comme la prosodie en parole, le rythme du chant annonce la suite. Le modèle sert d'instrument de mesure.",
-         missing=["Durées permutées : vérifier que les 1 à 4 points gagnés par les durées viennent du rythme.", "Ce que l'audio porte de plus que les durées : le rythme des syllabes, le timbre, la fin de la phrase ?", "Exclure sous-types non annotés, erreurs d'annotation et position dans le chant.", "Un lien avec la prosodie humaine ou avec des enregistrements neuronaux."],
+         key=("+6,3 pts", "de l'audio sur le meilleur modèle des annotations, médiane des dix canaris"),
+         fig=dots([("audio", 86.1, True, ""), ("syllabes", 81.0, False, ""), ("étiq. + durées", 80.6, False, ""), ("n-gramme", 79.1, False, "adaptatif"), ("étiquettes", 78.8, False, ""), ("PST", 78.4, False, "")], 76, 88),
+         idea="L'audio prédit la phrase suivante mieux que tous les modèles des annotations, PST compris (3,3 à 9,7 points sur dix canaris), sans aucun son de la phrase suivante et avec des journées de test jamais vues. L'information s'accumule pendant la phrase : 34 à 53 % du gain est déjà là 500 ms avant sa fin. Elle tient à son déroulement plus qu'à son spectre moyen, et à sa fin chez certains oiseaux.",
+         angle="Le chant reflète en partie le choix syntaxique à venir, ce que les étiquettes effacent ; la relation est corrélationnelle (état prémoteur commun, coarticulation ou convention d'annotation). Article rédigé pour eLife (articles/article2_groove).",
+         missing=["Les analyses fines (horizons, bifurcations, tests du son) sur les six canaris de Markowitz : slurm/submit_article2.sh sur PlaFRIM.", "Départager état prémoteur, coarticulation et convention d'annotation à la fin de la phrase.", "Des sous-types acoustiques liés à la suite existent pour quelques types de phrase : les caractériser.", "Un test causal (playback, retour auditif) si la revue l'attend."],
          refs=[("Markowitz et al.", 2013, "PLoS Comput. Biol.", "syntaxe à longue portée du canari", False),
                ("Cohen et al.", 2020, "Nature", "des états neuronaux cachés portent la syntaxe du canari", False),
                ("James, Sakata et al.", 2026, "Science", "allongement final et rythmes réguliers chez 360 espèces d'oiseaux et 52 langues", False),
