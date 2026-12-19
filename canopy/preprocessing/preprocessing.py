@@ -134,6 +134,46 @@ def song_phrases(annotations, wave, ignored_labels=IGNORED_LABELS, merge_repeats
     return phrases
 
 
+def prediction_times(phrases, clean=True, horizon=0.0):
+    """
+    (times, starts) of the prediction points of the next phrase of a song of phrases [(start, end, label)]: times, the
+    time before which the input may be heard at each point (len(phrases) + 1: before the first phrase, then after each
+    phrase); starts, the time from which the phrase that ends at each point may be heard (-inf for the point before the
+    first phrase).
+
+    clean=False: the annotated times (the protocol of the results before 2026-12-19): the end of each phrase, the start
+    of the first phrase, and the start of each phrase. Some annotated phrases overlap the next one (their last syllable
+    ends after the first syllable of the next phrase starts: 344 of the 12 450 transitions of marron1, 107 of its 299 N
+    -> S), so the input heard up to the annotated end then contains the start of the next phrase, and the input heard
+    from the annotated start contains the end of the previous phrase.
+    clean=True: no input of the next phrase before a point, and none of the previous phrase in the current one: the time
+    of a point is the earliest of the end of its phrase and the start of the next one, and the start of a phrase is
+    the latest of its start and the end of the previous phrase (overlapping phrases: their overlap belongs to neither).
+    horizon (s): the points that many seconds earlier (the information available before the end of the phrase); the
+    point before the first phrase is not moved.
+    """
+    times = [phrases[0][0]] + [end for _, end, _ in phrases]
+    starts = [-np.inf] + [start for start, _, _ in phrases]
+    if clean:
+        for k in range(len(phrases) - 1):
+            times[k + 1] = min(times[k + 1], phrases[k + 1][0])
+            starts[k + 2] = max(starts[k + 2], phrases[k][1])
+    if horizon:
+        times = [times[0]] + [t - horizon for t in times[1:]]
+    return np.array(times), np.array(starts)
+
+
+def frame_before(times, delay, frame):
+    """Index of the last frame whose window ends at times or before (centred frames of half-width delay, hop frame),
+    -1 before the first one."""
+    return np.maximum(np.floor((np.asarray(times) - delay) / frame).astype(int), -1)  # (as the points before 2026-12-19)
+
+
+def frame_from(times, delay, frame):
+    """Index of the first frame whose window starts at times or after (centred frames of half-width delay, hop frame)."""
+    return np.maximum(np.ceil((np.asarray(times) + delay) / frame - 1e-9).astype(int), 0)
+
+
 def phrase_boundaries(phrases):
     """[(time, silence)] of the boundaries between the phrases [(start, end, label)] of a song: end of each phrase but
     the last, and whether a silence (more than SILENCE_GAP) separates it from the next one."""

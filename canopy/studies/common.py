@@ -57,7 +57,15 @@ def study_names(path):
 
 
 def best_trial(study, name):
-    """Best trial of the Optuna study name of the study (None without it), in canopy.settings.studies_database."""
+    """Best trial of the Optuna study name of the study (None without it), in canopy.settings.studies_database. A study of
+    the corrected boundaries ("clean_" in its name, CANOPY_CLEAN_BOUNDARIES=1) that was not run takes the best trial of
+    the same study with the annotated boundaries: the hyperparameters found on the train songs before the correction,
+    which moved 2.8 % of the points of marron1 by 9 ms in median and none of the other canaries (said when it happens)."""
+    if name not in study_names(studies_database(study)) and "clean_" in name:
+        annotated = name.replace("clean_", "")
+        if annotated in study_names(studies_database(study)):
+            print(f"  ({name}: not run, the best trial of {annotated})", flush=True)
+            name = annotated
     if name not in study_names(studies_database(study)):
         return None
     try:

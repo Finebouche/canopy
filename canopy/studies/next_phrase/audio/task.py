@@ -13,7 +13,11 @@ MFCC, without their deltas (their effect, with and without leak: outputs/next_ph
 No input after the prediction point: the MFCC are computed without the floor of the dB at 80 dB below the maximum of
 the whole song (librosa's default, which depends on the future of each frame: canopy.datasets.load.load_dataset(top_db=None)),
 and the MFCC frames are centered (half a window, 11.6 ms, of audio after their time), so the state used to predict
-what follows the time t is the one of the last frame whose window ends before t (DELAY earlier).
+what follows the time t is the one of the last frame whose window ends before t (DELAY earlier). The time t of a point
+(point_frames): with CANOPY_CLEAN_BOUNDARIES=1 (canopy.settings.CLEAN_BOUNDARIES), the earliest of the end of the phrase
+and the start of the next one, since some annotated phrases overlap the next one; without it, the annotated end (the
+results before 2026-12-19, whose input at 2.8 % of the transitions of marron1 holds up to 55 ms of the next phrase:
+canopy.studies.next_phrase.analysis.boundaries).
 
 Readout: ridge regression on the one-hot next label at the prediction points, on the state at each point
 (reservoirpy.nodes.Ridge, solver CANOPY_RIDGE_SOLVER, default "svd"), its coefficient chosen by the 3-fold
@@ -29,9 +33,10 @@ from sklearn.metrics import f1_score
 
 from canopy.common import pretrain_phrases
 from canopy.datasets.load import annotations_of_songs, load_dataset
-from canopy.preprocessing.preprocessing import SONGS_SAMPLING_RATE, canary_mfcc_config, song_phrases
+from canopy.preprocessing.preprocessing import (SONGS_SAMPLING_RATE, canary_mfcc_config, frame_before, frame_from, prediction_times,
+                                                song_phrases)
 from canopy.models.reservoirs import CHUNK, build, state_chunks, states
-from canopy.settings import CALLS, DATASET_NAME, DELTAS_ONLY, FLOOR_BAND_GAIN, MFCC_AND_DELTAS, RESET, RIDGE_SOLVER
+from canopy.settings import CALLS, CLEAN_BOUNDARIES, DATASET_NAME, DELTAS_ONLY, FLOOR_BAND_GAIN, MFCC_AND_DELTAS, RESET, RIDGE_SOLVER
 
 START, END = "START", "END"
 N_STATIC = 13  # MFCC, before their deltas and delta-deltas in the cached features
@@ -71,13 +76,23 @@ def prepare(songs, train_songs, frame):
         phrases = song_phrases(annotations, wave, ("SIL", "TRASH")) if CALLS else [tuple(p) for p in song["phrases"]]
         song["next_phrases"] = phrases
         labels = [label for _, _, label in phrases]
-        times = [phrases[0][0]] + [end for _, end, _ in phrases]  # before the 1st, after each phrase
         if "mfcc" in song:
-            song["points"] = np.array([min(int(np.floor((t - DELAY) / frame)), len(song["mfcc"]) - 1) for t in times])
-            song["points"] = np.maximum(song["points"], -1)
-            song["starts"] = np.array([-1] + [int(np.floor(start / frame)) for start, _, _ in phrases])
+            song["points"], song["starts"] = point_frames(phrases, frame, len(song["mfcc"]))
         song["next"] = np.array(labels + [END], dtype=object)
     return np.array(sorted({label for song in songs.values() for label in song["next"]} - {END}) + [END], dtype=object)
+
+
+def point_frames(phrases, frame, n_frames, clean=CLEAN_BOUNDARIES, horizon=0.0):
+    """(points, starts) frames of the prediction points of a song of phrases [(start, end, label)] with n_frames MFCC
+    frames: the last frame whose window ends before the time of each point (canopy.preprocessing.preprocessing.prediction_times,
+    clean or with the annotated times; horizon: that many seconds before), -1 for none, and the first frame of the phrase
+    that ends there (-1 for the point before the first phrase): with clean, the first frame whose window starts after
+    the start of the phrase and the end of the previous one; without, the frame of the annotated start (its window
+    starts half a window, DELAY, before it, as the results before 2026-12-19)."""
+    times, starts = prediction_times(phrases, clean, horizon)
+    points = np.minimum(frame_before(times, DELAY, frame), n_frames - 1)
+    first = frame_from(starts[1:], DELAY, frame) if clean else np.floor(starts[1:] / frame).astype(int)
+    return points, np.concatenate([[-1], first])
 
 
 def load_task_dataset(denoise=False, background_mean=False, band_floor=FLOOR_BAND_GAIN, day_gain=FLOOR_BAND_GAIN):
